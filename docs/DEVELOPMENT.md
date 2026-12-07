@@ -622,10 +622,14 @@ How long it takes, measured on the dev PC on 2026-10-21 and 22:
   packages.
 
 The installer asks before it touches a disk.
-It is set up to make no account, so a computer installed from it should
-boot to the login screen with nobody to log in, until the first-boot
-wizard exists (P1-6).
-That install has not been tested yet; only the test ISO has.
+It is set up to make no account.
+On a computer with no account, the image opens KDE Plasma Setup in
+place of the login screen, and the account made there becomes the
+Guardian (ADR-0062, proposed).
+That was seen in a VM on 2026-12-07, on a disk made with
+`bootc install to-disk`, which makes no account either.
+An install from this ISO has not been tested yet; only the test ISO has
+(#321).
 
 **A test ISO for the VM** carries a test Guardian. Its config is private:
 keep it outside the checkout, and never commit it.

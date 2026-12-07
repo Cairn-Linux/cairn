@@ -1,6 +1,6 @@
 # guardian
 
-The Guardian's side of Cairn (ROADMAP P1-5). So far it has three pieces:
+The Guardian's side of Cairn (ROADMAP P1-5). So far it has four pieces:
 
 - **The Guardian tool**, "Family" in a Guardian's application menu
   and in System Settings (ADR-0040, ADR-0043). Its Children page lists
@@ -20,6 +20,12 @@ The Guardian's side of Cairn (ROADMAP P1-5). So far it has three pieces:
 - **Steam for a child**, a small window that opens a child's own Steam
   from the Guardian's own Plasma login, to sign the child in, switch the
   account or change Steam's settings (ADR-0032, proposed).
+- **`cairn-first-run`**, the root step that lets KDE Plasma Setup start
+  on a computer with no account and makes the one account it made the
+  Guardian (ADR-0062, proposed). It is on the image only, where
+  `cairn-first-run.service` runs it before every start of the login
+  screen and when Plasma Setup says it is done. It has no window and
+  takes no arguments.
 
 ## Family
 
@@ -687,7 +693,10 @@ QML draws, C++ decides (ADR-0002):
 | `src/OwnPasswordCommand` | `cairn-family set-own-password`: the caller, then one line from standard input, checked, to chpasswd's standard input. Everything it reads from or does to the machine is in its `Setup`. |
 | `src/Refusal` | Why the command made no change, and the word for each. |
 | `src/SystemTool` | Runs `useradd`, `passwd`, `gpasswd`, `usermod`, `restorecon`, `chpasswd`, the picture step or kidscan by absolute path, without a shell, with a small environment of its own and a two-minute limit, for `chpasswd` with its input on standard input, and for the picture step handing back its whole lines. |
-| `src/PasswordLock` | Whether a child's password is locked, from the shadow database. |
+| `src/PasswordLock` | Whether an account's password is locked, or is one somebody can type, from the shadow database. |
+| `src/FirstRunRule` | The first-run step's rule (ADR-0062): from the facts it is handed, whether Plasma Setup may start and whether the one account becomes the Guardian. It reads and changes nothing. |
+| `src/FirstRun` | `cairn-first-run`: removes the file that lets Plasma Setup in, gathers the facts, and does what the rule says: the two notes, the file again, or `gpasswd`. Everything it reads from or does to the machine is in its `Setup`. |
+| `src/ProgramsOf` | Whether any program of an account is running, from `/proc`. |
 | `src/SteamEntry` | A child's "Steam for <child>" menu entry: its text, the same as provisioning's, and writing it into place. |
 
 The child's name the window shows, and the rule for whose account is a
@@ -878,6 +887,14 @@ window's tests run on a session bus of their own under
 `dbus-run-session`, which the build needs, and so do `loginwatch`,
 `accountpage`, `walletpassword` and `familywindow`; the Guardian tool's
 other tests need no bus.
+
+`firstrunrule` has a row for every line of the first-run rule, in the
+rule's order, and checks that no sentence it can print holds an
+account's name. `firstrun` runs the step in a temporary folder with a
+table of accounts, a stand-in `gpasswd` and `restorecon`, and no root:
+the file is removed before anything is read, written only on a computer
+with nobody, never without the note before it, and the account is
+changed once. `programsof` reads the real `/proc` and a stand-in one.
 
 What the stand-ins cannot show was run in the VM (`docs/research/steam-visit.md`).
 
