@@ -53,6 +53,10 @@ grep -qx 'PathChanged=/etc/plasma-setup-done' \
 dropin=/usr/lib/systemd/system/sddm.service.d/20-cairn-first-run.conf
 grep -qx 'Wants=cairn-first-run.service' "${dropin}"
 grep -qx 'After=cairn-first-run.service' "${dropin}"
+# What is left of an earlier set-up is ended before the login screen
+# starts, by a program that is there.
+grep -qx 'ExecStartPre=-/usr/bin/loginctl terminate-user plasma-setup' "${dropin}"
+[[ -x /usr/bin/loginctl ]] || fail "/usr/bin/loginctl is missing."
 # The login screen's unit is the one the drop-in is for, and systemd still
 # starts it again whenever it stops, which is why the step runs before
 # every start.
