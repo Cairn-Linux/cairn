@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Starts Cairn's first-run step the moment KDE Plasma Setup writes its
+# "done" file (ADR-0062), so the new account is a Guardian before the
+# parent has typed their password at the login screen. The file is only a
+# reason to look: the step reads the accounts themselves.
+[Unit]
+Description=Cairn first run: look again when set-up says it is done
+
+[Path]
+PathChanged=/etc/plasma-setup-done
+Unit=cairn-first-run.service
+
+[Install]
+WantedBy=multi-user.target

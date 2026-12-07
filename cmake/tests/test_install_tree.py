@@ -48,6 +48,8 @@ EXPECTED = {
     "usr/libexec/cairn/cairn-copy-games": 0o644,
     # Root runs it, through pkexec or sudo; anyone may read it.
     "usr/libexec/cairn/cairn-family": 0o755,
+    # Root runs it, from its systemd unit (ADR-0062); anyone may read it.
+    "usr/libexec/cairn/cairn-first-run": 0o755,
     "usr/libexec/cairn/cairn-game-pictures": 0o644,
     "usr/libexec/cairn/cairn-guardian": 0o750,
     "usr/libexec/cairn/cairn-launcher": 0o755,
@@ -223,6 +225,17 @@ class InstallTree(unittest.TestCase):
                      "/usr/libexec/cairn/kidscan.py\0", "/usr/bin/systemd-run\0",
                      "/usr/bin/systemd-inhibit\0",
                      "/usr/bin/python3\0"):
+            with self.subTest(path=path):
+                self.assertTrue(path.encode("utf-16-le") in program)
+
+    def test_first_run_step_names_its_paths(self):
+        # QStringLiterals are stored as UTF-16. The first two make the
+        # file the image's link in /etc/sddm.conf.d points at
+        # (build_files/build.sh, ADR-0062).
+        program = (self.root / "usr/libexec/cairn/cairn-first-run").read_bytes()
+        for path in ("/run/cairn\0", "first-run-autologin.conf\0", "/var/lib/cairn/first-run\0",
+                     "/etc/plasma-setup-done\0", "plasma-setup\0", "/usr/bin/gpasswd\0",
+                     "/usr/sbin/restorecon\0"):
             with self.subTest(path=path):
                 self.assertTrue(path.encode("utf-16-le") in program)
 

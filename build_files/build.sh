@@ -22,6 +22,23 @@ find /ctx/system_files -mindepth 1 -maxdepth 1 ! -name README.md \
 systemctl disable plasmalogin.service
 systemctl enable sddm.service
 
+# KDE Plasma Setup makes the first account, on a computer with none
+# (ADR-0062). Its own unit stays off for good: it would write an automatic
+# login of its own, and it has no check for a computer that already has
+# people. Cairn's step decides instead, before every start of the login
+# screen (sddm.service.d/20-cairn-first-run.conf) and when Plasma Setup
+# says it is done (the path unit). Fedora's package turned its unit on
+# when it was installed, before Cairn's preset file was in the image.
+systemctl disable plasma-setup.service
+systemctl enable cairn-first-run.path
+# The login screen reads the temporary login file through this link, after
+# Cairn's own file that empties automatic login. The step writes the file
+# only on a computer with no account. The rest of the time the link points
+# at nothing, and SDDM passes over a file it cannot open. Cairn's own two
+# login files never change.
+ln -s /run/cairn/first-run-autologin.conf \
+    /etc/sddm.conf.d/zzz-cairn-first-run.conf
+
 # Reports the image would send without anyone asking are off (#36). The
 # files are in system_files/: Homebrew's in /etc/homebrew, Tailscale's
 # drop-in, and a unit that sets Flatpak's setting at the first start,
@@ -62,6 +79,9 @@ rmdir --ignore-fail-on-non-empty /var/lib
 # SELinux labels. pam_faillock may write its count only in a faillog_t
 # folder. The login screen and the consoles read the list of children on
 # a visit only with etc_t, and PAM lets everyone in when it cannot read it.
+# The same rule labels the first-run step's temporary login file, which
+# is in the same folder: without the label the login screen cannot read
+# it, and set-up does not start (ADR-0062).
 semanage fcontext -a -t faillog_t '/var/lib/faillock(/.*)?'
 semanage fcontext -a -t etc_t '/run/cairn(/.*)?'
 

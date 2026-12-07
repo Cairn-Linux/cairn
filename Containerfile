@@ -126,7 +126,8 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 # to change their own name, picture or language (#292). rpm-ostree's
 # "count me" report and the other reports the image would send without
 # anyone asking must stay off (#36), and Family must not show in a
-# child's System Settings (DESIGN §3.2).
+# child's System Settings (DESIGN §3.2). KDE Plasma Setup must be able
+# to start only through Cairn's first-run step (ADR-0062).
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/check-name-and-logos.sh && \
@@ -139,7 +140,8 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     python3 -I /ctx/check-lock-screen-pam.py && \
     python3 -I /ctx/check-faillock-owner.py && \
     /ctx/check-own-account-data.sh && \
-    /ctx/check-reports-off.sh
+    /ctx/check-reports-off.sh && \
+    /ctx/check-first-run.sh
 
 # Any lint warning stops the build.
 RUN bootc container lint --fatal-warnings
