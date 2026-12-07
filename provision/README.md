@@ -368,7 +368,8 @@ like the laptop: on 2026-11-02 to the image built from e005b7a, and on
 2026-11-03 to the image built from 2d37676.
 The list below has what those rehearsals found.
 The VM ran every step, but steps 6 and 7 found nothing to put right
-there, so step 6's copy and step 7's added rule are untried.
+there, so the rehearsals tried neither step 6's copy nor step 7's added
+rule.
 An image built as `docs/DEVELOPMENT.md` says names its commit in its
 `org.opencontainers.image.revision` label, which `podman image inspect`
 reads back.
