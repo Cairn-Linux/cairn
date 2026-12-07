@@ -175,13 +175,14 @@ itself stays proposed.
 
 1. **After a yes, do Save and Look also get pictures for new games?**
    Answered: yes, so a new game gets its picture with no extra step.
-   The cost, which the answer accepts: those Saves go online, and
-   their password box says so in only one added sentence, though the line under the buttons and the
-   progress window say it too. On a computer with two Guardians, one
-   grown-up's yes also sends the other's Saves online. The other sees
-   the line under the buttons, the password box's sentence and the
-   progress window, but may never have read the question's words about
-   what is sent and to whom (see "The answer is the computer's"). With
+   The cost that comes with a yes: those Saves go online, and their
+   password box says so in only one added sentence, though the line
+   under the buttons and the progress window say it too. On a computer
+   with two Guardians, one grown-up's yes also sends the other's Saves
+   online. The other sees the line under the buttons, the password
+   box's sentence and the progress window, but may never have read the
+   question's words about what is sent and to whom (see "The answer is
+   the computer's"). With
    a no, only the button would have fetched (see "Only the button, with
    no remembered yes" under Alternatives), each new game would have
    needed a press and a second password, and no Guardian's Save would
@@ -262,8 +263,8 @@ itself stays proposed.
   store is asked, not what is sent or to whom, so another Guardian may
   never have read the question's words. This ADR counts one Guardian's
   yes as asking for every Guardian, as one Guardian's Save changes the
-  games of every child. Question 1 weighed this, and the maintainer's
-  yes of 2026-12-07 accepts it.
+  games of every child. Question 1 set this out, and the maintainer
+  answered yes on 2026-12-07.
 - One line under the Games page's buttons says what it is, with one
   quiet button:
   - on: "Pictures from Steam's store: on. Saving games and looking for
@@ -362,10 +363,14 @@ one folder.
     for the resolver's stub alone. Leaving out `AF_UNIX` does not stop
     a TCP connection to a program listening on this computer, such as
     printing on `localhost:631` (network inventory row 4.3), or to the
-    home's router or another computer in the home. This does. The
-    store's two hosts have public addresses, and the step asks no
-    name server but the stub. Not tried yet: slice 4 settles the exact
-    list, and the VM checks it;
+    home's router or another computer in the home. This does, for
+    those addresses. It does not for a public IPv6 address, which many
+    homes give each computer: a fixed list cannot tell a computer in
+    such a home, or this computer's own public address, from the
+    internet. A program that listens only on `localhost`, as printing
+    does, stays out of reach. The store's two hosts have public
+    addresses, and the step asks no name server but the stub. Not
+    tried yet: slice 4 settles the exact list, and the VM checks it;
   - `SystemCallFilter=@system-service`, then
     `SystemCallFilter=~@debug process_vm_readv process_vm_writev`;
   - `MemoryDenyWriteExecute=yes`, `PrivateTmp=yes`, `PrivateDevices=yes`,
@@ -607,8 +612,8 @@ slice 5. No test reaches the internet, and no game art is committed.
 - With more than one Guardian, one grown-up's yes counts as asking for
   each of them. The others' Saves go online too, though they may never
   have read what is sent and to whom. This is the price of one answer
-  for the computer, which the maintainer's answer to question 1
-  accepts.
+  for the computer. Question 1 set it out, and the maintainer answered
+  yes on 2026-12-07.
 - A Save waits for the store only after every child has their list.
   A slow link can hold the progress window for up to about two minutes
   after "Your changes are saved."
@@ -626,6 +631,9 @@ slice 5. No test reaches the internet, and no game art is committed.
     the first request to it, and the pictures fetched before it stay.
     That holds too for a filter that answers with an address inside the
     home, which the sandbox does not let the step reach.
+  - The sandbox's address list covers `localhost` and a home's private
+    addresses. Where a home gives its computers public IPv6 addresses,
+    it does not keep a taken-over step from those.
   - With no User-Agent and Python's own TLS, a request may look unlike
     Steam's client. It does not name Cairn.
   - Rate limits are unknown. One press sends one API request for up to
