@@ -76,9 +76,11 @@ Files:
   shown. It finds a count of computers sent to Fedora and Terra that
   names Cairn, a connectivity check every five minutes, time servers,
   the nightly updater (system, Flatpak apps, Homebrew), a daily key
-  check, and Steam at each desktop login; Cairn's build changes none of
-  them. It ends with one proposal for each, the sentences in the
-  project's documents this changes, and the capture on a running system
-  that is still to do. Nothing was captured on the wire.
+  check, and Steam at each desktop login; the build of that image
+  changed none of them. Since then main's build turns the count off
+  (#310) and keeps four reports off (#313). It ends with one proposal
+  for each, the sentences in the project's documents this changes, and
+  the capture on a running system that is still to do. Nothing was
+  captured on the wire.
 
 Write what happened, not what should have happened.
