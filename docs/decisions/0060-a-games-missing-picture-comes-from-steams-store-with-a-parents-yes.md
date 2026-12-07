@@ -166,31 +166,31 @@ other program. Root puts a downloaded picture in place only after the
 checks the picture step already makes, and a check of its width and
 height.
 
-### Two questions still open
+### Two questions, answered on 2026-12-07
 
-The maintainer has two questions still to answer. The Decision, above
-and below, follows the recommended answers, which stay proposals until
-he answers.
+The first two commits of this ADR left two questions for the
+maintainer. He answered both on 2026-12-07, each as the ADR had
+proposed, so the Decision, above and below, stands as written. The ADR
+itself stays proposed.
 
 1. **After a yes, do Save and Look also get pictures for new games?**
-   Proposed: yes, so a new game gets its picture with no extra step.
-   The cost: those Saves go online, and their password box says so in
-   only one added sentence, though the line under the buttons and the
+   Answered: yes, so a new game gets its picture with no extra step.
+   The cost, which the answer accepts: those Saves go online, and
+   their password box says so in only one added sentence, though the line under the buttons and the
    progress window say it too. On a computer with two Guardians, one
    grown-up's yes also sends the other's Saves online. The other sees
    the line under the buttons, the password box's sentence and the
    progress window, but may never have read the question's words about
    what is sent and to whom (see "The answer is the computer's"). With
-   no, only the button fetches (see "Only the button, with no
-   remembered yes" under Alternatives), each new game needs a press and
-   a second password, and no Guardian's Save goes online because of
-   another's answer.
+   a no, only the button would have fetched (see "Only the button, with
+   no remembered yes" under Alternatives), each new game would have
+   needed a press and a second password, and no Guardian's Save would
+   have gone online because of another's answer.
 2. **Is the button called "Get pictures from Steam's store"?** The
-   maintainer suggested "Update game icons". Proposed: "Get pictures
-   from Steam's store", so its name says it goes online. A parent who
-   said no could read "Update game icons" as something that stays on
-   the computer. If another name is chosen, every string that names the
-   button changes with it, before slice 5.
+   maintainer had suggested "Update game icons". Answered: "Get
+   pictures from Steam's store" is fine. Its name says it goes online;
+   a parent who said no could read "Update game icons" as something
+   that stays on the computer.
 
 ### When Family asks
 
@@ -262,7 +262,8 @@ he answers.
   store is asked, not what is sent or to whom, so another Guardian may
   never have read the question's words. This ADR counts one Guardian's
   yes as asking for every Guardian, as one Guardian's Save changes the
-  games of every child. Open question 1 weighs this.
+  games of every child. Question 1 weighed this, and the maintainer's
+  yes of 2026-12-07 accepts it.
 - One line under the Games page's buttons says what it is, with one
   quiet button:
   - on: "Pictures from Steam's store: on. Saving games and looking for
@@ -354,6 +355,17 @@ one folder.
     it reaches no D-Bus, display or other local socket. Names still
     resolve through systemd-resolved's stub at 127.0.0.53, which
     `/etc/resolv.conf` names; the VM checks it;
+  - `IPAddressDeny=` for this computer's own addresses (`localhost`,
+    which is 127.0.0.0/8 and ::1), the home network's private ranges
+    (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7) and
+    `link-local` and `multicast`, with `IPAddressAllow=127.0.0.53`
+    for the resolver's stub alone. Leaving out `AF_UNIX` does not stop
+    a TCP connection to a program listening on this computer, such as
+    printing on `localhost:631` (network inventory row 4.3), or to the
+    home's router or another computer in the home. This does. The
+    store's two hosts have public addresses, and the step asks no
+    name server but the stub. Not tried yet: slice 4 settles the exact
+    list, and the VM checks it;
   - `SystemCallFilter=@system-service`, then
     `SystemCallFilter=~@debug process_vm_readv process_vm_writev`;
   - `MemoryDenyWriteExecute=yes`, `PrivateTmp=yes`, `PrivateDevices=yes`,
@@ -429,6 +441,15 @@ more is asked.
 An answer `http.client` cannot read (`http.client.HTTPException`, which
 is not an `OSError`) is `bad-answer` for that request only.
 A 429 or 403 means `turned-away`, and nothing more is asked.
+The step says `none APPID` only when the store itself said so: the API
+answered for the request that named the game, and the game's picture
+address answered 404.
+A picture answer of any other kind (another status, another type, too
+large, a wrong start, a `bad-answer`), or a 404 at the fixed address
+when the API's answer for that game could not be used, is `unclear
+APPID`: the store was asked, and whether it has a picture is not known.
+A game not reached before an `offline`, a `turned-away` or a `stopped`
+gets no word at all.
 Nothing the server says reaches the window or the journal: only fixed
 words and app ids, as the picture step does
 (`provision/cairn-game-pictures.py:54-56`).
@@ -480,7 +501,8 @@ games list in a Get pictures run:
 | `store-asking` | Said just before the store step starts |
 | `store-not-needed` | Every game on the list has a picture, so the store was not asked |
 | `store-got APPID` | The store's picture is now in the folder |
-| `store-none APPID` | The store gave no picture for it |
+| `store-none APPID` | The store answered, and has no picture for it |
+| `store-unclear APPID` | The store was asked for it, and its answer could not be used; whether it has a picture is not known |
 | `store-refused APPID` | The store step got one, and root's checks left it out |
 | `store-offline` | The store could not be reached; nothing more was asked |
 | `store-turned-away` | The store said not now; nothing more was asked |
@@ -507,8 +529,12 @@ reaches the journal.
   - "Steam's store was slow, so Cairn stopped asking. Press Get
     pictures from Steam's store to ask for the rest."
   - A game still without a picture keeps ADR-0047's "No picture yet"
-    sentence, which gains "Steam's store has none for it either." when
-    the store was asked for it.
+    sentence. It gains "Steam's store has none for it either." only for
+    a game with `store-none`, so only when the store answered and had
+    none. A run that went offline, was turned away or stopped adds
+    nothing about a game it never got an answer for.
+  - "Steam's store gave no clear answer for Spy Fox. Press Get pictures
+    from Steam's store to ask again.", for a game with `store-unclear`.
   - "Cairn could not use the picture Steam's store gave for Spy Fox.",
     with the paragraph ending on ADR-0047's pointer to the journal.
   - A game the store gave is taken off the "No picture yet" sentence.
@@ -581,7 +607,8 @@ slice 5. No test reaches the internet, and no game art is committed.
 - With more than one Guardian, one grown-up's yes counts as asking for
   each of them. The others' Saves go online too, though they may never
   have read what is sent and to whom. This is the price of one answer
-  for the computer, and it is part of open question 1.
+  for the computer, which the maintainer's answer to question 1
+  accepts.
 - A Save waits for the store only after every child has their list.
   A slow link can hold the progress window for up to about two minutes
   after "Your changes are saved."
@@ -597,6 +624,8 @@ slice 5. No test reaches the internet, and no game art is committed.
   - A family behind a proxy gets `offline`.
   - A family filter that blocks one of the two hosts gets `offline` at
     the first request to it, and the pictures fetched before it stay.
+    That holds too for a filter that answers with an address inside the
+    home, which the sandbox does not let the step reach.
   - With no User-Agent and Python's own TLS, a request may look unlike
     Steam's client. It does not name Cairn.
   - Rate limits are unknown. One press sends one API request for up to
@@ -631,14 +660,14 @@ slice 5. No test reaches the internet, and no game art is committed.
 - **Only the button, with no remembered yes.** The question's yes would
   fetch once, and later only the button would. It is simpler: no
   on/off line and no `set-store-pictures`. A new game would then need
-  a press and a second password. This is open question 1.
+  a press and a second password. This was question 1; the maintainer
+  chose the remembered yes on 2026-12-07.
 - **Ask at every Save.** It nags, and the maintainer asked for once.
 - **Ask each Guardian once.** Each grown-up would read the question's
   words before their own first Save went online. It needs an answer
   kept for each Guardian, and pictures are shared, so one Guardian's no
-  could not take back what another's yes fetched. Not proposed; it is
-  one way to answer open question 1 if one family-wide yes is not
-  enough.
+  could not take back what another's yes fetched. Not proposed; it stays
+  one way to go if one family-wide yes turns out not to be enough.
 - **The button's box stores the answer.** A press with no answer would
   store yes and fetch. Turned down: a one-off press would then turn on
   asking at every later Save, which the parent did not ask for. The
@@ -707,6 +736,11 @@ shows every name looked up. A shared real Steam game, such as Arthur's
 Birthday (2471140), is made to lack a picture by moving its header out
 of the Guardian's `librarycache` and its picture out of
 `/var/lib/cairn/game-pictures`, as ADR-0047's checks did.
+A fetch puts the picture back in `/var/lib/cairn/game-pictures`, and
+check 7 puts the header back in `librarycache`. So the picture is moved
+out again before each of checks 4, 5, 8 and 13, and the header too
+before checks 8 and 13. Each of those checks starts by seeing that
+Family names the game as having no picture.
 
 1. No answer stored: Save shows the question before the password box,
    with the words above. Focus is on the first paragraph, and Enter
@@ -734,7 +768,8 @@ of the Guardian's `librarycache` and its picture out of
 7. The header put back in the Guardian's `librarycache`: a Look uses
    it and asks the store nothing for that game.
 8. The VM's network link down, Get pictures from Steam's store: the
-   offline sentence, `store step: offline`, the pictures folder byte for
+   offline sentence, no "Steam's store has none for it either." for
+   the game, `store step: offline`, the pictures folder byte for
    byte the same (`sha256sum` before and after), and the download
    folder empty.
 9. A stand-in store step that writes a text file, a 2 MiB file, a link
@@ -745,7 +780,10 @@ of the Guardian's `librarycache` and its picture out of
    pictures folder unchanged.
 10. A stand-in store step that tries to list `/var/home` and `/home`,
     write in `/var/lib/cairn/game-pictures`, open a netlink socket,
-    connect to `/run/dbus/system_bus_socket`, list other processes in
+    connect to `/run/dbus/system_bus_socket`, connect over TCP to
+    `127.0.0.1:631` and `[::1]:631` with printing started, to a
+    listener put on another port of 127.0.0.1 for the check, and to
+    the VM's gateway address, list other processes in
     `/proc`, call `process_vm_writev` on Family's process id and write
     to `/proc/<that id>/mem`: each refused. The same step resolves
     `api.steampowered.com` with no `AF_UNIX`, and `id` shows an account
@@ -759,12 +797,13 @@ of the Guardian's `librarycache` and its picture out of
     copied, and the download folder empty.
 12. From ada's session (L1), `pkexec cairn-family get-pictures` and
     `set-store-pictures yes`: refused, with no password box.
-13. Turn off: the password, then the file holds `no`, and the next Save
-    looks up neither name.
+13. Turn off: the password, then the file holds `no`, and the next
+    Save, with the game's picture missing, looks up neither name.
 14. No journal line holds a `/`, a game's title or anything the store
     sent.
 15. Recorded: whether `ProtectHome=yes` alone already hides `/var/home`
-    on the image; the image's systemd version; and that the download
+    on the image; the image's systemd version; that `/etc/resolv.conf`
+    names 127.0.0.53 and no address in the home; and that the download
     folder is `/var/lib/private/cairn/store-pictures`, with
     `/var/lib/cairn/store-pictures` a link to it, and that the next run
     gets the folder root emptied, owned by its own throwaway account.

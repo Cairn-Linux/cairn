@@ -501,9 +501,10 @@ The launcher **is the product.** Everything else is packaging.
   The Guardian's Family app names each game without a picture and says how
   to add one (ADR-0047).
   A missing picture can also come from Steam's store, but only when a
-  Guardian asks for it in Family. Whether a yes also covers later Saves is
-  ADR-0060's open question 1. Family shows what is sent and to whom before
-  the yes, and before each press while the answer is not yes. The store
+  Guardian asks for it in Family. A yes also covers each later Save and
+  Look for new games (the maintainer's answer of 2026-12-07). Family
+  shows what is sent and to whom before the yes, and before each press
+  while the answer is not yes. The store
   only fills a gap: the Guardian's own Steam's picture comes first, and the
   launcher still reads only files on the computer (ADR-0060, proposed).
 

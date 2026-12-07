@@ -509,9 +509,10 @@ done, and what could sink it. Decisions that change the design get an ADR in
   would ask at any time, after the same words unless the answer is yes.
   The Guardian's own Steam's picture still comes first. The download
   would run as a throwaway account in a systemd sandbox, and root would
-  take each picture through the picture step's checks. Two questions
-  wait on the maintainer, with the recommended answers in the ADR:
-  whether Save and Look fetch after a yes, and the button's name.
+  take each picture through the picture step's checks. The
+  maintainer answered its two questions on 2026-12-07: Save and Look
+  fetch after a yes, and the button is "Get pictures from Steam's
+  store".
   DESIGN §6.1, §9.3, §3.2 and §14 Q3 and the network inventory (row
   5.24) now describe it. Nothing of it is built yet.
 - **ADR-0058 (2026-11-09, #299, accepted 2026-11-11): a child's language is the
