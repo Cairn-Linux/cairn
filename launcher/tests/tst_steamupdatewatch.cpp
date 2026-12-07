@@ -46,7 +46,7 @@ void updaterSays(const QDateTime& when, const QByteArray& says) {
 namespace laptop20261122 {
 // The start at login. Left out after the first line: `Process started with
 // command-line: …`, which was copied cut short.
-const QByteArray login = R"([2026-11-22 12:24:17] Startup - updater built Oct 21 2026 21:09:45
+constexpr auto login = R"([2026-11-22 12:24:17] Startup - updater built Oct 21 2026 21:09:45
 [2026-11-22 12:24:17] Using update UI: xwin
 [2026-11-22 12:24:17] Loading cached metrics from disk (/var/home/CHILD_A/.local/share/Steam/package/steam_client_metrics.bin)
 [2026-11-22 12:24:17] Using the following download hosts for Public, Realm steamglobal
@@ -61,7 +61,7 @@ const QByteArray login = R"([2026-11-22 12:24:17] Startup - updater built Oct 21
 // The background loop finds the update. Left out after the last line: more
 // `Package file … missing or incorrect size` lines, then an `Add pending
 // download: …` and a `Manifest download: send request` for each package.
-const QByteArray found = R"([2026-11-22 12:26:20] Background update loop checking for update. . .
+constexpr auto found = R"([2026-11-22 12:26:20] Background update loop checking for update. . .
 [2026-11-22 12:26:20] Checking for available updates...
 [2026-11-22 12:26:20] Downloading manifest: https://client-update.fastly.steamstatic.com/steam_client_steamrt64
 [2026-11-22 12:26:20] Manifest download: send request
@@ -76,8 +76,7 @@ const QByteArray found = R"([2026-11-22 12:26:20] Background update loop checkin
 )";
 // The last four seconds of the download. Left out before the first line:
 // the same line from 12:26:22 on, which was not copied.
-const QByteArray downloading =
-    R"([2026-11-22 12:27:56] Downloading update (399,837 of 410,530 KB)...
+constexpr auto downloading = R"([2026-11-22 12:27:56] Downloading update (399,837 of 410,530 KB)...
 [2026-11-22 12:27:56] Downloading update (400,424 of 410,530 KB)...
 [2026-11-22 12:27:57] Downloading update (400,803 of 410,530 KB)...
 [2026-11-22 12:27:57] Downloading update (401,961 of 410,530 KB)...
@@ -92,7 +91,7 @@ const QByteArray downloading =
 [2026-11-22 12:27:59] Downloading update (409,318 of 410,530 KB)...
 [2026-11-22 12:27:59] Downloading update (410,508 of 410,530 KB)...
 )";
-const QByteArray downloaded = R"([2026-11-22 12:28:00] Downloading update (410,530 of 410,530 KB)...
+constexpr auto downloaded = R"([2026-11-22 12:28:00] Downloading update (410,530 of 410,530 KB)...
 [2026-11-22 12:28:00] Download complete.
 [2026-11-22 12:28:00] Saving metrics to disk (/var/home/CHILD_A/.local/share/Steam/package/steam_client_metrics.bin)
 [2026-11-22 12:29:25] uninstalled manifest found in /var/home/CHILD_A/.local/share/Steam/package/steam_client_steamrt64 (1).
@@ -268,7 +267,8 @@ private slots:
     // while a child played. Its updater wrote "Downloaded new manifest" and
     // "Downloading update", which at a start mean Steam is updating. The
     // client had run its own start command by then, so the tiles must not
-    // wait: Steam opens its games through such a download.
+    // wait: her game ran on through the download, and she opened it again
+    // 37 s after the download ended.
     void aDownloadWhileAChildPlaysLeavesTheTilesAlone() {
         using namespace laptop20261122;
         const Processes steam("steam");
