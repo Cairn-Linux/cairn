@@ -77,7 +77,8 @@ The file takes its label from the policy rule the image already has for
 `/run/cairn` (the third way).
 When Plasma Setup has made its one account, the same program adds it to
 `cairn-guardian`, once, and writes down that it decided.
-Cairn's own two SDDM files do not change.**
+Cairn's own two SDDM files keep their settings, and nothing writes to
+them while the computer runs.**
 
 ### The package
 
@@ -88,9 +89,11 @@ Plasma in the base.
 `40-cairn.preset` keeps a first start's presets from turning it on
 again.
 With its unit off, Plasma Setup never writes its own SDDM file.
-The package brings the account `plasma-setup`, which has a home in
-`/run` and a locked password, and a polkit rule that lets that account
-alone make a user, set the language, keyboard, computer name and time.
+Bazzite's base already has the account `plasma-setup`, though not the
+package; the account has a home in `/run` and a locked password.
+The package brings a polkit rule that lets that account alone make a
+user, set the language, keyboard, computer name and time, and change the
+computer's network connections.
 
 ### The step
 
@@ -213,10 +216,16 @@ Each row is one start of one guest.
 | 2. A real file in `/etc/sddm.conf.d` | Plasma Setup came by itself. With the step kept from running and the power cut, the next start logged Plasma Setup's account in again from the file left in `/etc`, though the step never ran. | The file outlasts a power cut, and goes only if the step runs. |
 | 3. The policy rule and `restorecon` (the image) | The file and its folder were `etc_t`. Plasma Setup came by itself, on two copies of a newly installed disk that had never been started. No AVC line for it. With the step kept from running and the power cut, the next start had no file, and the login screen came with nobody logged in. | One rule in the image's policy, which was there already for the Steam visits file. If the rule is ever lost, see the first row. |
 
-Way 3 is chosen because it is the only one that fails shut both ways:
-without its label nobody is let in, and without its step nobody is let
-in.
-It also adds nothing to the policy.
+Way 2 is out: its file outlasts a power cut, and it let Plasma Setup's
+account in on a start where the step never ran.
+Ways 1 and 3 both keep the file in `/run`, and the first row is what
+either gives when its label is missing: nobody is let in.
+Way 3 was also seen to let nobody in when its step did not run.
+Way 1 was not tried that way; its file is in `/run` too, so the same is
+expected, and it was not seen.
+Way 3 is chosen over way 1 because its label is the one the policy
+names, so a relabel keeps it, because no second program stands between
+the step and the file, and because it adds nothing to the policy.
 The try of 2026-11-12 used way 1, on ten fresh starts with Plasma Setup
 6.8.2, and it worked there too.
 
@@ -281,6 +290,10 @@ The try of 2026-11-12 used way 1, on ten fresh starts with Plasma Setup
 - **The first thing a new Guardian sees after logging in** is Bazzite's
   box "Steam is opening for the first time", not Family.
   Family opening by itself is #324.
+- **Plasma Setup's account runs a whole Plasma desktop** while set-up is
+  open: 49 programs in the VM, KDE Connect's among them.
+  What they reach on the network was not watched in this run (#36), and
+  what that account can do is for the Guardian audit (#86).
 - **A second Guardian, and a Guardian made later by hand,** are outside
   this step.
   After its `decided` note it changes nobody.
@@ -321,6 +334,9 @@ with a root key for looking in, and no account.
 Two guests were made from copies of that disk before it was ever
 started (UEFI, Secure Boot off, 8 GiB, 3 processors).
 Keys and clicks were sent to the guest's screen; nobody was at it.
+Soon after most starts the updater's timer, `uupd.timer`, was stopped by
+hand over ssh, for that start only, so that no update ran during the
+checks.
 Each item is one sample unless it says otherwise.
 
 1. **Set-up came by itself.**
@@ -431,6 +447,14 @@ The commits after `d18ead6` change documents only.
   Unit tests and the container cover them.
 - **Wrong passwords at the new Guardian's picture.**
   That waits for #302.
+- **What the computer reaches on the network** from power-on to Finish
+  (#36).
+  #319 asks for that watch, and this run did not make it.
+- **A first child added through Family** by the new Guardian.
+  #319 asks for one at level 2.
+- **SDDM stopping by itself.**
+  Every restart of `sddm.service` here was `systemctl restart`.
+  systemd's own restart after SDDM ends was not tried.
 - **What Plasma Setup writes.**
   With no region chosen the time zone stayed UTC, and with the offered
   name kept the static hostname stayed unset.

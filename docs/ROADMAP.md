@@ -505,14 +505,17 @@ done, and what could sink it. Decisions that change the design get an ADR in
   no account it writes one file in `/run/cairn` that lets SDDM log
   Plasma Setup's account in through Cairn's one session, for that start
   of the computer only; the image has a link to the file in
-  `/etc/sddm.conf.d`, and Cairn's own two login files do not change.
-  When Plasma Setup has made its one account, the step adds it to
-  `cairn-guardian`, once, and writes down that it decided. How SDDM is
+  `/etc/sddm.conf.d`, and Cairn's own two login files keep their
+  settings. When Plasma Setup has made its one account, the step adds
+  it to `cairn-guardian`, once, and writes down that it decided. How SDDM is
   allowed to read the file was settled by trying three ways in a VM:
   the file takes its label from the policy rule the image already has
-  for `/run/cairn`, the only way of the three that let nobody in both
-  when the label was missing and when the step did not run. Seen in the
-  VM on 2026-12-07, on the dev PC's cached base 45.20261117.1 with
+  for `/run/cairn`, which let nobody in both when the label was missing
+  and when the step did not run. A real file in `/etc` let Plasma
+  Setup's account in again after a power cut with the step kept from
+  running; a label put on with `chcon` worked, was not tried without the
+  step, and is one the policy does not know. Seen in the VM on
+  2026-12-07, on the dev PC's cached base 45.20261117.1 with
   Plasma Setup 6.8.3, on disks made with `bootc install to-disk`:
   set-up came by itself on newly installed disks, Finish made one
   administrator in `cairn-guardian`, and the login screen then showed
