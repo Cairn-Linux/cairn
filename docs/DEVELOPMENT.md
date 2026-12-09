@@ -679,7 +679,8 @@ It deletes images older than 90 days and keeps the seven newest of
 those.
 The registry's list of tags agreed that day: the oldest dated `stable`
 tag was 93 days old.
-By that rule 45.20261117.1, made on 2026-11-17, goes on 2027-02-21, and
+By that rule 45.20261117.1, made on 2026-11-17, is deleted on
+2027-02-21, the first Sunday after its ninetieth day.
 Bazzite can change the rule at any time.
 So move the pin before its base is twelve weeks old.
 
@@ -692,7 +693,8 @@ When the pinned base is gone from the registry:
   Do not remove that image from the dev PC.
 - A PC that does not have it stops at the first `FROM`, with an error
   that ends in `manifest unknown`.
-  Nobody can download that base again.
+  That is what a digest the registry never had gave on 2026-12-09.
+  Nobody can download a deleted base again.
   Move the pin to a base the registry still has, with the steps above.
   An older commit can then be built only on another base, given with
   `--build-arg BASE_IMAGE=...`.
