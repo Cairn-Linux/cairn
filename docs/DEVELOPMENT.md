@@ -184,6 +184,8 @@ Build an image you will give away from a checkout with no changes, where
 the image does not quite match.
 A plain `podman build -t localhost/cairn:dev .` still works and leaves
 both labels empty.
+Such an image can become a test ISO, and never one to give away
+("Building the installer", below).
 To read them back:
 
 ```sh
@@ -218,6 +220,8 @@ podman run --rm localhost/cairn:dev grep IMAGE_VERSION /usr/lib/os-release
 
 It must print the same version as the label above.
 If it prints an older one, build again with `--no-cache`.
+`tools/build-iso.sh` compares the two itself before it builds an ISO to
+give away.
 
 Rootless podman is enough. A build from an already pulled Bazzite
 base takes 3 to 4 minutes on the dev PC, most of it compiling and the
@@ -596,15 +600,76 @@ systemd-inhibit --what=idle:sleep --why="Building Cairn ISO" \
 `systemd-inhibit` keeps the PC from sleeping while it runs.
 It copies the image into root's storage, unless root already has that
 exact image, runs the builder pinned in `cairn.env`, and gives the result
-back to you. It writes `output/bootiso/install.iso`, a `.sha256` beside
-it, the builder's plan as `output/manifest-anaconda-iso.json`, and its own
-log as `output/build-iso.log`. The last lines name the ISO and its size,
+back to you. It writes `output/bootiso/cairn-<version>.iso`, its checksum
+beside it as `cairn-<version>.iso.sha256`, the builder's plan as
+`output/manifest-anaconda-iso.json`, and its own log as
+`output/build-iso.log`. The last lines name the ISO and its size,
 and the Cairn version and commit from the image's labels.
 It needs the internet, since the builder downloads Anaconda's packages
 from the image's own repositories. Allow about 60 GB free while it runs:
 root's copy of the image is 12 GB and stays, and the builder's working
 store is about as large again and goes. The ISO is about 6 GB.
 `sudo podman rmi localhost/cairn:dev` frees root's copy.
+
+**The ISO is named for the Cairn it holds** (#327), such as
+`cairn-dev.20261102-e005b7a.iso`, so two USB sticks can be told apart by
+their file.
+The version is the image's `org.opencontainers.image.version` label, and
+the script makes sure it is the one Family's About page will show on the
+installed computer.
+The checksum file names the ISO without a folder, so
+`sha256sum -c cairn-<version>.iso.sha256` checks a copy from whichever
+folder holds the two files.
+Each build empties `output/bootiso` first, so the folder holds one ISO.
+The builder's own name for it, `install.iso`, is no longer kept: until
+2026-12-09 every ISO had that name, whatever it held.
+
+The script builds an ISO to give away only when the image and the
+checkout can stand behind that name.
+Before it makes or copies anything, it stops with one line that says
+what to do when:
+
+- the image has no version label or no commit label, as after a plain
+  `podman build`;
+- the version does not fit a file name: it starts with a lower-case
+  letter or a digit and goes on with lower-case letters, digits, `.`,
+  `_` and `-`, at most 64 in all;
+- `IMAGE_VERSION` in the image's `os-release` is missing, or is not the
+  label's version, because that is the one the About page shows;
+- the checkout is not at the image's commit;
+- the checkout has changes that are not committed, which it lists as
+  `git status --short` does.
+
+The image does not record whether its checkout had changes when it was
+built, so the last two look at the checkout as it is when the ISO is
+made.
+They catch a checkout that has moved on since the image was built.
+They catch a changed `disk_config/iso.toml` or `cairn.env`, which go
+into the ISO itself.
+They catch a new file nobody has added to git yet: git is given
+`.containerignore` in place of your own list of files to pass over, so
+`.claude/`, `build/` and `output/` do not count, and a new file anywhere
+else does.
+They cannot catch a change that was there when the image was built and
+is gone since, a file `.gitignore` hides, or an image built from another
+checkout.
+So the rule in "Building the image" stands: build the image from a
+checkout with no changes, and make the ISO from that checkout.
+
+**A test ISO** is built from any image, whatever the checks above would
+say:
+
+```sh
+sudo tools/build-iso.sh --test
+```
+
+It goes in `output/test/bootiso/`, so it never takes the place of the
+one to give away.
+Its name starts with `test`: `test-cairn-<version>.iso`, or
+`test-cairn.iso` when the image has no version that fits.
+The name of an ISO to give away always starts with `cairn-`, whatever
+its version says, so neither is taken for the other.
+Its last lines say that it is a test.
 
 How long it takes, measured on the dev PC on 2026-10-21 and 22:
 
@@ -654,8 +719,10 @@ to the script:
 sudo tools/build-iso.sh /path/to/test-config.toml
 ```
 
-A test ISO goes in `output/test/bootiso/install.iso`, apart from the
-family's, because it holds a password and a key.
+An ISO from any config but Cairn's own is a test ISO, with or without
+`--test`, because it holds a password and a key.
+It goes in `output/test/bootiso/` as `test-cairn-<version>.iso`, apart
+from the family's.
 
 **Installing it in a VM** needs no `sudo`. qemu cannot read your home
 folder, so upload the ISO into libvirt's own pool, which libvirt writes as
@@ -663,7 +730,7 @@ root. Then make a new VM, UEFI with Secure Boot off as on `cairn-min`,
 since the base's kernel is signed with Universal Blue's key:
 
 ```sh
-iso=output/test/bootiso/install.iso
+iso=$(echo output/test/bootiso/test-cairn*.iso)
 virsh -c qemu:///system vol-create-as default cairn-install.iso \
   "$(stat -c %s "$iso")" --format raw
 virsh -c qemu:///system vol-upload --pool default cairn-install.iso "$iso"

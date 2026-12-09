@@ -636,8 +636,12 @@ Both planned cleanly, so the image's `ID=cairn` resolves through
   slice 5's title, vendor and dates. Its ISO recipe runs `sudo` six times
   and needs a terminal. The script runs once under `sudo`, and passes the
   builder the recipe's own flags: `--use-librepo=True`, `--rootfs=btrfs`,
-  `--net=host`, and root's container storage. It writes
-  `output/bootiso/install.iso`, where the recipe does. P1-3 replaces it
+  `--net=host`, and root's container storage. It writes its ISO into
+  `output/bootiso/`, where the recipe does. (Until 2026-12-09 the ISO
+  kept the recipe's name, `install.iso`. It is now named for its
+  version, `cairn-<version>.iso`, and the script builds one to give
+  away only from an image that says its version and commit: #327 and
+  `docs/DEVELOPMENT.md`, "Building the installer".) P1-3 replaces it
   with `just build-iso`.
 - **Root's copy of the image.** The image is built without root, and the
   builder reads only root's storage. The script saves the image as the

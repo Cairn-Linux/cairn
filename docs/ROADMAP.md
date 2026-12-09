@@ -351,6 +351,11 @@ done, and what could sink it. Decisions that change the design get an ADR in
   Cairn's login screen. A slow first build failed when Fedora replaced
   six packages mid-download; the next run took about six minutes. An
   install with no account is still untested.
+  Since 2026-12-09 the script names the ISO for its version,
+  `cairn-<version>.iso`, and builds one to give away only from an image
+  that says its version and commit, in a checkout at that commit with
+  nothing uncommitted (#327). `--test` builds a test ISO from anything,
+  named `test-cairn-<version>.iso`.
 - **ADR-0039 (2026-10-22, #167): one root command changes the family's
   accounts.** `cairn-family create-child` and `cairn-family set-level`,
   in C++ with Qt Core only, make a child's account and change a child's
