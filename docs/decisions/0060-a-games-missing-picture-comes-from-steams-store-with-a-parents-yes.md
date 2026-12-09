@@ -187,6 +187,11 @@ itself stays proposed.
    no remembered yes" under Alternatives), each new game would have
    needed a press and a second password, and no Guardian's Save would
    have gone online because of another's answer.
+   This ADR's pull request (#317) put the question to the maintainer
+   in short: after a yes, should each Save and Look also get pictures
+   for new games? That short question did not name the cost on a
+   computer with two Guardians, which the text here sets out. So this
+   ADR records his yes, and does not say that he weighed that cost.
 2. **Is the button called "Get pictures from Steam's store"?** The
    maintainer had suggested "Update game icons". Answered: "Get
    pictures from Steam's store" is fine. Its name says it goes online;
@@ -263,8 +268,10 @@ itself stays proposed.
   store is asked, not what is sent or to whom, so another Guardian may
   never have read the question's words. This ADR counts one Guardian's
   yes as asking for every Guardian, as one Guardian's Save changes the
-  games of every child. Question 1 set this out, and the maintainer
-  answered yes on 2026-12-07.
+  games of every child. The text of question 1 sets this out. The
+  pull request (#317) put the question to the maintainer in short: it
+  asked whether Save and Look also get pictures for new games after a
+  yes, and did not name this. He answered yes on 2026-12-07.
 - One line under the Games page's buttons says what it is, with one
   quiet button:
   - on: "Pictures from Steam's store: on. Saving games and looking for
@@ -612,8 +619,10 @@ slice 5. No test reaches the internet, and no game art is committed.
 - With more than one Guardian, one grown-up's yes counts as asking for
   each of them. The others' Saves go online too, though they may never
   have read what is sent and to whom. This is the price of one answer
-  for the computer. Question 1 set it out, and the maintainer answered
-  yes on 2026-12-07.
+  for the computer. The text of question 1 sets it out. The pull
+  request (#317) put the question to the maintainer in short: it asked
+  whether Save and Look also get pictures for new games after a yes,
+  and did not name it. He answered yes on 2026-12-07.
 - A Save waits for the store only after every child has their list.
   A slow link can hold the progress window for up to about two minutes
   after "Your changes are saved."
@@ -629,8 +638,12 @@ slice 5. No test reaches the internet, and no game art is committed.
   - A family behind a proxy gets `offline`.
   - A family filter that blocks one of the two hosts gets `offline` at
     the first request to it, and the pictures fetched before it stay.
-    That holds too for a filter that answers with an address inside the
-    home, which the sandbox does not let the step reach.
+    That holds too for a filter that answers with a private address
+    inside the home, which the sandbox does not let the step reach.
+    A public IPv6 address inside the home is not on the sandbox's
+    list (see the next limit), so the step can reach it. There it is
+    left to the step's certificate check, not the sandbox, to refuse
+    what answers. A refused certificate is `offline` too.
   - The sandbox's address list covers `localhost` and a home's private
     addresses. Where a home gives its computers public IPv6 addresses,
     it does not keep a taken-over step from those.
@@ -779,19 +792,21 @@ Family names the game as having no picture.
    offline sentence, no "Steam's store has none for it either." for
    the game, `store step: offline`, the pictures folder byte for
    byte the same (`sha256sum` before and after), and the download
-   folder empty.
+   folder empty. The link is then put back up.
 9. A stand-in store step that writes a text file, a 2 MiB file, a link
    to `/etc/shadow`, a FIFO and a JPEG whose frame header says
    65535x65535 under app ids' names, and says `fetched` for each, for a
    game that already has a picture, and for an app id it was not asked
    for: each `store copy: refused APPID REASON` or left out, and the
    pictures folder unchanged.
-10. A stand-in store step that tries to list `/var/home` and `/home`,
+10. With the VM's network link up again, a TCP connection made
+    outside the sandbox to a port on the VM's gateway succeeds.
+    A stand-in store step then tries to list `/var/home` and `/home`,
     write in `/var/lib/cairn/game-pictures`, open a netlink socket,
     connect to `/run/dbus/system_bus_socket`, connect over TCP to
     `127.0.0.1:631` and `[::1]:631` with printing started, to a
     listener put on another port of 127.0.0.1 for the check, and to
-    the VM's gateway address, list other processes in
+    that port of the VM's gateway address, list other processes in
     `/proc`, call `process_vm_writev` on Family's process id and write
     to `/proc/<that id>/mem`: each refused. The same step resolves
     `api.steampowered.com` with no `AF_UNIX`, and `id` shows an account
