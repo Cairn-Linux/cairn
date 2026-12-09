@@ -382,6 +382,9 @@ done, and what could sink it. Decisions that change the design get an ADR in
   (#212, a section in ADR-0040). In the user test on the VM it had made
   a second "Cy", `cy2`, who looked the same as the first on every
   screen. Checked in the VM the same day.
+  Since 2026-12-09 its About page has a button that copies the version,
+  so a family can paste it into a message (#327; tested, not yet seen
+  on the VM or on an image).
 - **ADR-0041 (2026-10-27, #167, proposed): each child has their own
   list of games.** Children of different ages need different games, so
   on the image a child gets copies and tiles only for the games a

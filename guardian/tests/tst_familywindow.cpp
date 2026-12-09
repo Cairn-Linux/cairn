@@ -391,13 +391,15 @@ public:
     // file with no version of Cairn's in it, and the four full texts.
     // "with-version" has the image's version too; "not-cairn" is another
     // system's file; "no-licences" has no folder of full texts;
-    // "nothing-opens" is "image" with an opener that answers no. A press
-    // only adds its address to opened(): no test starts a web browser.
+    // "nothing-opens" is "image" with an opener that answers no, and
+    // "nothing-copies" is "with-version" with a clipboard that answers
+    // no. A press only adds its address to opened(), or the words to
+    // copied(): no test starts a web browser or touches a clipboard.
     Q_INVOKABLE AboutPage* aboutPage(const QString& kind = QStringLiteral("image")) {
         const QDir files(m_files.path());
         QFile image(QStringLiteral(FIXTURES "/os-release/cairn"));
         QByteArray osRelease = image.open(QIODevice::ReadOnly) ? image.readAll() : QByteArray();
-        if (kind == "with-version") {
+        if (kind == "with-version" || kind == "nothing-copies") {
             osRelease += "IMAGE_VERSION=dev.20261112-0a1b2c3\n";
         }
         if (kind == "not-cairn") {
@@ -416,6 +418,7 @@ public:
             }
         }
         m_opened.clear();
+        m_copied.clear();
         AboutPage::Setup setup;
         setup.osRelease = files.filePath("about/os-release");
         setup.licenceFolder = files.filePath("about/licenses/cairn");
@@ -423,6 +426,11 @@ public:
         setup.open = [this, opens](const QUrl& address) {
             m_opened.append(address.toString());
             return opens;
+        };
+        const bool copies = kind != "nothing-copies";
+        setup.copy = [this, copies](const QString& words) {
+            m_copied.append(words);
+            return copies;
         };
         auto* page = new AboutPage(setup);
         QQmlEngine::setObjectOwnership(page, QQmlEngine::JavaScriptOwnership);
@@ -432,6 +440,11 @@ public:
     // Each address a press on the About page asked the desktop to open.
     Q_INVOKABLE QStringList opened() const {
         return m_opened;
+    }
+
+    // The words each press on the About page asked the clipboard to hold.
+    Q_INVOKABLE QStringList copied() const {
+        return m_copied;
     }
 
     Q_INVOKABLE QStringList startedSteam() const {
@@ -506,6 +519,7 @@ private:
     QJsonArray m_shared;
     QStringList m_startedSteam;
     QStringList m_opened;
+    QStringList m_copied;
     StandInWallet m_kwalletd;
 };
 

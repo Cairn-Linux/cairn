@@ -351,9 +351,14 @@ The About page (ADR-0040, "The About page"):
    a button, "Open cairnlinux.com in your web browser".
 2. Shows "Version: " and Cairn's own version when the image's
    `/usr/lib/os-release` has `IMAGE_VERSION` and its `ID` is `cairn`.
-   No image writes that key yet, so today every computer reads "This
+   The image's build writes that key when it is given a version
+   (since 2026-11-15); a computer whose image has none reads "This
    copy of Cairn Linux does not say which version it is." Fedora's
-   number is never shown as Cairn's version.
+   number is never shown as Cairn's version. Under a version is a
+   button, "Copy the version" (since 2026-12-09, #327). A press puts
+   the version alone on the desktop's clipboard, to paste into a
+   message, and one sentence under the button says that it is copied,
+   or that it could not be.
 3. Under "What it is built on": that Cairn Linux is built on Bazzite, a
    Universal Blue image derived from Fedora® Linux, and is not
    affiliated with, endorsed by, or supported by Bazzite, Universal
@@ -368,7 +373,8 @@ The About page (ADR-0040, "The About page"):
    otherwise "The full texts could not be found on this computer." Then
    that the rest of the system is other projects' software, with its
    packages' licences in `/usr/share/licenses`.
-5. Has three buttons. "Open cairnlinux.com in your web browser" asks
+5. Has three buttons that open something. "Open cairnlinux.com in
+   your web browser" asks
    the desktop to open https://cairnlinux.com/, Cairn's own website, in
    the parent's own browser; the site has no documentation section yet,
    so it is the home page. "Open fedoraproject.org in your web browser"
@@ -392,7 +398,11 @@ whether a web browser is installed, and Family itself makes no network
 call. Every block is plain text, and the version, the number, Fedora's
 address and the path are put into their sentences by the program, so
 nothing read from a file is ever markup. Children never see the page.
-It is tested, and not yet seen on the VM or on an image.
+It is tested, and not yet seen on the VM or on an image. The copy
+button was pressed once outside the tests, under Wayland in a headless
+labwc on the dev PC (2026-12-09): another program could paste the
+version while Family ran, and not after it was closed. It has not been
+tried under Plasma.
 
 The window's notes and the error output of `cairn-family`'s tools go to
 the journal:
@@ -660,7 +670,7 @@ QML draws, C++ decides (ADR-0002):
 | `src/NoticesPage` | What the Notices page shows: its state, the sentences, how far back the record goes, and the words under the list. Its journalctl, folders, accounts, time zone and clock are in its `Setup`, so a test can replace them. |
 | `qml/NoticesView.qml` | The Notices page. |
 | `src/OsRelease` | The `KEY=value` lines of an os-release file as plain values: bare, single-quoted and double-quoted values, nothing expanded, and the last line for a key wins. Nothing for a file that is missing, not a plain file or over 64 KiB, and no value with a control character, a quote that never closes or more than 200 characters, because values go on screen. It knows nothing about Cairn. |
-| `src/AboutPage` | What the About page shows: Cairn's version from `IMAGE_VERSION` and Fedora's release from `VERSION_ID`, each only when `ID` is `cairn` and the value is plain; the licence folder when it holds all four files; Cairn's and Fedora's fixed web addresses; what each button asks the desktop to open, and which press the opener answered opened nothing. Its os-release, folder and opener are in its `Setup`, so a test can replace them, and with no opener nothing opens. |
+| `src/AboutPage` | What the About page shows: Cairn's version from `IMAGE_VERSION` and Fedora's release from `VERSION_ID`, each only when `ID` is `cairn` and the value is plain; the licence folder when it holds all four files; Cairn's and Fedora's fixed web addresses; what each button asks the desktop to open, and which press the opener answered opened nothing; and the version it gives the clipboard when its button asks, with the clipboard's answer. Its os-release, folder, opener and clipboard are in its `Setup`, so a test can replace them, and with no opener nothing opens and with no clipboard nothing is copied. |
 | `qml/AboutView.qml`, `qml/AboutHeading.qml`, `qml/AboutWords.qml` | The About page; one of its headings, which is marked as a heading for a screen reader; and one of its blocks of words, plain text that Tab stops on. |
 | `src/GamePicture` | A game's picture by its app id, with the launcher's rule: `<folder>/<appid>.jpg` when it is a plain file, not a link. The Games page and `cairn-family` both use it. |
 | `qml/FamilyWindow.qml`, `qml/ChildrenView.qml`, `qml/ChildrenOutcome.qml`, `qml/GamesView.qml` | The Guardian tool's window with its switch between pages, its Children page, the box there with the sentence for every answer, and its Games page. |
@@ -726,9 +736,10 @@ over-long line, and for the About page `osrelease` (the fourteen lines
 the image writes, quotes and comments, a file that is missing, a folder
 or too large, and values that cannot go on screen) and `aboutpage`
 (Cairn's version only from Cairn's own file, Fedora's number only as
-Fedora's, the four licence files, and an opener that is called only
+Fedora's, the four licence files, an opener that is called only
 when a button asks, with the one address that button has: Cairn's
-website, Fedora's or the folder). They use stand-ins
+website, Fedora's or the folder, and a clipboard that is given the
+version alone, only when its button asks). They use stand-ins
 in `tests/fixtures/` for `pkexec` with the helper behind it, which takes
 a scenario where the helper's path goes, and for the Guardian's Steam
 client, over a stand-in process list. `pkexec-family` stands in for
@@ -780,13 +791,18 @@ on the screen and not faded, that it offers a screen reader nothing to
 press, that no click, touch, key or such press or toggle picks it, and
 that Tab stops on it on the way from level 2 to Add.
 The About page's tests give the page an os-release and a licence
-folder in the test's temporary folder, and an opener that writes down
-the address it was asked for and opens nothing. They check every
+folder in the test's temporary folder, an opener that writes down
+the address it was asked for and opens nothing, and a clipboard that
+writes down the words it was given and copies nothing. They check every
 sentence against its English words, the lineage, Fedora's notice and
 the attribution character for character; that the first "Fedora" on the
 page has its ®; that the notice is as large and as dark as the first
 paragraph; the version line with and without `IMAGE_VERSION`, and
 neither it nor Fedora's number from a file that is not Cairn's; that
+the button that copies the version shows only with a version, that a
+click, Return, Enter and Space each give the clipboard the version
+alone, once, and a held key once, with the sentence under the button
+for a clipboard that took it and for one that did not; that
 showing the page asks for nothing, that a click, Return, Enter and
 Space on each of the three buttons each ask for its one address once,
 and a held key once; the sentence under a button whose press opened

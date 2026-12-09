@@ -12,6 +12,7 @@
 namespace {
 
 using Place = AboutPage::Place;
+using VersionCopy = AboutPage::VersionCopy;
 
 // The file as the image build writes it (build_files/name-and-logos.sh).
 constexpr const char* kImagesFile = FIXTURES "/os-release/cairn";
@@ -39,12 +40,21 @@ class AboutPageTest : public QObject {
     }
 
     // A page's two places, both the test's own: never this computer's
-    // os-release or licence folder. Nothing is given to open with.
+    // os-release or licence folder. Nothing is given to open or copy
+    // with.
     AboutPage::Setup setupOver(const QString& osRelease, const QString& licenceFolder = {}) const {
         AboutPage::Setup setup;
         setup.osRelease = osRelease;
         setup.licenceFolder = licenceFolder.isEmpty() ? path("no-licences") : licenceFolder;
         return setup;
+    }
+
+    // The image's own file, with a version.
+    static QByteArray withVersion() {
+        QFile fixture(kImagesFile);
+        return fixture.open(QIODevice::ReadOnly)
+                   ? fixture.readAll() + "IMAGE_VERSION=dev.20261112-0a1b2c3\n"
+                   : QByteArray();
     }
 
     const QStringList m_fullTexts = {"LICENSE", "LICENSE-CC-BY-SA-4.0", "NOTICE", "TRADEMARKS.md"};
@@ -251,6 +261,117 @@ private slots:
         bare.open(Place::None);
         QCOMPARE(bare.notOpened(), Place::CairnWebsite);
         QCOMPARE(bareChanged.count(), 3);
+    }
+
+    // The version goes on the clipboard only by a press, as it is shown
+    // and nothing more, and nothing is opened for it.
+    void copiesOnlyTheVersion() {
+        write(path("os-release"), withVersion());
+        QStringList copied;
+        QList<QUrl> opened;
+        bool copies = true;
+        AboutPage::Setup setup = setupOver(path("os-release"), folderWith("copy", m_fullTexts));
+        setup.copy = [&copied, &copies](const QString& words) {
+            copied.append(words);
+            return copies;
+        };
+        setup.open = [&opened](const QUrl& address) {
+            opened.append(address);
+            return true;
+        };
+        AboutPage page(setup);
+        const QSignalSpy changed(&page, &AboutPage::versionCopyChanged);
+        // Making the page and reading all of it copies nothing.
+        QCOMPARE(page.version(), QString("dev.20261112-0a1b2c3"));
+        QCOMPARE(page.versionCopy(), VersionCopy::NotAsked);
+        QCOMPARE(copied, QStringList());
+
+        page.copyVersion();
+        QCOMPARE(copied, QStringList({"dev.20261112-0a1b2c3"}));
+        QCOMPARE(page.versionCopy(), VersionCopy::Copied);
+        QCOMPARE(changed.count(), 1);
+        // Each press copies again. The answer is the same, so the signal
+        // is sent once.
+        page.copyVersion();
+        QCOMPARE(copied.size(), 2);
+        QCOMPARE(copied.constLast(), QString("dev.20261112-0a1b2c3"));
+        QCOMPARE(page.versionCopy(), VersionCopy::Copied);
+        QCOMPARE(changed.count(), 1);
+
+        // A clipboard that does not take it.
+        copies = false;
+        page.copyVersion();
+        QCOMPARE(copied.size(), 3);
+        QCOMPARE(page.versionCopy(), VersionCopy::NotCopied);
+        QCOMPARE(changed.count(), 2);
+        page.copyVersion();
+        QCOMPARE(page.versionCopy(), VersionCopy::NotCopied);
+        QCOMPARE(changed.count(), 2);
+        // A later press that works says so again.
+        copies = true;
+        page.copyVersion();
+        QCOMPARE(page.versionCopy(), VersionCopy::Copied);
+        QCOMPARE(changed.count(), 3);
+
+        // Opening and copying do not touch each other.
+        QCOMPARE(opened, QList<QUrl>());
+        QCOMPARE(page.notOpened(), Place::None);
+        page.open(Place::CairnWebsite);
+        QCOMPARE(opened.size(), 1);
+        QCOMPARE(copied.size(), 5);
+        QCOMPARE(page.versionCopy(), VersionCopy::Copied);
+        QCOMPARE(changed.count(), 3);
+    }
+
+    // With no version there is nothing to copy, whatever the file holds
+    // in its place.
+    void copiesNothingWithoutAVersion_data() {
+        QTest::addColumn<QByteArray>("file");
+
+        QFile fixture(kImagesFile);
+        QVERIFY(fixture.open(QIODevice::ReadOnly));
+        const QByteArray image = fixture.readAll();
+        QTest::newRow("an image that names no version") << image;
+        QTest::newRow("a version that is not plain") << image + "IMAGE_VERSION='<b>1</b>'\n";
+        QTest::newRow("another system's file")
+            << QByteArray("ID=fedora\nVERSION_ID=45\nIMAGE_VERSION=45.20261104\n");
+        QTest::newRow("no file") << QByteArray();
+    }
+
+    void copiesNothingWithoutAVersion() {
+        QFETCH(const QByteArray, file);
+
+        const QString name = QStringLiteral("os-release-") + QTest::currentDataTag();
+        if (!file.isEmpty()) {
+            write(path(name), file);
+        }
+        QStringList copied;
+        AboutPage::Setup setup = setupOver(path(name));
+        setup.copy = [&copied](const QString& words) {
+            copied.append(words);
+            return true;
+        };
+        AboutPage page(setup);
+        const QSignalSpy changed(&page, &AboutPage::versionCopyChanged);
+        QCOMPARE(page.version(), QString());
+        page.copyVersion();
+        QCOMPARE(copied, QStringList());
+        QCOMPARE(page.versionCopy(), VersionCopy::NotAsked);
+        QCOMPARE(changed.count(), 0);
+    }
+
+    // With nothing to copy with, as when a test gives none, the page says
+    // the version was not copied.
+    void nothingToCopyWith() {
+        write(path("os-release"), withVersion());
+        AboutPage bare(setupOver(path("os-release")));
+        const QSignalSpy changed(&bare, &AboutPage::versionCopyChanged);
+        QCOMPARE(bare.versionCopy(), VersionCopy::NotAsked);
+        bare.copyVersion();
+        QCOMPARE(bare.versionCopy(), VersionCopy::NotCopied);
+        QCOMPARE(changed.count(), 1);
+        bare.copyVersion();
+        QCOMPARE(changed.count(), 1);
     }
 };
 

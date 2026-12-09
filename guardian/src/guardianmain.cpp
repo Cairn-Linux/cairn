@@ -5,6 +5,7 @@
 #include "GamesPage.h"
 #include "NoticesPage.h"
 
+#include <QClipboard>
 #include <QDBusConnection>
 #include <QDesktopServices>
 #include <QDir>
@@ -50,6 +51,15 @@ int main(int argc, char* argv[]) {
     // nothing opened.
     AboutPage::Setup aboutSetup;
     aboutSetup.open = [](const QUrl& address) { return QDesktopServices::openUrl(address); };
+    // The version goes on the desktop's clipboard, and only when its
+    // button on the About page is pressed. The answer is whether Qt's
+    // clipboard holds it straight after: that Qt took the words, not that
+    // another program can paste them.
+    aboutSetup.copy = [](const QString& words) {
+        QClipboard* const clipboard = QGuiApplication::clipboard();
+        clipboard->setText(words);
+        return clipboard->text() == words;
+    };
     AboutPage aboutPage(aboutSetup);
 
     QQmlApplicationEngine engine;

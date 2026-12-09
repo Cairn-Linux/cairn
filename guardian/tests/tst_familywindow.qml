@@ -2386,9 +2386,9 @@ TestCase {
             verify(item.y > above, part.name + " is not under the part before it");
             above = item.y;
         }
-        // Each block of words, the three that show only after a press that
-        // opened nothing as well, is plain text whose name for a screen
-        // reader is all of its words.
+        // Each block of words, the four that show only after a press as
+        // well, is plain text whose name for a screen reader is all of
+        // its words.
         let blocks = 0;
         for (let i = 0; i < view.children.length; ++i) {
             const block = view.children[i];
@@ -2399,10 +2399,13 @@ TestCase {
             compare(block.Accessible.name, block.text);
             verify(block.text !== "", block.objectName);
         }
-        compare(blocks, 15);
+        compare(blocks, 16);
         verify(!findChild(window, "cairnNotOpened").visible);
         verify(!findChild(window, "fedoraNotOpened").visible);
         verify(!findChild(window, "folderNotOpened").visible);
+        // With no version to copy, there is no button for it.
+        verify(!findChild(window, "copyVersion").visible);
+        verify(!findChild(window, "versionCopied").visible);
         if (standIns.screenshotPath() !== "") {
             wait(200);
             grabImage(window.contentItem).save(standIns.screenshotPath().replace(".png", "-about.png"));
@@ -2459,33 +2462,37 @@ TestCase {
             compare(words.color, first.color, name);
         }
         const texts = textsIn(findChild(window, "aboutView"));
-        // The fifteen blocks of words and the three buttons' words.
-        compare(texts.length, 18);
+        // The sixteen blocks of words and the four buttons' words.
+        compare(texts.length, 20);
         for (const text of texts)
             verify(text.font.pixelSize >= Tokens.minGuardian, text.text);
     }
 
     // The version is Cairn's own, from the image, and only when the image
-    // says. Fedora's release number is only ever said as Fedora's, and a
-    // file that is not Cairn's gives neither.
+    // says. Only then is there a button that copies it. Fedora's release
+    // number is only ever said as Fedora's, and a file that is not
+    // Cairn's gives neither.
     function test_theAboutPageVersion_data() {
         return [
             {
                 tag: "the image as it is built",
                 about: "image",
                 version: "This copy of Cairn Linux does not say which version it is.",
+                copy: false,
                 fedoraRelease: true
             },
             {
                 tag: "an image that says its version",
                 about: "with-version",
                 version: "Version: dev.20261112-0a1b2c3",
+                copy: true,
                 fedoraRelease: true
             },
             {
                 tag: "another system's file",
                 about: "not-cairn",
                 version: "This copy of Cairn Linux does not say which version it is.",
+                copy: false,
                 fedoraRelease: false
             }
         ];
@@ -2512,7 +2519,134 @@ TestCase {
             verify(!findChild(window, name).text.includes("45"), name);
         // Everything that does not come from the file still shows.
         const fixed = ["aboutHeading", "aboutWhatItIs", "openCairn", "aboutVersion", "builtOnHeading", "aboutLineage", "aboutNotice", "openFedora", "aboutAttribution", "licencesHeading", "aboutLicences", "aboutFullTexts", "openFolder", "aboutOtherSoftware"];
-        compare(aboutParts(window).filter(name => name !== "aboutFedoraRelease"), fixed);
+        compare(aboutParts(window).filter(name => name !== "aboutFedoraRelease" && name !== "copyVersion"), fixed);
+        compare(findChild(window, "copyVersion").visible, data.copy);
+        compare(words.includes("Copy the version"), data.copy);
+        compare(standIns.copied(), []);
+    }
+
+    // The version can be copied, to paste into a message. Showing the
+    // page copies nothing. Each press asks the clipboard for the version
+    // alone, once, and a held key is one press. The page then says so
+    // under the button.
+    function test_theAboutPageCopiesTheVersion() {
+        const window = makeWindow("done", {
+            "about": "with-version"
+        });
+        compare(standIns.copied(), []);
+        showAbout(window);
+        wait(200);
+        compare(standIns.copied(), []);
+        const version = findChild(window, "aboutVersion");
+        const button = findChild(window, "copyVersion");
+        const sentence = findChild(window, "versionCopied");
+        const view = findChild(window, "aboutView");
+        compare(button.text, "Copy the version");
+        compare(button.Accessible.name, "Copy the version");
+        compare(button.Accessible.role, Accessible.Button);
+        // It is under the sentence that says the version.
+        const parts = aboutParts(window);
+        const place = parts.indexOf("aboutVersion");
+        compare(parts.slice(place, place + 3), ["aboutVersion", "copyVersion", "builtOnHeading"]);
+        compare(window.aboutPage.versionCopy, AboutPage.NotAsked);
+
+        mouseClick(button);
+        // The version as it is shown, without the word before it.
+        const copy = "dev.20261112-0a1b2c3";
+        compare(version.text, "Version: " + copy);
+        compare(standIns.copied(), [copy]);
+        verify(button.activeFocus);
+        compare(window.aboutPage.versionCopy, AboutPage.Copied);
+        verify(sentence.visible);
+        compare(sentence.text, "The version is copied. You can paste it into a message.");
+        compare(sentence.Accessible.name, sentence.text);
+        compare(sentence.Accessible.role, Accessible.AlertMessage);
+        fuzzyCompare(sentence.y, button.y + button.height + view.spacing, 1);
+        verify(inSightOnThePage(window, sentence));
+        compare(aboutParts(window).slice(place, place + 4), ["aboutVersion", "copyVersion", "versionCopied", "builtOnHeading"]);
+        if (standIns.screenshotPath() !== "") {
+            wait(200);
+            grabImage(window.contentItem).save(standIns.screenshotPath().replace(".png", "-about-copied.png"));
+        }
+        const asked = [copy];
+        for (const key of [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space]) {
+            keyClick(key);
+            asked.push(copy);
+            compare(standIns.copied(), asked);
+        }
+        keyPress(Qt.Key_Return);
+        for (let i = 0; i < 5; ++i)
+            heldKey.repeat(window, Qt.Key_Return);
+        keyRelease(Qt.Key_Return);
+        asked.push(copy);
+        compare(standIns.copied(), asked);
+        compare(asked.length, 5);
+        // The button is a stop between the version and the words after
+        // it. Tab only moves on.
+        keyClick(Qt.Key_Tab);
+        tryCompare(findChild(window, "aboutLineage"), "activeFocus", true);
+        keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+        tryCompare(button, "activeFocus", true);
+        keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+        tryCompare(version, "activeFocus", true);
+        compare(standIns.copied(), asked);
+        compare(window.aboutPage.versionCopy, AboutPage.Copied);
+        // Copying opens nothing.
+        compare(standIns.opened(), []);
+        for (const name of ["cairnNotOpened", "fedoraNotOpened", "folderNotOpened"])
+            verify(!findChild(window, name).visible, name);
+    }
+
+    // When the clipboard does not take the version, the page says so
+    // under the button and says where the version is written, and the
+    // window scrolls to the sentence. In the smallest window the button
+    // and the sentence stay on the page.
+    function test_theAboutPageWhenTheVersionIsNotCopied() {
+        const window = makeWindow("done", {
+            "about": "nothing-copies",
+            "smallest": true
+        });
+        showAbout(window);
+        const button = findChild(window, "copyVersion");
+        const sentence = findChild(window, "versionCopied");
+        const view = findChild(window, "aboutView");
+        verify(button.visible);
+        verify(!sentence.visible);
+        // The keyboard brings the button into sight, with no room left
+        // under it for the sentence.
+        button.forceActiveFocus();
+        tryVerify(() => inSightOnThePage(window, button));
+        const scroller = findChild(window, "scroller");
+        verify(sentence.height > 0);
+        const buttonTop = button.mapToItem(scroller, 0, 0).y;
+        verify(buttonTop + button.height + view.spacing + sentence.height > scroller.height);
+        const scrolledTo = scroller.contentY;
+        keyClick(Qt.Key_Return);
+        compare(standIns.copied(), ["dev.20261112-0a1b2c3"]);
+        compare(window.aboutPage.versionCopy, AboutPage.NotCopied);
+        verify(sentence.visible);
+        compare(sentence.text, "The version could not be copied. It is written above.");
+        compare(sentence.Accessible.name, sentence.text);
+        compare(sentence.Accessible.role, Accessible.AlertMessage);
+        fuzzyCompare(sentence.y, button.y + button.height + view.spacing, 1);
+        tryVerify(() => inSightOnThePage(window, sentence));
+        verify(scroller.contentY > scrolledTo);
+        verify(button.activeFocus);
+        for (const part of [button, sentence])
+            verify(part.x >= 0 && part.x + part.width <= view.width, part.objectName + " is wider than the page");
+        verify(sentence.contentWidth <= sentence.width + 1, "The sentence has a line wider than the page");
+        // The keys that scroll work from this button as from the others,
+        // and copy nothing.
+        const before = scroller.contentY;
+        keyClick(Qt.Key_Down);
+        verify(scroller.contentY > before);
+        keyClick(Qt.Key_Up);
+        compare(scroller.contentY, before);
+        compare(standIns.copied().length, 1);
+        // The sentences about opening have nothing to do with it.
+        for (const name of ["cairnNotOpened", "fedoraNotOpened", "folderNotOpened"])
+            verify(!findChild(window, name).visible, name);
+        compare(standIns.opened(), []);
     }
 
     // Nothing phones home: showing the page opens nothing. Each button
@@ -2565,6 +2699,8 @@ TestCase {
         verify(!findChild(window, "cairnNotOpened").visible);
         verify(!findChild(window, "fedoraNotOpened").visible);
         verify(!findChild(window, "folderNotOpened").visible);
+        // Opening copies nothing.
+        compare(standIns.copied(), []);
     }
 
     // When the desktop answers that nothing opened, the page says so
