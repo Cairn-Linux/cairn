@@ -17,10 +17,24 @@ Only a file the image needs and provisioning does not belongs here:
 - `usr/lib/tmpfiles.d/cairn.conf`: `/var/lib/cairn`, its folders,
   among them the tools folder a Save copies Steam's tools into
   (ADR-0046), `/var/lib/faillock`, setgid so every count stays in group
-  root (ADR-0053), and the folder for the family's menu entries.
+  root (ADR-0053), the folder for the family's menu entries, and the
+  folder for the first-run step's two notes (ADR-0062).
 - `usr/lib/systemd/system-preset/40-cairn.preset`: SDDM, not Plasma Login
-  Manager, after a first boot's presets, and the Flatpak unit below
-  enabled.
+  Manager, after a first boot's presets, the Flatpak unit below
+  enabled, Plasma Setup's own unit off and Cairn's first-run path unit
+  on (ADR-0062).
+- `usr/lib/systemd/system/cairn-first-run.service`,
+  `cairn-first-run.path` and `sddm.service.d/20-cairn-first-run.conf`:
+  run `cairn-first-run` before every start of the login screen, and
+  when Plasma Setup writes `/etc/plasma-setup-done` (ADR-0062,
+  proposed).
+  On a computer with no account the step lets KDE Plasma Setup start in
+  place of the login screen, and it makes the one account Plasma Setup
+  made the Guardian.
+  `build_files/build.sh` enables the path unit, turns Plasma Setup's own
+  unit off and makes the link in `/etc/sddm.conf.d`;
+  `build_files/check-first-run.sh` stops the build if a piece is
+  missing.
 - `etc/homebrew/brew.env`: Homebrew's usage reports off, also in the
   nightly updater's runs, and this file read after the owner's own, so
   it wins (#36).

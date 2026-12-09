@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# Cairn's first-run step (ADR-0062). On a computer with no account it lets
+# KDE Plasma Setup start in place of the login screen, for this start of
+# the computer only. When Plasma Setup has made its one account, the step
+# makes that account a Guardian, once. It takes no arguments and reads
+# nothing a person can write.
+#
+# Nothing enables it. The login screen's unit asks for it before each of
+# its starts (sddm.service.d/20-cairn-first-run.conf), and
+# cairn-first-run.path starts it when Plasma Setup says it is done. It
+# runs after the groups and the folders in /var are made.
+[Unit]
+Description=Cairn first run: let set-up start on a computer with no account, then make its account the Guardian
+After=systemd-sysusers.service systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/cairn/cairn-first-run

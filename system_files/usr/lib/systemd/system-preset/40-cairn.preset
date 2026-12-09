@@ -10,3 +10,9 @@ disable plasmalogin.service
 # from turning it off, which Fedora's 99-default-disable.preset would do
 # to every unit no earlier file names.
 enable cairn-flatpak-os-report-off.service
+# KDE Plasma Setup's own unit stays off: Cairn's first-run step decides
+# when set-up starts (ADR-0062). Fedora's 90-default.preset turns it on.
+# build.sh disables it and enables Cairn's path unit; these lines keep
+# presets, if they are applied again, from undoing either.
+disable plasma-setup.service
+enable cairn-first-run.path

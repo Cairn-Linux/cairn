@@ -102,6 +102,24 @@ target_compile_definitions(cairn-family PRIVATE
 )
 install(TARGETS cairn-family RUNTIME DESTINATION "${CAIRN_LIBEXECDIR}")
 
+# cairn-first-run (ADR-0062): no window, only Qt Core, run as root by
+# systemd before every start of the login screen and when KDE Plasma Setup
+# says it is done. On a computer with no account it lets Plasma Setup
+# start; then it makes the one account Plasma Setup made a Guardian, once.
+set(first_run_sources
+    src/FirstRunRule.h src/FirstRunRule.cpp
+    src/ProgramsOf.h src/ProgramsOf.cpp
+    src/PasswordLock.h src/PasswordLock.cpp
+    src/SystemTool.h src/SystemTool.cpp
+    src/ReadableFile.h src/ReadableFile.cpp
+    src/RootFolder.h src/RootFolder.cpp
+    src/FirstRun.h src/FirstRun.cpp
+)
+qt_add_executable(cairn-first-run src/firstrunmain.cpp ${first_run_sources})
+target_include_directories(cairn-first-run PRIVATE src)
+target_link_libraries(cairn-first-run PRIVATE Qt6::Core cairn-accounts)
+install(TARGETS cairn-first-run RUNTIME DESTINATION "${CAIRN_LIBEXECDIR}")
+
 # The Notices page's pieces (ADR-0054): the journal's audit records of
 # wrong passwords and faillock's locks, read as the Guardian through
 # journalctl, grouped and put into words.
@@ -374,6 +392,27 @@ target_include_directories(tst_gamessave PRIVATE src)
 target_link_libraries(tst_gamessave PRIVATE Qt6::Core Qt6::Test cairn-accounts)
 target_compile_definitions(tst_gamessave PRIVATE FIXTURES="${guardian_fixtures}")
 add_test(NAME gamessave COMMAND tst_gamessave)
+
+# The first-run step (ADR-0062): its rule over a table of computers, the
+# list of running programs, and the whole step with folders of its own, a
+# table of accounts and stand-ins for gpasswd and restorecon, so no test
+# needs root or changes a real account.
+qt_add_executable(tst_firstrunrule tests/tst_firstrunrule.cpp src/FirstRunRule.h
+    src/FirstRunRule.cpp)
+target_include_directories(tst_firstrunrule PRIVATE src)
+target_link_libraries(tst_firstrunrule PRIVATE Qt6::Core Qt6::Test cairn-accounts)
+add_test(NAME firstrunrule COMMAND tst_firstrunrule)
+
+qt_add_executable(tst_programsof tests/tst_programsof.cpp src/ProgramsOf.h src/ProgramsOf.cpp)
+target_include_directories(tst_programsof PRIVATE src)
+target_link_libraries(tst_programsof PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME programsof COMMAND tst_programsof)
+
+qt_add_executable(tst_firstrun tests/tst_firstrun.cpp ${first_run_sources})
+target_include_directories(tst_firstrun PRIVATE src)
+target_link_libraries(tst_firstrun PRIVATE Qt6::Core Qt6::Test cairn-accounts)
+target_compile_definitions(tst_firstrun PRIVATE FIXTURES="${guardian_fixtures}")
+add_test(NAME firstrun COMMAND tst_firstrun)
 
 qt_add_executable(tst_steamentry tests/tst_steamentry.cpp src/SteamEntry.h src/SteamEntry.cpp)
 target_include_directories(tst_steamentry PRIVATE src)

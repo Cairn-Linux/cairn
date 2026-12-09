@@ -338,6 +338,15 @@ first impression. A wizard that:
 Nothing here may require editing a config file. If a step can't be done in the
 wizard, it isn't ready to ship.
 
+Step 1 is KDE Plasma Setup's, KDE's own first-run program (ADR-0062,
+proposed). The installer makes no account. On a computer with no account,
+Plasma Setup opens in place of the login screen, asks for a language, a
+keyboard, a name and password, a computer name and the time, and makes one
+administrator. Cairn makes that account the Guardian, and the login screen
+then shows their picture. Plasma Setup has none of the other steps, and no
+way to leave out the pages the installer asked already. Where steps 2 to 6
+go is not decided (#324, #325).
+
 One step comes before the wizard and cannot move into it. On a computer started
 with EFI, the boot loader's blue screen asks the grown-up, once, to enroll
 Universal Blue's Secure Boot key, with the password the install notes give. It

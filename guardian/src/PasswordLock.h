@@ -13,4 +13,10 @@ namespace PasswordLock {
 
 std::optional<bool> isLocked(const QString& login);
 
+// Whether the account has a password somebody can type: a hash that is not
+// locked. An account useradd has just made has none, until a password is
+// set (ADR-0062). The hash itself is never kept, copied or printed.
+// Nothing when the entry cannot be read.
+std::optional<bool> isSet(const QString& login);
+
 } // namespace PasswordLock
