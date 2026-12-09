@@ -16,8 +16,9 @@
 # Bazzite's own dated tag beside it, which names its version. So every
 # build of one commit starts from the same base, whatever Bazzite's
 # "stable" is that day. podman reads only the digest. The tag is for
-# people, and build_files/check-base.sh stops the build if the two name
-# different builds. Move the pin on purpose, after a build, the checks
+# people, and build_files/check-base.sh stops the build unless the tag
+# is the version the base at that digest gives for itself, alone or
+# after "stable-". Move the pin on purpose, after a build, the checks
 # and a look in the VM: docs/DEVELOPMENT.md, "Moving the base". Who
 # renews it once CI exists is P1-3's to decide (ADR-0006).
 ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite:stable-45.20261117.1@sha256:492f83c738838861464685aed341783c2ea2266c82a9f19f0c867fd301783fd4
@@ -126,15 +127,16 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 # Which Bazzite the image is built on (#320). The base's own version
 # stays in os-release as OSTREE_VERSION, where a computer that runs the
-# image can read it. The check stops the build if the base's tag names
-# another version than that. The label says the base as this build was
-# given it, under the standard name for an image's base: its name, tag
-# and digest. It names the base, not Cairn. Unlike the labels above it
-# comes from the build argument, so that a base given with
-# --build-arg BASE_IMAGE=... is named too. It follows a step that takes
-# the argument: that step ran again whenever the argument's value
-# changed, so the label never kept an older build's base (podman 5.8.9,
-# 2026-12-09).
+# image can read it. The check stops the build if the tag beside the
+# base's digest names another version than that. A name with no digest
+# is not compared, because podman read its tag. The label says the base
+# as this build was given it, under the standard name for an image's
+# base: its name, tag and digest. It names the base, not Cairn. Unlike
+# the labels above it comes from the build argument, so that a base
+# given with --build-arg BASE_IMAGE=... is named too. It follows a step
+# that takes the argument: that step ran again whenever the argument's
+# value changed, so the label never kept an older build's base (podman
+# 5.8.9, 2026-12-09).
 ARG BASE_IMAGE
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
