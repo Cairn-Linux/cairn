@@ -216,7 +216,8 @@ for its own windows, the launcher ends it.**
 - kidscan decides, when the family's full games list is made: at each
   Save and each Look for new games on Family's Games page
   (`cairn-family save-games`, ADR-0041), at the first start after an
-  image update (below), and in the family's set-up (`make_game_tiles`).
+  image update or after the list was made without ScummVM (below), and
+  in the family's set-up (`make_game_tiles`).
 - It runs the image's ScummVM, `/usr/bin/scummvm --detect --path=<game
   folder>`, once for each game in
   `/var/lib/cairn/steam-library/steamapps/common`, as it does today.
@@ -306,7 +307,7 @@ behind when it came back. So, in the run Cairn makes:
   game. Check K3 timed it on the laptop: about 0.6 s for each game,
   and 15.0 to 16.4 s for all 25 (Record). That is short enough for the
   places the Decision gives it: a Save, a Look, the family's set-up and
-  the catch-up after an update. It is too long for a child's login or
+  the catch-up at a start. It is too long for a child's login or
   tap, and it never runs there. The run gets its own time limit, which
   is not set yet: at the laptop's speed, the two minutes Family gives
   other tools (`guardian/src/SystemTool.cpp:10`) would cover about 190
@@ -633,6 +634,17 @@ whose games all start in ScummVM never starts Steam.
   build is given one, ROADMAP P1-3). It takes the Save's lock, so it
   never runs beside a Save. A child already logged in sees the change
   at their next login.
+- The stamp alone would miss one case. An image without this change
+  leaves the stamp as it is, and a Save in its Family gives the
+  children it names plain Steam entries ("What a rollback would
+  meet"). After a rollback and a return to the same image, the stamp
+  would say there is nothing to do, and those children's tiles would
+  go on starting Steam. So from slice 10 the catch-up also runs at any
+  start where the full games list was made without ScummVM, whatever
+  the stamp says. The sign is the list's top-level `scummvm`. It is
+  `null` in a list made with `--no-scummvm`, as an older Family's is,
+  and it names the ScummVM program in every list Cairn's own run makes
+  from slice 10.
 - So a parent never presses Look because of an update, now or when a
   later change moves a storybook game to ScummVM.
 - On the image, a child reads their own list
@@ -766,7 +778,9 @@ accepted.
    `cairn-family` subcommand (proposed `catch-up-games`) that only root
    may run, without `pkexec`. It takes the Save's lock
    (`/run/lock/cairn-save-games`) and writes the stamp last. Whether
-   systemd's `ConditionNeedsUpdate=` works on bootc is unconfirmed.
+   systemd's `ConditionNeedsUpdate=` works on bootc is unconfirmed. It
+   could not be the unit's only test: from slice 10 the unit also has
+   work at a start with no update.
 10. **The switch.** Family's Look and Save, and provisioning's
     `make_game_tiles`, run kidscan as a throwaway user
     (`guardian/src/CatalogueRefresh.cpp:46-66`;
@@ -788,6 +802,13 @@ accepted.
     `--expand-environment=no` was added after K3, as on the launcher's
     line ("How a ScummVM tile starts"). No word of this command holds
     a dollar sign today.
+
+    From this slice the catch-up also runs at a start where the full
+    games list was made without ScummVM, whatever the stamp says
+    ("Lists catch up by themselves"). Its tests have both: under a
+    stamp that names the booted image, a list made with `--no-scummvm`
+    starts the catch-up, and a list made by the command above does
+    not.
 
     `<limit>` is still to be set. Family's call gets the same limit of
     its own, since `SystemTool` ends any tool after two minutes
@@ -867,7 +888,10 @@ accepted.
   again. What they save in Steam meanwhile is not brought over then,
   because the marker is already there. A child who got the game after
   the switch has no Steam copy, and the tile is expected to end on the
-  grown-up screen (V10).
+  grown-up screen (V10). A Save there writes plain Steam entries for
+  each child it names. The first start after coming forward gives
+  them their ScummVM entries back ("Lists catch up by themselves"),
+  but for a game whose detection fails just then (Known limits).
 - **Each Save and Look takes longer**, by one ScummVM start per game.
   On the laptop that is about a quarter of a minute ("The detection
   runs as a throwaway user").
@@ -1061,9 +1085,12 @@ Parade, Putt-Putt Saves the Zoo and one game that stays on Steam.
 - **V10.** After `bootc rollback` to an image without this change,
   every tile is still there. ben's Joins the Parade starts through
   Steam. ada's, who has no Steam copy, ends on the grown-up screen. A
-  Save in the older Family keeps every game on both lists. After
-  coming forward again, both tiles start ScummVM with the progress in
-  the save folder.
+  Save in the older Family that changes ben's games keeps every game
+  still ticked on both lists, and writes ben's as plain Steam entries.
+  After coming forward again to the same image, with no Save and no
+  Look pressed, the first start gives ben's list its ScummVM entries
+  back, and both tiles start ScummVM with the progress in the save
+  folder.
 - **V11.** With one data file of Saves the Zoo moved aside, a Look
   keeps its ScummVM entry, and ben's list is unchanged. (A ScummVM that
   hangs on one game, or on all, is tried with a stand-in in slice 7's
