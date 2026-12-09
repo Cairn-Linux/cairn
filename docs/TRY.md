@@ -1,8 +1,9 @@
 # Try the Cairn prototype
 
-Cairn is a pre-alpha prototype. There is no installer or ISO yet: a script
-turns a fresh Bazzite install into a Cairn machine instead. This page takes
-an adult who is comfortable installing Linux through it, in about an hour.
+Cairn is a pre-alpha prototype. There is no public installer or ISO yet:
+a script turns a fresh Bazzite install into a Cairn machine instead. This
+page takes an adult who is comfortable installing Linux through it, in
+about an hour.
 
 > **Use a spare computer or a virtual machine.** The script replaces the
 > login screen, adds packages to the system and creates accounts, and the
