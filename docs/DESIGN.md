@@ -604,7 +604,8 @@ one, such as a demo beside the game (ADR-0059, proposed, has every condition).
 The child taps Freddi Fish and Freddi Fish starts. Every other game starts
 through the child's own Steam (§8.3). A child whose games all start in ScummVM
 never starts Steam. A game that has started in ScummVM stays there: it never
-goes back to Steam because one look at its files failed (ADR-0059, proposed).
+goes back to Steam because one look at its files failed, but for one case after
+a rollback (ADR-0059, proposed).
 
 The games file keeps each such game's Steam command, so an older image after a
 rollback still shows its tile. It also gives the game's ScummVM ID and folder
