@@ -593,7 +593,14 @@ by 2.9.1's source, the image's ScummVM asks for:
 - The table covers the family's 11 games. What Steam's settings call
   any other SCUMM game is not known (Record). Until such a game has a
   row, its files keep their names, and a child's Steam progress in it
-  may not show.
+  may not show (Known limits). The marker is written all the same. A
+  game whose names are right already needs it, as six of the 11 do,
+  and the copy cannot always tell the two apart: a wrong name can
+  begin with the right prefix, as `thinkerk-us-` begins with
+  `thinkerk-`. So a row that comes later is not applied by itself. The
+  change that adds a row also says how a child who has already started
+  the game gets the old files under their new names, never over a file
+  the child has made since.
 
 ### Steam at login
 
@@ -825,7 +832,11 @@ accepted.
     ADR-0057 run that needs a Putt-Putt game to start through Steam,
     then the image with slice 10 and its first start, then K4 and K5,
     with no Look pressed. Then this ADR can be accepted, if nothing
-    overturned a bullet of the Decision.
+    overturned a bullet of the Decision. One look comes before that
+    image: read-only, like K1's and K3's, it says whether the family
+    folder has gained a SCUMM game beyond the 11. For each one, the
+    name of its section in Steam's settings is read, and the table
+    gains a row first if that name is not ScummVM's id for the game.
 
 ## Consequences
 
@@ -941,6 +952,18 @@ accepted.
   gives a game another id than it had, each child gets a new save
   folder for it, and what they made under the old id is kept but not
   seen.
+- **A SCUMM game outside the rename table can start without a child's
+  Steam progress.** It takes a game whose section Steam's settings
+  name otherwise than by ScummVM's id, as five of the family's 11 do,
+  and a child who saved in their Steam copy of it before it moved to
+  ScummVM. The game then starts as new, and nothing on the screen says
+  why. The old files stay in the Steam copy, and under their old names
+  in the save folder. A parent cannot mend it from Family. The game's
+  row comes with an image update, whose change must also bring those
+  files back ("Progress made in Steam comes along"). A file whose name
+  the child has used since stays out of sight. A child who first gets
+  the game as a ScummVM game has no Steam copy of it, so they are not
+  affected, and slice 11 looks for a game added before the switch.
 
 **Changes to other ADRs:**
 
