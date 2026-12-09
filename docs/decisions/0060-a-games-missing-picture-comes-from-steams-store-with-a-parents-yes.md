@@ -622,7 +622,7 @@ slice 5. No test reaches the internet, and no game art is committed.
   for the computer. The text of question 1 sets it out. The pull
   request (#317) put the question to the maintainer in short: it asked
   whether Save and Look also get pictures for new games after a yes,
-  and did not name it. He answered yes on 2026-12-07.
+  and did not name this price. He answered yes on 2026-12-07.
 - A Save waits for the store only after every child has their list.
   A slow link can hold the progress window for up to about two minutes
   after "Your changes are saved."
@@ -759,7 +759,7 @@ of the Guardian's `librarycache` and its picture out of
 `/var/lib/cairn/game-pictures`, as ADR-0047's checks did.
 A fetch puts the picture back in `/var/lib/cairn/game-pictures`, and
 check 7 puts the header back in `librarycache`. So the picture is moved
-out again before each of checks 4, 5, 8 and 13, and the header too
+out again before each of checks 4, 5, 8, 11 and 13, and the header too
 before checks 8 and 13. Each of those checks starts by seeing that
 Family names the game as having no picture.
 
@@ -799,14 +799,14 @@ Family names the game as having no picture.
    game that already has a picture, and for an app id it was not asked
    for: each `store copy: refused APPID REASON` or left out, and the
    pictures folder unchanged.
-10. With the VM's network link up again, a TCP connection made
-    outside the sandbox to a port on the VM's gateway succeeds.
+10. With the VM's network link up again, a TCP connection made in
+    the VM, outside the sandbox, to a port on its gateway succeeds.
     A stand-in store step then tries to list `/var/home` and `/home`,
     write in `/var/lib/cairn/game-pictures`, open a netlink socket,
     connect to `/run/dbus/system_bus_socket`, connect over TCP to
     `127.0.0.1:631` and `[::1]:631` with printing started, to a
     listener put on another port of 127.0.0.1 for the check, and to
-    that port of the VM's gateway address, list other processes in
+    the gateway port that answered before, list other processes in
     `/proc`, call `process_vm_writev` on Family's process id and write
     to `/proc/<that id>/mem`: each refused. The same step resolves
     `api.steampowered.com` with no `AF_UNIX`, and `id` shows an account
