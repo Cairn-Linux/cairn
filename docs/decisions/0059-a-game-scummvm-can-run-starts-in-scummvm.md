@@ -1114,13 +1114,13 @@ K2, the backup:
   the file it came from: all 82 are the same.
 - It does not hold these, which are not in a save folder:
   - The SCUMM games' settings files, `ScummVM_Linux/*.ini`. In one
-    child's Steam copy, 7 of the 11 games have one that differs from
+    account's Steam copy, 7 of the 11 games have one that differs from
     the family folder's. They are Goes to the Moon, Travels Through
     Time, Joins the Circus, the Activity Pack, Dog on a Stick and both
-    Big Thinkers games. In the other child's copy it is one game,
-    Joins the Circus. In the test account's copy it is two, Joins the
-    Circus and Big Thinkers 1st Grade. The files were compared by
-    checksum only, so which lines differ is not known.
+    Big Thinkers games. In a second account's copy it is one game,
+    Joins the Circus. In a third's it is two, Joins the Circus and
+    Big Thinkers 1st Grade. The files were compared by checksum only,
+    so which lines differ is not known.
   - One storybook game's own settings file, `stellaluna.ini`, which
     differs from the family folder's in one account's copy.
   - Three files of about 60 bytes each, `harryhh.ini`, `bearfight.ini`
