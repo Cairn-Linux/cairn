@@ -684,6 +684,21 @@ By that rule 45.20261117.1, made on 2026-11-17, is deleted on
 Bazzite can change the rule at any time.
 So move the pin before its base is twelve weeks old.
 
+A build on the pinned base can stop sooner than that.
+The build stage takes Qt's headers from Fedora's repositories as they
+are on the day, and stops if they are not exactly the Qt the base ships
+(`build_files/build-deps.sh`).
+Once Fedora publishes a newer Qt, the pin has to move to a Bazzite that
+ships it.
+
+The pin fixes the base, not every package in the image.
+`build_files/packages.sh` adds its packages from the same repositories,
+as they are on the day.
+On the pinned base, an image built on 2026-11-17 and one built on
+2026-12-09 differed in four packages that came that way: `sddm-breeze`
+and `sddm-wayland-plasma`, 6.8.3 then 6.8.4 over the base's Plasma
+6.8.3, and `fluidsynth-libs` and `xdg-desktop-portal-wlr`.
+
 When the pinned base is gone from the registry:
 
 - A PC that has the base still builds, because podman uses its own copy

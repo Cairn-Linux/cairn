@@ -74,6 +74,10 @@ Bazzite's dated tag beside it, and the image names its base in a label.
 - The pin cannot stand still for long.
   Bazzite's clean-up job, as read on 2026-12-09, deletes a dated image
   about 90 days after it was made.
+- The pin fixes the base only.
+  The packages the build adds, and the Qt headers it compiles against,
+  still come from Fedora's repositories as they are on the day of the
+  build (`docs/DEVELOPMENT.md`, "Moving the base").
 - Who renews the pin once CI exists is not decided here.
   A bot could propose each new digest, the daily build could move it, or
   the base could float again.
