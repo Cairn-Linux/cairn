@@ -3,7 +3,11 @@
 **Status:** proposed. It becomes accepted when checks V1 to V12 under
 "Checks" have run in the cairn-min VM, on an image built with slices 2
 to 10 under "Slices", and checks K1 to K5 have run on the kids' laptop,
-and none of them overturns a bullet of the Decision.
+and none of them overturns a bullet of the Decision. K1 to K3 ran on
+the laptop on 2026-12-07 (Record). The Decision said the progress copy
+would rename a game's save files if K1 found that Steam's name for the
+game differs from ScummVM's, and K1 found five such games. The Record
+lists what else the three checks changed.
 **Date:** 2026-11-20
 **Closes:** (none) — settles the choice ADR-0033 left to the maintainer,
 Steam or native ScummVM (ADR-0033, Decision, the bullet "Routing every
@@ -104,15 +108,19 @@ Steam's store data, read on 2026-11-20 (Sources, at the end):
 - **11 SCUMM games**, all from Humongous, use ScummVM's SCUMM engine,
   rated Excellent: the nine Putt-Putt games other than Pep's Birthday
   Surprise, and the two Big Thinkers games. Only Joins the Parade has
-  been seen in native ScummVM on Cairn.
+  been seen in native ScummVM on Cairn. The image's ScummVM recognises
+  all 11 in the laptop's family folder (check K3, in the Record).
 - **13 storybook games** (the Living Books and D.W.). ScummVM's Mohawk
   engine knows nine of them, rated Good. But it recognises such a game
-  only by the exact checksums of its files. Whether 2.9.1 knows the
-  Steam editions' files is unconfirmed. The Tortoise and the Hare's
-  Steam files are known only from ScummVM 2026.1.0. ScummVM marks
-  Reading Race, Computer Adventure and Maggie's Farmyard Adventure
-  unstable, and the 2.0 editions of Arthur's Birthday and Just Grandma
-  and Me too. D.W. The Picky Eater needs an engine 2.9.1 does not have.
+  only by the exact checksums of its files. Check K3 found that 2.9.1
+  recognises the Steam editions of 11 of the 13 at the top of their
+  folders (Record). The Tortoise and the Hare is not one of them:
+  2.9.1 does not know the file at the top of its folder, which
+  2026.1.0 does, and recognises the game only inside a subfolder.
+  ScummVM marks Reading Race, Computer Adventure and Maggie's Farmyard
+  Adventure unstable, and the 2.0 editions of Arthur's Birthday and
+  Just Grandma and Me too. D.W. The Picky Eater needs an engine 2.9.1
+  does not have.
 - **Pep's Birthday Surprise**, a Putt-Putt game too, uses another
   engine. ScummVM cannot run it.
 - Steam's store data lists eight of the storybook games, and Pep's, as
@@ -133,9 +141,12 @@ source lines for the claims about ScummVM below.
 
 - In each of the 11 SCUMM games, each child's progress is in their own
   Steam copy, in the game's `Saves` folder. The games save through
-  their own save screens, into files whose names start with ScummVM's
-  name for the game, for example `puttputt-puttputt.sg7`
-  (`docs/research/shared-steam-library.md:452-458`). ScummVM's own menu
+  their own save screens, into files whose names start with the name
+  of the game's section in ScummVM's settings, for example
+  `puttputt-puttputt.sg7`
+  (`docs/research/shared-steam-library.md:452-458`). In Steam's
+  settings that name is ScummVM's id for six of the 11 games, and
+  another name for five (check K1, in the Record). ScummVM's own menu
   cannot save in these games.
 - In the shared era, the family folder's own `Saves` held one child's
   saves (`shared-steam-library.md:447-451`). Each child's copy was made
@@ -144,7 +155,8 @@ source lines for the claims about ScummVM below.
   save.
 - The game writes those files, not ScummVM. So a file written by native
   ScummVM 2.9.1 probably loads in the bundled 1.7.0 too, and the other
-  way round. This is unconfirmed; check V6 tries both directions.
+  way round, once it has the name the other one looks for. This is
+  unconfirmed; check V6 tries both directions.
 - ScummVM's storybook engine saves nothing. Pep's saves in its own
   `SaveGames` folder, and Pep's stays on Steam.
 - ScummVM can lose track of a game's saves, by giving the game a new
@@ -200,7 +212,8 @@ for its own windows, the launcher ends it.**
   `/var/lib/cairn/steam-library/steamapps/common`, as it does today.
 - A game gets a ScummVM entry when all of these hold:
   - ScummVM names exactly one game at the top of its folder. Two or
-    more, such as a demo beside the game, give the Steam entry.
+    more, such as a demo beside the game, give the Steam entry. K3 met
+    this with two storybook games, which got two answers each (Record).
   - ScummVM starts that game without a question. That is every game of
     the SCUMM engine, and a storybook game only when its ScummVM id is
     on kidscan's short list of games whose Steam edition was seen
@@ -214,9 +227,14 @@ for its own windows, the launcher ends it.**
     games file says".
   - Neither `steamapps/common` nor the game's folder is a link.
 - Any other game gets the Steam entry it gets today.
-- So of the family's 25 games, the 11 SCUMM games are expected to
-  start in ScummVM; check K3 confirms which. The 13 storybook games and
+- So of the family's 25 games, the 11 SCUMM games start in ScummVM.
+  Check K3 found that the image's ScummVM names each of them at the top
+  of its folder, one game each (Record). The 13 storybook games and
   Pep's stay on Steam, nine of them through Proton.
+- The short list is what keeps the storybook games on Steam. In K3
+  ScummVM named 11 of them too, at least four in editions it marks
+  unstable, and its detection does not say which games it would ask
+  about (appendix). So "every game ScummVM detects" cannot be the rule.
 
 ### A game never goes back to Steam by itself
 
@@ -259,15 +277,26 @@ behind when it came back. So, in the run Cairn makes:
   `DynamicUser=yes`, no network, no home, a private `/tmp`, `HOME=/tmp`
   and a time limit. ScummVM parses game files that any Guardian's Steam
   can write, and parsing them as root would be new risk.
+- The run starts kidscan itself, not a shell that starts it. On the
+  laptop kidscan's two runs left nothing behind. Two hand-written runs
+  that put a shell in the same kind of unit each left their private
+  `/tmp` folder in the computer's `/tmp`: SELinux kept systemd from
+  deleting what the run had written there (Record). So V2 also looks
+  for a folder left in `/tmp`.
 - kidscan names `/usr/bin/scummvm`; it does not look ScummVM up on
   `PATH`. It runs ScummVM from `/`, never from a game's folder: Fedora's
   build loads `lib*.so` files from its working folder and `./plugins`
   (2.9.1 `base/plugins.cpp:186-203`).
 - Fedora's build loads every engine before each detection
   (`base/main.cpp:498-500`), so a Look takes one ScummVM start per
-  game. The run gets its own time limit, longer than the two minutes
-  Family gives other tools (`guardian/src/SystemTool.cpp:10`). Check K3
-  times it over the laptop's 25 games before the limit is set.
+  game. Check K3 timed it on the laptop: about 0.6 s for each game,
+  and 15 to 16 s for all 25 (Record). That is short enough for the
+  places the Decision gives it: a Save, a Look, the family's set-up and
+  the catch-up after an update. It is too long for a child's login or
+  tap, and it never runs there. The run gets its own time limit, which
+  is not set yet: at the laptop's speed, the two minutes Family gives
+  other tools (`guardian/src/SystemTool.cpp:10`) would cover about 190
+  games.
 - The Games page's look at the Guardian's own Steam runs no ScummVM,
   and does not change. Today Family's own code names the games there
   (`guardian/src/OwnSteamGames.cpp`). ADR-0042's planned list of them
@@ -305,7 +334,10 @@ runs; no reader looks at `engine` today. It adds one key,
   id, a colon and a game id. The engine id is lowercase letters and
   digits, 1 to 32 long. The game id is letters and digits, 1 to 64
   long, and starts with a letter. So it never begins with `-`, which
-  ScummVM would read as an option.
+  ScummVM would read as an option. Its capitals are kept as detection
+  gives them: one of the family's games is `PuttTime` (Record). The
+  game id names the child's save folder and begins each save file's
+  name, so no reader or writer of the key puts it in lower case.
 - `folder` is one folder name inside `steamapps/common`, by kidscan's
   rule (`tools/kidscan/kidscan.py:176-184`). It also has no control
   character and no space at either end, and does not start with `xn--`
@@ -361,12 +393,14 @@ a small C++ program that runs as the child, inside the tile's scope
    with `/usr/bin/scummvm --config=<settings file> puttputt`.
 
 ScummVM is started by the plain game id, and the settings file has a
-section of that name. So the name never drifts to `<id>-1`, and the
-old saves' names match: Steam's settings use the same name for Joins
-the Parade, and check K1 reads the others. Because the file is written
-afresh, nothing a child changed in ScummVM's own windows lasts to the
-next start. The file is `~/.local/share/cairn/scummvm.ini` (a proposed
-name). For ada on the image, whose home is `/var/home/ada`:
+section of that name. So the name never drifts to `<id>-1`. Each save
+file's name begins with the section's name (appendix). Steam's
+settings use the same name for six of the 11 games, Joins the Parade
+among them, and another for five (check K1). So the progress copy
+renames those five games' files (below). Because the settings file is
+written afresh, nothing a child changed in ScummVM's own windows lasts
+to the next start. The file is `~/.local/share/cairn/scummvm.ini` (a
+proposed name). For ada on the image, whose home is `/var/home/ada`:
 
 ```ini
 [scummvm]
@@ -408,6 +442,14 @@ keymap_engine-default_MENU=
   the session ends on the grown-up screen at the tap.
 - The Terminal's `open` starts the same command, since its doors come
   from the tiles.
+- The launcher starts a tile's command, and the Terminal's, through
+  `systemd-run` (ADR-0025). Unless it is told not to, `systemd-run`
+  replaces a word that is `$NAME`, and `${NAME}` anywhere in a word,
+  with the value of that environment variable (Record). A game's
+  folder name may hold a dollar sign. So the launcher's line gets
+  `--expand-environment=no`, which Family's jobs already pass
+  (`guardian/src/SystemJob.cpp:41`), and the folder name reaches
+  `cairn-scummvm` as the entry has it.
 
 ### The launcher ends ScummVM when it leaves the game
 
@@ -448,8 +490,9 @@ keymap_engine-default_MENU=
 - To `~/.local/share/cairn/saves/<game id>/` (a proposed name), one
   folder per game, mode 0700, in the child's home. `cairn-scummvm`
   makes it, as the child.
-- Not ScummVM's own default, which mixes every game's files, and may be
-  an old `~/.scummvm` (appendix).
+- Not ScummVM's own default, which mixes every game's files. On the
+  laptop that would be the `~/.scummvm` folder already in every home,
+  which holds only a log (check K1; appendix).
 - One folder per game keeps the once-only copy simple. It also makes
   "start this game over" possible later.
 - `/home` is not rolled back (DESIGN §4.6). The progress is not in
@@ -484,10 +527,9 @@ the files in their own Steam copy's `Saves` folder:
   new save would take the old file's name, and every later copy would
   skip the old file. The next start tries again and skips the files
   already there.
-- The names stay as they are. `cairn-scummvm` uses ScummVM's game id,
-  and Steam's settings for Joins the Parade use the same name. Check
-  K1 reads the other ten before the switch. If one differs, the copy
-  renames that game's files, in a change of its own, before the switch.
+- For five games the copy changes the first part of each file's name,
+  its prefix, by the table under this list. Every other file keeps its
+  name.
 - Nothing in this change deletes a child's Steam copy of a ScummVM
   game. It is the backup of their old progress. A reset of the child's
   account (P1-8) removes it with the rest of their home, and keeps the
@@ -495,6 +537,42 @@ the files in their own Steam copy's `Saves` folder:
   matches the family folder's (ADR-0033). Once the Guardian's Steam
   updates the family folder's copy, the child's old copy takes its own
   space.
+
+The prefix is the name of the game's section in the settings of the
+ScummVM that wrote the file, then a hyphen (appendix). `cairn-scummvm`
+names the section by ScummVM's game id. Check K1 read the section
+names in Steam's settings for all 11 games (Record). Six are the id.
+Five are not, and the copy gives those games' files the prefix that
+the image's ScummVM will ask for:
+
+| Game | Steam's copy wrote | The copy writes |
+|---|---|---|
+| Putt-Putt and Pep's Dog on a Stick | `puttdog-` | `dog-` |
+| Putt-Putt and Pep's Balloon-o-Rama | `puttballoon-` | `balloon-` |
+| Big Thinkers Kindergarten | `thinkerk-us-` | `thinkerk-` |
+| Big Thinkers 1st Grade | `thinker1-us-` | `thinker1-` |
+| Putt-Putt Travels Through Time | `putttime-` | `PuttTime-` |
+
+- Only the prefix changes. The rest of the name is kept byte for byte.
+  In the Big Thinkers games it holds a player's name.
+- A file whose name does not have its game's old prefix keeps its
+  name. So does every file of a game that is not in the table.
+- In the Big Thinkers rows the new prefix is the beginning of the old
+  one. So the copy tests for the old prefix, and never takes a file as
+  renamed already because its name begins with the new one.
+- The rule that nothing is overwritten holds for the new name.
+- The last row differs in capitals only. By 2.9.1's source, ScummVM
+  finds a save file whatever the case of its name (appendix), so that
+  row may not be needed. It keeps the names exact.
+- The old prefixes are read from files on the laptop, and for
+  Balloon-o-Rama and Travels Through Time, which have no save file
+  there, from Steam's settings alone. The new prefixes follow from
+  2.9.1's source. No renamed file has been tried in the image's
+  ScummVM yet: slice 0 tries one by hand, and V6 and K4 check it.
+- The table covers the family's 11 games. What Steam's settings call
+  any other SCUMM game is not known (Record). Until such a game has a
+  row, its files keep their names, and a child's Steam progress in it
+  may not show.
 
 ### Steam at login
 
@@ -545,7 +623,7 @@ whose games all start in ScummVM never starts Steam.
   with Family, since 2026-11-04. Its move followed the steps in
   `provision/README.md`, "What the kids' laptop's move will need",
   which remove provisioning's launcher and give each child their own
-  list. Check K1 confirms the lists are there.
+  list. Check K1 found both done (Record).
 
 ### Where it applies
 
@@ -571,17 +649,20 @@ the switch. Names marked "proposed" stay proposals until this ADR is
 accepted.
 
 0. **Checks before any code** (not a pull request). On the kids'
-   laptop, K1 to K3. In cairn-min, by hand as ada: whether ScummVM
-   starts a game by a section that holds only `gameid`, `engineid`,
-   `path` and `savepath`; which window Fedora's build opens, X11 or
-   Wayland, and whether labwc's `scummvm` rule matches it; whether the
-   compositor passes the title change when ScummVM goes from the game
-   to its own list; how long the title keeps ScummVM's own name before
-   the game's, and whether it ever changes with a data file moved
-   aside; and whether the emptied keys in the settings parse and take
-   the keys away. The results, with what was read for this ADR (the
-   appendix), go in a research note (proposed
-   `docs/research/native-scummvm.md`).
+   laptop, K1 to K3, which ran on 2026-12-07 (Record). Still to do, in
+   cairn-min, by hand as ada: whether ScummVM starts a game by a
+   section that holds only `gameid`, `engineid`, `path` and
+   `savepath`; whether a save file from Steam's copy of a Big Thinkers
+   game, renamed by the table under "Progress made in Steam comes
+   along", shows its player in the game started that way; which window
+   Fedora's build opens, X11 or Wayland, and whether labwc's `scummvm`
+   rule matches it; whether the compositor passes the title change
+   when ScummVM goes from the game to its own list; how long the title
+   keeps ScummVM's own name before the game's, and whether it ever
+   changes with a data file moved aside; and whether the emptied keys
+   in the settings parse and take the keys away. The results, with
+   what was read for this ADR (the appendix), go in a research note
+   (proposed `docs/research/native-scummvm.md`).
 1. **The decision, in words.** This ADR as proposed, DESIGN §8.2, §8.3,
    §8.4, §8.7 and §11, the notes in ADR-0027, ADR-0033, ADR-0038 and
    ADR-0041, and ROADMAP. Nothing is built.
@@ -604,12 +685,15 @@ accepted.
    its environment and its working folder.
 4. **Progress made in Steam comes along.** Step 5, by the rules under
    "Progress made in Steam comes along", in a proposed `SaveCarryOver`
-   class. If K1 found a game whose save names differ from ScummVM's id,
-   this slice also renames that game's files as it copies them.
+   class. K1 found five games whose save files' names do not begin
+   with ScummVM's id, so this slice renames their files as it copies
+   them, by the table there. Its tests cover every row, and a file
+   that does not have the old prefix.
 5. **The launcher reads the key.** `GamesFile` builds a ScummVM tile's
    command from a key that passes. It leaves out, with a journal
    sentence, a key that does not pass and a folder that is not there at
-   login.
+   login. `AppScope` gives `systemd-run` `--expand-environment=no`
+   (How a ScummVM tile starts).
 6. **The launcher ends ScummVM when it leaves the game.**
    `ForeignToplevel` and `ForeignToplevelList` pass on a title that
    changes after the window opened. A proposed `ScummVMWatch` holds the
@@ -620,9 +704,11 @@ accepted.
    Cairn's rules behind one option (proposed `--cairn`), and reads its
    last list with `--previous`, so its output for other uses does not
    change. With `--no-scummvm` its output stays byte for byte what it
-   is today. It runs ScummVM from `/`. Family learns which entries are
-   ScummVM games through the shared rule. The round-trip test feeds a
-   `--cairn` run to the launcher, Family and the picture step.
+   is today. It runs ScummVM from `/`. It writes each game id with the
+   capitals detection gave it, and a test has `PuttTime`. Family learns
+   which entries are ScummVM games through the shared rule. The
+   round-trip test feeds a `--cairn` run to the launcher, Family and
+   the picture step.
 8. **Save gives a ScummVM game with no copy, and the page says so.**
    `ChildGameList` gives a newly ticked ScummVM game without a copy, and
    never turns a child's ScummVM entry into a Steam entry.
@@ -655,6 +741,7 @@ accepted.
 
     ```
     systemd-run --wait --pipe --quiet --collect \
+      --expand-environment=no \
       -p DynamicUser=yes -p PrivateNetwork=yes -p ProtectHome=yes \
       -p PrivateTmp=yes -p RuntimeMaxSec=<limit> -E HOME=/tmp \
       -- /usr/bin/python3 -I -B /usr/libexec/cairn/kidscan.py --cairn \
@@ -662,7 +749,14 @@ accepted.
          --library /var/lib/cairn/steam-library
     ```
 
-    `<limit>` comes from K3's time. Family's call gets the same limit of
+    K3 ran this on the laptop without `--cairn` and `--previous`, which
+    its kidscan does not have yet, and it ended well in 15 to 16 s
+    (Record). `--expand-environment=no` was added after K3. It changes
+    nothing today, since no word of the command holds a dollar sign,
+    and Family's other jobs pass it too
+    (`guardian/src/SystemJob.cpp:41`).
+
+    `<limit>` is still to be set. Family's call gets the same limit of
     its own, since `SystemTool` ends any tool after two minutes
     (`guardian/src/SystemTool.cpp:10, 23-30`). `docs/TRY.md` and the
     parent help say which games use Steam, that ScummVM progress is on
@@ -741,7 +835,7 @@ accepted.
   the switch has no Steam copy, and the tile is expected to end on the
   grown-up screen (V10).
 - **Each Save and Look takes longer**, by one ScummVM start per game.
-  K3 measures it.
+  K3 measured 15 to 16 s for the laptop's 25 games (Record).
 - What happens when the Guardian's Steam updates a game while a child
   plays it from the family folder is not known.
 - More code: `cairn-scummvm` and its small classes, a shared rule for
@@ -856,7 +950,8 @@ Parade, Putt-Putt Saves the Zoo and one game that stays on Steam.
   still in `exec`, and a Steam entry for the other. No ScummVM process
   runs as root meanwhile, and the journal shows the throwaway unit.
   ben's existing list changes form for the two games and keeps the
-  same games. The Look's time is written down.
+  same games. The Look's time is written down. Afterwards the unit has
+  left no folder in `/tmp`.
 - **V3.** A Save gives ada, whose Steam was never signed in, Joins the
   Parade: no copy runs, the answer is `child ada added 1 removed 0`, and
   the Save's window says the game was given. At her login Steam does
@@ -876,7 +971,13 @@ Parade, Putt-Putt Saves the Zoo and one game that stays on Steam.
   overwritten. A `Saves` folder that is a link copies nothing. With an
   unreadable file in `Saves`, the tap ends on the grown-up screen and no
   marker is written. In a throwaway copy, a save native ScummVM wrote,
-  put by hand into a Steam copy, loads in Steam's version.
+  put by hand into a Steam copy, loads in Steam's version. Neither of
+  those two games has its files renamed. So the first start is tried
+  once more with Big Thinkers Kindergarten, added to the family folder
+  for this check, and a player made in Steam's version in ben's copy:
+  the copied files' names begin with `thinkerk-` and not with
+  `thinkerk-us-`, and the game started from its tile shows that player
+  and their progress.
 - **V7.** In the game, these do nothing: Ctrl+F5, Ctrl+Alt+D, Ctrl+U,
   Alt+Enter, Ctrl+Alt+S, Ctrl+Alt+A, Ctrl+Alt+F and Ctrl+F; and, with a
   controller passed to the VM, Start and the left shoulder (otherwise
@@ -912,7 +1013,8 @@ Parade, Putt-Putt Saves the Zoo and one game that stays on Steam.
 
 With the maintainer's go, and the children logged out. On 2026-11-20
 the laptop runs the image built from 57bd89a. It moves to one built
-from 52845f0 or later. K1 to K3 run on whichever it has then.
+from 52845f0 or later. K1 to K3 ran on 2026-12-07, when it still had
+the image built from 57bd89a. The Record says what they found.
 
 - **K1.** Read-only, before the switch. Which launcher the children's
   sessions run: no `/usr/local/bin/cairn-launcher`, and a list for each
@@ -929,25 +1031,204 @@ from 52845f0 or later. K1 to K3 run on whichever it has then.
   run takes.
 - **K4.** After the image update, with no Look: with each child, two
   of the 11 SCUMM games they have played show their progress on the
-  game's own load screen. Their Steam copies' `Saves` are unchanged.
+  game's own load screen. At least one of the two is a game whose
+  files the copy renames. Their Steam copies' `Saves` are unchanged.
+  Putt-Putt Travels Through Time, the one game whose id has capitals,
+  starts from the tile of a child who has it.
 - **K5.** Pep's Birthday Surprise and Arthur's Birthday (Proton) and
   Harry and the Haunted House (ZOOM's bundled ScummVM) still start
   through Steam.
 
+## Record
+
+2026-12-07, the kids' laptop, on the image built from 57bd89a, with the
+maintainer's go and the children logged out: K1, K2 and K3. On
+2026-12-08 a second pass, made apart from the first, looked at the
+laptop again and compared K2's copy with the files it was made from.
+No game was started: K3 ran ScummVM's detection only. The checks'
+output is kept outside the repository, because it names the children.
+
+K1, what is on the laptop:
+- No launcher is left from provisioning, and each of the two children
+  has their own list in `/var/lib/cairn/games/`.
+- Each child has 12 save files, about 47 KB for one child, in five of
+  the 11 SCUMM games: Joins the Parade (3 files), Dog on a Stick (2),
+  the Activity Pack (1), Big Thinkers Kindergarten (3) and Big Thinkers
+  1st Grade (3). All are in the game's `Saves` folder in the child's
+  Steam copy. The other six games have no save. The family folder's
+  own `Saves` folders hold 7 save files, in three games.
+- A save file's name starts with the name of its game's section in
+  Steam's settings (`ScummVM_Linux/*.ini`), then a hyphen. The section
+  names are the same in the family folder and in every copy.
+- For six games the section is named by ScummVM's id. For four it has
+  another name, with ScummVM's id in its `gameid` line. For Travels
+  Through Time it is `putttime`, where the image's ScummVM says
+  `PuttTime`. The table under "Progress made in Steam comes along" has
+  all five.
+- Files with three of those five names are on the laptop: 8 of each
+  child's 12 files. No save of Balloon-o-Rama or Travels Through Time
+  is there, so those two names are known from the settings alone.
+- `~/.scummvm` is in every account's home, and holds only a log.
+
+K2, the copy:
+- It is on the laptop, in
+  `/var/lib/cairn/backups/scummvm-saves-2026-12-07/`, readable only by
+  root: one archive, `saves.tar`, of 358,400 bytes, and lists of its
+  files and their checksums.
+- It holds 56 save folders and the 82 files in them: the `Saves`
+  folder of each of the 11 SCUMM games, Pep's `SaveGames` and `Saves`,
+  and the `saves` folder of The Berenstain Bears Get in a Fight. Each
+  is there four times: from each child's Steam copy, from a test
+  account's Steam copy, and from the family folder.
+- After K3 the 82 files still had the copy's checksums, and nothing in
+  the children's homes or the family folder had changed. On 2026-12-08
+  every file in the archive was read back and compared with the file
+  it came from: all 82 are the same.
+- It does not hold these, which are not in a save folder:
+  - Three files of about 60 bytes each, `harryhh.ini`, `bearfight.ini`
+    and `lilmonster.ini`, beside the game folders in one account's
+    Steam copy. Three storybook games keep a settings file of the same
+    name inside their own folder. Nobody has read these three.
+  - The settings files inside the game folders: `ScummVM_Linux/*.ini`,
+    and one storybook game's own `.ini`. Some differ from the family
+    folder's in an account's copy. They were not compared line by
+    line.
+  - One `win.ini` in the Windows folder Proton keeps for Arthur's
+    Reading Race, in one account.
+  - `scummvm00000.bmp`, by its name a screenshot, in one account's copy
+    of Big Thinkers Kindergarten, and a log file in two accounts'
+    copies of Pep's Birthday Surprise.
+  - Anything outside the games, such as a child's pictures in Tux
+    Paint.
+- Steam's own cache of cloud saves holds five of the same save files.
+  Each has the same content as a file in the copy.
+- Nothing in this ADR's slices changes or deletes any of these files.
+  The storybook games' files matter when one of those games moves
+  (What comes later).
+
+K3, the detection:
+- The laptop's kidscan is 57bd89a's, which has no `--cairn` and no
+  `--previous` yet. Slice 10's command ran without those two, and with
+  a limit of 30 minutes. It ended well, in 16.4 s, and in 15.0 s a
+  second time.
+- One detection took 0.60 to 0.64 s, whatever the game: 16.0 s for the
+  25 folders one after the other.
+- The image's ScummVM, 2.9.1-5, names one game at the top of each of
+  the 11 SCUMM games' folders: `puttputt`, `puttmoon`, `PuttTime`,
+  `puttrace`, `puttcircus`, `puttzoo`, `activity`, `balloon`, `dog`,
+  `thinkerk` and `thinker1`. No game folder is a link, and
+  `steamapps/common` is not one. So by the rules under "Which games
+  start in ScummVM" all 11 get a ScummVM entry.
+- It names 11 of the 13 storybook games at the top of their folders
+  too. Stellaluna and The Berenstain Bears In the Dark get two answers
+  each, under one id, the second marked 32-bit. At least four of the
+  11 are editions ScummVM marks unstable (Context): Arthur's Reading
+  Race, Arthur's Computer Adventure, Maggie's Farmyard Adventure, and
+  Just Grandma and Me in its 2.0 edition. The answer for Arthur's
+  Birthday does not say which edition it is.
+- It names no game at the top of three folders, and exits 0 each time:
+  D.W. The Picky Eater, Pep's Birthday Surprise and The Tortoise and
+  the Hare. For the last it says the game there is a version it does
+  not know. Asked to look inside subfolders too, it names The Tortoise
+  and the Hare in the `EnglishUS` subfolder, and still nothing for the
+  other two.
+- kidscan as it is today has none of Cairn's rules. It gave a ScummVM
+  entry to each of the 11 storybook games ScummVM named, and two to
+  each of the games with two answers. It also puts `PuttTime` in lower
+  case into the `id` of its entry
+  (`tools/kidscan/kidscan.py:384-386, 422`), a field a Cairn entry
+  fills another way.
+- The throwaway user saw no home folder and could not write to the
+  games folder. That was read in a hand-written run with the same
+  settings, not in kidscan's.
+
+Two more things came out of hand-written runs beside K3, which put a
+shell loop where kidscan stands in slice 10's command:
+- The loop was one of the words given to `systemd-run`, and systemd
+  replaced each `${...}` in it with nothing before the shell saw it.
+  That run read no game and is not counted. It was made again with the
+  loop given another way. With `--expand-environment=no` a command's
+  words are left alone. Family's jobs pass it
+  (`guardian/src/SystemJob.cpp:41`), and the launcher's line for a
+  tile does not (`launcher/src/AppScope.cpp:11-14`).
+- Each of the two shell runs left its private `/tmp` folder in the
+  laptop's `/tmp`. When the run ended, SELinux stopped systemd from
+  deleting the files the shell and its ScummVM had made there. The
+  folders held the runs' own output and an empty ScummVM settings
+  file, and nothing of a child's. They were removed on 2026-12-08.
+  kidscan's two runs left no folder, and SELinux logged nothing for
+  them. This touches the detection only: a tile's `cairn-scummvm` runs
+  in the child's own scope, which has no private `/tmp`.
+
+What the checks changed in this ADR:
+- The progress copy renames five games' files ("Progress made in Steam
+  comes along", slice 4). Slice 0, V6 and K4 try renamed files.
+- A game id keeps its capitals ("What the games file says", slice 7),
+  and K4 starts the one game whose id has them.
+- The short list of storybook games stays, and K3 shows why ("Which
+  games start in ScummVM").
+- The launcher's `systemd-run` line gets `--expand-environment=no`
+  ("How a ScummVM tile starts", slice 5), and so does slice 10's
+  command.
+- V2 looks for a folder left in `/tmp` ("The detection runs as a
+  throwaway user").
+- The detection's time is known. Its limit is still to be set (the
+  same section, slice 10).
+- A storybook game's change reads the files K2's copy does not hold,
+  and The Tortoise and the Hare has a second way into ScummVM ("What
+  comes later").
+
+Not checked yet:
+- A renamed save file in the image's ScummVM. The new names follow
+  from 2.9.1's source (appendix), and no game was started.
+- A save file of Balloon-o-Rama or Travels Through Time from Steam's
+  copy. The laptop has none.
+- Whether ScummVM finds a save file whose name differs only in
+  capitals. That is read in 2.9.1's source, and not tried.
+- A start of Putt-Putt Travels Through Time under `PuttTime`, the one
+  id with capitals. K4 tries it.
+- The name Steam's settings give any SCUMM game other than these 11.
+- What is in the three small files, in the settings files that differ,
+  and in the `win.ini`.
+- kidscan with `--cairn` and `--previous`, and so everything under "A
+  game never goes back to Steam by itself".
+- `--expand-environment=no` on the image. The replacement was seen on
+  the laptop in a system unit. For the launcher's kind of line, a user
+  scope, it was tried on the development PC only, with systemd 259:
+  without the option a word that is `$NAME` or holds `${NAME}` was
+  replaced, and with it every word arrived unchanged.
+- Why the shell's runs left their folder in `/tmp` and kidscan's did
+  not.
+- A start of any storybook game in the image's ScummVM, and a start of
+  The Tortoise and the Hare from its subfolder.
+- V1 to V12, K4 and K5.
+
+The ADR stays proposed.
+
 ## What comes later
 
-- **Storybook games, one at a time,** each in its own change once K3 and
-  a start in the VM show the image's ScummVM runs it cleanly. First the
-  five with ZOOM's Linux build, which also ends #184 for them. Some may
-  need detection inside a subfolder, and the entry would then name it.
+- **Storybook games, one at a time,** each in its own change once a
+  start in the VM shows the image's ScummVM runs it cleanly. K3 found
+  that it names 11 of the 13 at the top of their folders (Record).
+  First the five with ZOOM's Linux build, which also ends #184 for
+  them. Stellaluna and The Berenstain Bears In the Dark got two answers
+  each from detection, so their change also says how one is chosen.
+  Some may need detection inside a subfolder, and the entry would then
+  name it. Before a storybook game moves, its change reads the files
+  K2's copy does not hold (Record), says what of a child's is in them,
+  if anything, and first makes a copy of any that hold something.
 - **The Tortoise and the Hare,** when Fedora's ScummVM is 2026.1.0 or
-  later.
+  later, which knows the file at the top of its folder. K3 found that
+  2.9.1 already names the game inside its `EnglishUS` subfolder, so a
+  change that lets an entry name a subfolder could move it sooner. A
+  start from that subfolder is not tried.
 - **D.W. The Picky Eater** needs ScummVM's Media Station engine, which
   neither Fedora's build nor Flathub's has. It stays on Steam.
 - **A way back to Steam for one game,** if one is ever needed: its id
   joins the stay-on-Steam list, and the same change lifts Family's
   refusal for that id and copies the child's saves back into their
-  Steam copy, if V6 shows they load there.
+  Steam copy, if V6 shows they load there. For a game whose files the
+  copy renamed, they go back under their old names.
 - **An option upstream in ScummVM to hide Return to Launcher,** offered
   to ScummVM.
 - **"Start this game over"** on the Games page.
@@ -973,21 +1254,53 @@ can mark a SCUMM game unstable or testing
 (`engines/scumm/detection.cpp:244-247`), though no entry uses it yet.
 
 `--detect` exits 0 when it finds no game (2.9.1
-`base/commandLine.cpp:2006-2009`). That happens, for example, while a
-Guardian's Steam is part-way through updating a game's folder.
+`base/commandLine.cpp:2006-2009`), as K3 saw for three folders. That
+happens, for example, while a Guardian's Steam is part-way through
+updating a game's folder.
+
+A ScummVM that is started without `--config` and finds no settings
+file makes a new, empty one under `$HOME/.config/scummvm`, before it
+does what it was asked (2.9.1 `common/config-manager.cpp:81-104`,
+`base/main.cpp:452-463, 518`; K3 saw it for `--version`). By that
+source a detection does the same. In the detection's unit `HOME` is
+`/tmp`, so the file lands in the unit's private `/tmp`.
 
 SCUMM game ids are not all lowercase: `PuttsFunShop`, `BluesBirthday`,
 `SoccerMLS` and `Baseball2003` are in 2.9.1's tables
-(`engines/scumm/detection_tables.h:86-122`). Four SCUMM games have
-network play: Backyard Football, Backyard Baseball 2001 and Backyard
-Football 2002 since 2.8.0, and Moonbase Commander, whose multiplayer
-2.9.1 fixed (release notes). None is among the family's 25.
+(`engines/scumm/detection_tables.h:86-122`). One of the family's games
+is among them: detection names Putt-Putt Travels Through Time
+`PuttTime` (K3). 2.9.1 spells that id two ways, `putttime` in its list
+of games and `PuttTime` in its table of checksums, and detection
+prints the second (`detection_tables.h:123`, `scumm-md5.h`,
+`detection_internal.h:343, 394`). ScummVM itself compares ids without
+regard to case, so it takes either (`engines/game.cpp:28-36`).
+
+Four SCUMM games have network play: Backyard Football, Backyard
+Baseball 2001 and Backyard Football 2002 since 2.8.0, and Moonbase
+Commander, whose multiplayer 2.9.1 fixed (release notes). None is
+among the family's 25.
 
 ### Saves and settings
 
 - The SCUMM games write their own save files (2.9.1
   `engines/scumm/he/script_v60he.cpp:145-154`). ScummVM's own menu
   cannot save in them (HE version 62 and later).
+- ScummVM names such a file by the game's section in the settings, a
+  hyphen, and the file name the game asks for
+  (`script_v60he.cpp:145-157`, `engines/engine.cpp:144`). The section
+  is the name given on the command line, letter for letter
+  (`base/commandLine.cpp:2069-2077`,
+  `common/config-manager.cpp:715-723`). To load, ScummVM looks for that
+  name and then for an older form of it, and neither begins with
+  another section's name (`script_v60he.cpp:159-188, 206-213`). So a
+  game started as `dog` does not find a file whose name begins with
+  `puttdog-`.
+- ScummVM keeps its list of a save folder's files without regard to
+  the case of their names (2.9.1
+  `backends/saves/default/default-saves.h:85`,
+  `default-saves.cpp:110-130`). So, by reading, a file whose name
+  begins with `putttime-` is found when the game asks for one that
+  begins with `PuttTime-`. This is not tried.
 - ScummVM's own save states, versions 96, 98 and 121 in
   `engines/scumm/saveload.cpp`, go one way only: an older ScummVM does
   not load a newer one's. These games do not use them.
@@ -1001,8 +1314,9 @@ Football 2002 since 2.8.0, and Moonbase Commander, whose multiplayer
 - ScummVM's default save folder is `~/.scummvm` when that folder
   exists, and otherwise `~/.local/share/scummvm/saves` (2.9.1
   `posix-saves.cpp:58-95`). Steam's bundled 1.7.0 left its logs in these
-  homes (`shared-steam-library.md:451`); whether it made `~/.scummvm` is
-  unconfirmed.
+  homes (`shared-steam-library.md:451`). Check K1 found `~/.scummvm` in
+  every account's home on the laptop, with only a log in it, so the
+  default there is `~/.scummvm`.
 
 ### What ScummVM's own windows reach
 
@@ -1047,7 +1361,10 @@ Fedora's build is made with `--enable-cloud --enable-libcurl
   `gui/options.cpp:1699-1700, 2728-2729`). The kiosk sees no new window.
 
 ScummVM's LAN file server needs SDL2_net, which is not among the
-spec's build dependencies, so it is probably not built (unconfirmed).
+spec's build dependencies. It is not built: in K3 the image's ScummVM
+listed `cloud (servers)` among its features, and 2.9.1 writes
+`cloud (servers, local)` when SDL2_net is in
+(`base/version.cpp:204-212`).
 
 ScummVM sets the game's name as the window title once the game has
 been found, just before the game runs (2.9.1 `base/main.cpp:246-253`).
@@ -1066,6 +1383,12 @@ it on only when the window opens
 - ScummVM 2.9.1 source, tag `v2.9.1`:
   https://github.com/scummvm/scummvm/tree/v2.9.1 (files named above).
 - ScummVM 2026.4.0 source, for the lines marked 2026.4.0.
+- ScummVM 2026.1.0 source, tag `v2026.1.0`, for its entry for the
+  Steam edition of The Tortoise and the Hare
+  (`engines/mohawk/detection_tables.h:1818-1823`). It names the file,
+  checksum and size that 2.9.1 printed in K3 as not known.
+- systemd's manual page for `systemd-run`, under
+  `--expand-environment=`, read on the development PC (systemd 259).
 - Fedora's package: https://packages.fedoraproject.org/pkgs/scummvm/scummvm/
   and its spec, https://src.fedoraproject.org/rpms/scummvm (f45).
 - ScummVM's compatibility list: https://www.scummvm.org/compatibility/
