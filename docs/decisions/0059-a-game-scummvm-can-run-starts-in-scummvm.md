@@ -473,7 +473,8 @@ keymap_engine-default_MENU=
   its list. The launcher does the same, even with the box still up.
   Slice 0 measures the wait.
 - So a child never stays in ScummVM's game list, its Add Game, its
-  Options or its downloads. They may see its list for a moment first.
+  Options or its downloads. They may see its list for a short time
+  first, and it takes presses then (Known limits).
 - Whether the compositor passes a title change for ScummVM's window,
   X11 or Wayland, is checked in slice 0.
 
@@ -876,9 +877,14 @@ accepted.
   OK, the launcher ends ScummVM and the grown-up screen shows. This
   falls short of Cairn's rule that a child never sees a technical
   message. V8 records when it shows and its words.
-- An error before the game starts shows ScummVM's box for the few
-  seconds the launcher waits. After Return to Launcher, a child may
-  see ScummVM's game list for a moment before the launcher ends it.
+- **ScummVM's own list can show for a short time, and it takes presses
+  then.** After Return to Launcher, and after the box of an error
+  while the game ran is pressed, a child may see ScummVM's game list
+  for a moment before the launcher ends ScummVM. An error before the
+  game starts shows ScummVM's box for the few seconds the launcher
+  waits, and the list for the rest of them once the box is pressed.
+  Nothing in this plan keeps a child's presses from the list in that
+  time (Context, "What ScummVM's own windows reach").
 - Every storybook game stays on Steam until it is checked.
 
 **Changes to other ADRs:**
@@ -895,10 +901,11 @@ accepted.
   never through `SCUMMVM_SAVEPATH`.
 - **ADR-0041:** a ScummVM game is given without a copy; every Save,
   Look and first start after an image update brings each child's list
-  up to date. Its known limit about ScummVM's own list is closed for a
-  game that starts in native ScummVM: the launcher ends ScummVM when it
-  leaves the game. A game Steam starts in its bundled ScummVM keeps the
-  limit.
+  up to date. Its known limit about ScummVM's own list is narrowed for
+  a game that starts in native ScummVM: the launcher ends ScummVM when
+  it leaves the game, and the list can show and take presses for a
+  short time first (Known limits). A game Steam starts in its bundled
+  ScummVM keeps the whole limit.
 - **ADR-0027:** a note. The launcher knows two launch forms now (the
   last bullet of its Consequences says one). Its rule does not change.
 - **ADR-0025:** a note. The `systemd-run` line it gives gains

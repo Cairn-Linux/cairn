@@ -23,7 +23,9 @@ child's list" below (2026-11-03, #250); ADR-0059, proposed (a game
 that starts in native ScummVM is given without a copy; every Save,
 every Look and the first start after an image update bring each
 child's list up to date; the known limit about ScummVM's own game list
-is closed for such a game)
+is narrowed for such a game: the launcher ends ScummVM when it leaves
+the game, and the list can show and take presses for a short time
+first (ADR-0059, Known limits))
 
 ## Context
 
