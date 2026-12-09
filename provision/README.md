@@ -354,13 +354,22 @@ working afterwards. Each deployment has its own `/etc`, and they share
 
 ### What the kids' laptop's move will need
 
-Not done yet; only the maintainer runs these, on the laptop.
-They were rehearsed in the test VM, from a Bazzite set up by hand like
-the laptop: on 2026-11-02 to the image built from e005b7a, and on
+Done: the laptop moved on 2026-11-04, to the image built from 2d37676
+(ADR-0051; #287 names the image).
+It was updated on 2026-11-05 to the image built from 00f4d67 and on
+2026-11-07 to the one built from 57bd89a, which it still ran when it
+was last looked at, on 2026-11-22.
+By 2026-11-20 an image built from 52845f0 had been made ready for it;
+the switch to it is not recorded.
+The list stays for any other computer that was set up by hand
+(`docs/DEVELOPMENT.md`).
+The steps were rehearsed in the test VM, from a Bazzite set up by hand
+like the laptop: on 2026-11-02 to the image built from e005b7a, and on
 2026-11-03 to the image built from 2d37676.
 The list below has what those rehearsals found.
 The VM ran every step, but steps 6 and 7 found nothing to put right
-there, so step 6's copy and step 7's added rule are untried.
+there, so the rehearsals tried neither step 6's copy nor step 7's added
+rule.
 An image built as `docs/DEVELOPMENT.md` says names its commit in its
 `org.opencontainers.image.revision` label, which `podman image inspect`
 reads back.
