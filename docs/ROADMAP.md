@@ -512,9 +512,12 @@ done, and what could sink it. Decisions that change the design get an ADR in
   image update. DESIGN §8.2, §8.3, §8.4, §8.7 and §11 change with it.
   Nothing is built yet. The ADR lists the slices, 0 to 11, and the
   checks in cairn-min and on the kids' laptop that accept it. The three
-  laptop checks that come before any code ran on 2026-12-07 (the ADR's
-  Record): the image's ScummVM names all 11 games, and the progress
-  copy will rename the save files of five of them.
+  laptop checks that come before any code were run on 2026-12-07 (the
+  ADR's Record): the image's ScummVM names all 11 games, and the
+  progress copy will rename the save files of five of them. One
+  read-only look at the laptop is still to do before any code: which
+  lines of those games' settings files differ in an account's Steam
+  copy (slice 0).
 - **ADR-0058 (2026-11-09, #299, accepted 2026-11-11): a child's language is the
   Guardian's to choose.** Plasma takes the language from
   `plasma-localerc`, not AccountsService, so ADR-0056 left a child free
