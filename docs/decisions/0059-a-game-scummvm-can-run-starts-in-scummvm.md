@@ -189,6 +189,16 @@ drops an entry without an app id and does not count it as removed
 anything else would lose its tile after a rollback, and the next Save
 would take it off the child's list for good.
 
+An older Family also makes the full games list again at every Save and
+every Look, with `--no-scummvm` (`guardian/src/GamesSave.cpp:78-79`;
+`guardian/src/CatalogueRefresh.cpp:46-66`). That list has a plain
+Steam entry for every game, and its top-level `scummvm` is `null`
+(`tools/kidscan/README.md`, "Contract"). A Save gives each child it
+names that list's entry for every game they keep that is still on it
+(`guardian/src/ChildGameList.cpp:55`). So after a rollback a Save or a
+Look leaves no ScummVM entry in the full list, and a Save turns those
+of each child it names into plain Steam entries.
+
 ## Decision
 
 **A game that the image's ScummVM recognises, and starts without
@@ -251,7 +261,10 @@ behind when it came back. So, in the run Cairn makes:
 - A game new to the list whose detection fails gets the Steam entry,
   with a warning. It has no ScummVM progress to leave behind, and a
   later run moves it to ScummVM once the detection works, which copies
-  its Steam progress over.
+  its Steam progress over. One case differs: after a rollback, a Save
+  or a Look in an older Family writes the list again without ScummVM
+  entries, so a game that was in ScummVM looks new to the next run
+  (Known limits).
 - When the last list is there but cannot be read, kidscan ends with an
   error. So does a run that passes its time limit. Family then keeps
   the full games list it had, as it already does when kidscan fails
@@ -886,6 +899,24 @@ accepted.
   Nothing in this plan keeps a child's presses from the list in that
   time (Context, "What ScummVM's own windows reach").
 - Every storybook game stays on Steam until it is checked.
+- **After a rollback, one detection that fails can leave a game on
+  Steam for a child.** In an image from before the switch, each run
+  that makes the full games list writes it without ScummVM entries, as
+  a Save or a Look in an older Family does ("What a rollback would
+  meet"). So the first run of kidscan after the computer comes forward
+  cannot tell which games were in ScummVM. A game whose detection
+  fails or finds nothing in that one run gets the Steam entry. A child
+  whose list the older Save wrote then goes on playing their Steam
+  copy of it, and nothing on the screen says so. A child with no Steam
+  copy is expected to get the grown-up screen. The next Save, Look or
+  image update whose detection works puts the game back in ScummVM,
+  with the progress from before the rollback. What the child saved in
+  Steam meanwhile stays in the Steam copy, as after the rollback
+  itself. A parent who notices can press Look for new games. That
+  first run also names each game afresh. If a newer image's ScummVM
+  gives a game another id than it had, each child gets a new save
+  folder for it, and what they made under the old id is kept but not
+  seen.
 
 **Changes to other ADRs:**
 
