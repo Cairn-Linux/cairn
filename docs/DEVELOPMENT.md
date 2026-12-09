@@ -219,6 +219,23 @@ podman run --rm localhost/cairn:dev grep IMAGE_VERSION /usr/lib/os-release
 It must print the same version as the label above.
 If it prints an older one, build again with `--no-cache`.
 
+The image also says which Bazzite it is built on (#320).
+The label `org.opencontainers.image.base.name` is the base as the build
+was given it: its name, its dated tag and its digest.
+`os-release` keeps the base's own version as `OSTREE_VERSION`.
+`build_files/check-base.sh` stops the build if the tag names another
+version than that.
+To read both back:
+
+```sh
+podman image inspect --format '{{index .Labels "org.opencontainers.image.base.name"}}' localhost/cairn:dev
+podman run --rm localhost/cairn:dev grep OSTREE_VERSION /usr/lib/os-release
+```
+
+A computer that runs the image has the same `/usr/lib/os-release`, so
+the same `grep` there names the Bazzite under it.
+That was read in a container on 2026-12-09, not yet on a computer.
+
 Rootless podman is enough. A build from an already pulled Bazzite
 base takes 3 to 4 minutes on the dev PC, most of it compiling and the
 tests. Later builds reuse the layer with the build tools, and an edit to the
@@ -229,11 +246,20 @@ So after a change to `build_files/`, `system_files/` or `brand/image`,
 build with `--no-cache`, or the image may keep an older `build.sh` step
 and older checks.
 That happened on the dev PC on 2026-11-12.
-The build uses the `ghcr.io/ublue-os/bazzite:stable` already pulled, if
-there is one.
-Main is checked against Bazzite 45.20261112; with an older base the build
-stops at the first `rm` in `build_files/bazzite-extras.sh`.
-Run `podman pull ghcr.io/ublue-os/bazzite:stable` first to get the newest.
+The `Containerfile` names one build of Bazzite as the base, by its digest
+with its dated tag beside it, so every build of one commit starts from
+the same base (#320).
+The `BASE_IMAGE` line near the top of the `Containerfile` says which.
+A PC that does not have it downloads it at the first build, about 4.5 GB
+that take 11 GB on disk.
+A PC that has it uses its own copy and does not ask the registry.
+There is nothing to pull first.
+`podman pull ghcr.io/ublue-os/bazzite:stable` no longer changes what
+the build starts from.
+"Moving the base" below says how to change the base, and how to build on
+another one once.
+With a base older than 45.20261112 the build stops at the first `rm` in
+`build_files/bazzite-extras.sh`.
 The build stops if a test fails, if Fedora's Qt headers are not exactly
 the Qt the base ships, or if `bootc container lint` warns about anything.
 
@@ -573,6 +599,105 @@ The build stage copies only what CMake and the tests read. From
 build folders, keys, tool caches, `.git` and `.claude/` out of the build
 context at any depth, so a build folder or a key anywhere in the checkout
 does not reach podman's storage.
+
+## Moving the base
+
+The `Containerfile` names one build of Bazzite as the image's base
+(#320):
+
+```
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite:stable-<version>@sha256:<digest>
+```
+
+The digest decides which image podman uses.
+The tag beside it is Bazzite's own name for that build, and it tells
+people the version.
+podman does not read the tag.
+`build_files/check-base.sh` does: it stops the build if the tag names
+another version than the base's own.
+Nothing moves the pin by itself.
+A person moves it on purpose, in the steps below, until P1-3 decides who
+renews it (ADR-0006, #37).
+
+1. Find the version and the digest of the Bazzite to move to.
+   For the one `stable` names today:
+
+   ```sh
+   skopeo inspect --no-tags docker://ghcr.io/ublue-os/bazzite:stable \
+     | jq -r '.Labels["org.opencontainers.image.version"], .Digest'
+   ```
+
+   skopeo takes a name with a tag or with a digest, not with both.
+   podman takes both.
+
+2. Build main on it, with nothing from the cache and under a tag of its
+   own:
+
+   ```sh
+   base='ghcr.io/ublue-os/bazzite:stable-<version>@sha256:<digest>'
+   version="dev.$(date +%Y%m%d)-$(git rev-parse --short HEAD)"
+   podman build --no-cache -t localhost/cairn:new-base \
+     --build-arg BASE_IMAGE="${base}" \
+     --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
+     --label org.opencontainers.image.version="${version}" \
+     --build-arg CAIRN_VERSION="${version}" \
+     .
+   ```
+
+   podman downloads the base by its digest.
+   The build runs every test, every check and the lint, and stops at the
+   first one that fails.
+   Mend what stops, and keep main building on the base it has until the
+   pin moves.
+   Then read the image's base label and its `OSTREE_VERSION` back, as
+   "Building the image" shows: both must name the new base.
+
+3. Run `ctest` on the host, and on the new image the looks that
+   "Building the image" lists.
+
+4. Start the new image in the VM and look at it: the boot screen, the
+   login screen, a child's tiles and one game, a Guardian's desktop and
+   Family.
+   A container shows none of these, and a new kernel, Mesa or Plasma
+   shows there first.
+
+5. Only then change `BASE_IMAGE` in the `Containerfile`, the tag and the
+   digest together.
+   Say in the pull request what was looked at on the new base and what
+   was not.
+
+On 2026-12-09 the pin went in at Bazzite 45.20261117.1, the base of the
+images the VM ran on 2026-12-07 (#332).
+That day's `stable` was 45.20261207.
+Main built on it too, and every test, every check and the lint passed.
+That image was not started in a VM, so the pin did not move to it.
+
+Bazzite does not keep a dated image for ever.
+Its clean-up job (`.github/workflows/clean.yml` in `ublue-os/bazzite`,
+as read on 2026-12-09) runs every Sunday.
+It deletes images older than 90 days and keeps the seven newest of
+those.
+The registry's list of tags agreed that day: the oldest dated `stable`
+tag was 93 days old.
+By that rule 45.20261117.1, made on 2026-11-17, goes on 2027-02-21, and
+Bazzite can change the rule at any time.
+So move the pin before its base is twelve weeks old.
+
+When the pinned base is gone from the registry:
+
+- A PC that has the base still builds, because podman uses its own copy
+  and does not ask the registry.
+  `podman image exists "$(sed -n 's/^ARG BASE_IMAGE=//p' Containerfile)"`
+  succeeds on a PC that has it.
+  Do not remove that image from the dev PC.
+- A PC that does not have it stops at the first `FROM`, with an error
+  that ends in `manifest unknown`.
+  Nobody can download that base again.
+  Move the pin to a base the registry still has, with the steps above.
+  An older commit can then be built only on another base, given with
+  `--build-arg BASE_IMAGE=...`.
+- A computer that already runs an image is not affected, because an
+  image holds its base.
 
 ## Building the installer
 

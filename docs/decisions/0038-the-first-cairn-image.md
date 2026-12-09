@@ -515,6 +515,17 @@ A plain `podman build` leaves both empty, so the labels never give
 Bazzite's commit or version as Cairn's.
 `os-release` still carries the base's build as `OSTREE_VERSION`, for
 the reason in the table above.
+Since 2026-12-09 the image also names its base, in
+`org.opencontainers.image.base.name`: the Bazzite the build was given,
+with its dated tag and its digest (#320).
+That label names the base, not Cairn.
+It is the one label set from a build argument, after a step that takes
+the argument: that step ran again whenever the value changed, so the
+label did not keep an older build's base.
+That step is a check, which stops the build if the tag names another
+version than `OSTREE_VERSION`.
+podman writes the base as annotations by itself, but `podman save` and
+`podman load` drop those and keep labels.
 
 **Licence texts.** `LICENSE`, `LICENSE-CC-BY-SA-4.0`, `NOTICE` and
 `TRADEMARKS.md` go in `/usr/share/licenses/cairn/`, so the mark travels
