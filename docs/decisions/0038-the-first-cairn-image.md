@@ -522,10 +522,14 @@ That label names the base, not Cairn.
 It is the one label set from a build argument, after a step that takes
 the argument: that step ran again whenever the value changed, so the
 label did not keep an older build's base.
-That step is a check, which stops the build if the tag names another
-version than `OSTREE_VERSION`.
-podman writes the base as annotations by itself, but `podman save` and
-`podman load` drop those and keep labels.
+That step is a check, which stops the build if the tag beside the base's
+digest names another version than `OSTREE_VERSION`.
+podman writes the base as annotations by itself, but it names the base
+by the name the PC holds it under, which was `bazzite:stable` on the
+dev PC for the pinned build too.
+The copy `tools/build-iso.sh` makes, `podman save | podman load`, also
+dropped those annotations and kept labels, on a small test image on
+2026-12-09.
 
 **Licence texts.** `LICENSE`, `LICENSE-CC-BY-SA-4.0`, `NOTICE` and
 `TRADEMARKS.md` go in `/usr/share/licenses/cairn/`, so the mark travels

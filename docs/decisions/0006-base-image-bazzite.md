@@ -72,12 +72,20 @@ Bazzite's dated tag beside it, and the image names its base in a label.
   There is no daily build yet, so "renewed by the daily build" describes
   nothing that exists.
 - The pin cannot stand still for long.
-  Bazzite's clean-up job, as read on 2026-12-09, deletes a dated image
-  about 90 days after it was made.
+  Bazzite's clean-up job, as read on 2026-12-09, can delete a dated
+  image once it is 90 days old.
 - The pin fixes the base only.
   The packages the build adds, and the Qt headers it compiles against,
   still come from Fedora's repositories as they are on the day of the
   build (`docs/DEVELOPMENT.md`, "Moving the base").
+- DESIGN §4.1 counts on the base's updates reaching Cairn whether or not
+  anyone works on Cairn that month, and §10 has Cairn inherit the base's
+  update cadence.
+  A pin that only a person moves does not give that.
+  Nothing is lost by it today, because no image is published yet and
+  every image is built by hand.
+  The pin by hand is a stop-gap, and P1-3's choice has to keep the
+  design's promise.
 - Who renews the pin once CI exists is not decided here.
   A bot could propose each new digest, the daily build could move it, or
   the base could float again.
