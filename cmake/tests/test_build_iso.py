@@ -169,7 +169,9 @@ class Steps(unittest.TestCase):
     for, and the script's steps loaded over both."""
 
     def setUp(self):
-        self.folder = tempfile.TemporaryDirectory()
+        # The folder as it really is, not as a link in TMPDIR names it:
+        # the script's own paths are real ones (pwd -P, realpath).
+        self.folder = tempfile.TemporaryDirectory(dir=os.path.realpath(tempfile.gettempdir()))
         work = pathlib.Path(self.folder.name)
         self.state = work / "state"
         self.state.mkdir()
