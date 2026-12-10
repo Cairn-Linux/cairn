@@ -302,7 +302,18 @@ fi
 
 work=$(as_user mktemp -d -p "${out}" .bib.XXXXXXXXXX)
 keys=$(as_user mktemp -d -p "${out}" .keys.XXXXXXXXXX)
-trap 'rm -rf "${work}" "${keys}"' EXIT
+committed=$(as_user mktemp -d -p "${out}" .config.XXXXXXXXXX)
+trap 'rm -rf "${work}" "${keys}" "${committed}"' EXIT
+
+# The builder reads its config when it starts, minutes after the checks
+# above. An ISO to give away is given disk_config/iso.toml as the
+# image's commit holds it, so a change saved since the checks never
+# reaches it. A test ISO is given the config it was asked for.
+bib_config=${config}
+if [[ ${test_iso} == no ]]; then
+    bib_config=${committed}/iso.toml
+    as_user git -C "${checkout}" cat-file blob "${revision}:disk_config/iso.toml" >"${bib_config}"
+fi
 
 # bootc-image-builder reads the image's own repositories to pick the
 # installer's packages. It looks for a repository's signing key in its own
@@ -319,7 +330,7 @@ podman rm "${cid}"
 # makes an installer that wipes every disk without asking.
 podman run --rm --privileged --pull=missing --net=host \
     --security-opt label=type:unconfined_t \
-    -v "${config}:/config.toml:ro" \
+    -v "${bib_config}:/config.toml:ro" \
     -v "${work}:/output" \
     -v "${keys}:/etc/pki/rpm-gpg:ro" \
     -v /var/lib/containers/storage:/var/lib/containers/storage \

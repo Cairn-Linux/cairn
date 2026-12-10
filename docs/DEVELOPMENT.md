@@ -698,6 +698,9 @@ The three stops catch a checkout that has moved on since the image was
 built.
 They catch a changed `disk_config/iso.toml` or `cairn.env`, which go
 into the ISO itself, also when git was told not to look at the file.
+The builder is then given `disk_config/iso.toml` as the image's commit
+holds it, so a change saved while the script runs never reaches an ISO
+to give away.
 They catch a new file nobody has added to git yet.
 Only `.containerignore` says which new files do not count, so
 `.claude/`, `build/` and `output/` do not, and a new file anywhere else

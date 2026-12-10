@@ -74,9 +74,12 @@ UGLY = [
 # and the person share one store, so a copy between them changes
 # nothing. With $STATE/another, another build gives the name to the
 # image with that id once os-release has been read; the first image
-# keeps its id. The builder leaves what bootc-image-builder leaves:
-# bootiso/install.iso and its plan. It writes down each question, and
-# who asked it: the runuser stand-in marks what it starts.
+# keeps its id. $STATE/meanwhile, a few lines of sh, runs when the keys
+# are lent, minutes after the checks in a real run. The builder leaves
+# what bootc-image-builder leaves, bootiso/install.iso and its plan, and
+# keeps the config it was given as $STATE/config-given. It writes down
+# each question, and who asked it: the runuser stand-in marks what it
+# starts.
 PODMAN = r"""#!/bin/sh
 image=localhost/cairn:dev
 named=$IMAGE_ID
@@ -111,6 +114,7 @@ elif [ "$*" = "save $image" ]; then
 elif [ "$*" = "load" ]; then
     cat > /dev/null
 elif [ "$*" = "create $image true" ]; then
+    if [ -e "$STATE/meanwhile" ]; then sh "$STATE/meanwhile" > /dev/null; fi
     echo container-1
 elif [ $# -eq 3 ] && [ "$1 $2" = "cp container-1:/etc/pki/rpm-gpg/." ] && [ -d "$3" ]; then
     :
@@ -120,6 +124,7 @@ elif [ "$1 $2 $3" = "run --rm --privileged" ]; then
     for argument in "$@"; do
         case "$argument" in
         *:/output) work=${argument%:/output} ;;
+        *:/config.toml:ro) cp "${argument%:/config.toml:ro}" "$STATE/config-given" ;;
         esac
     done
     mkdir "$work/bootiso"
@@ -1000,9 +1005,11 @@ class WholeRunTest(Steps):
             f"git -C {self.checkout} rev-parse HEAD": 1,
             f"git -C {self.checkout} ls-files -v ": 1,
             f"git -C {self.checkout} ls-files --others ": 1,
-            f"git -C {self.checkout} -c ": 1, "git ": 4,
+            f"git -C {self.checkout} -c ": 1,
+            f"git -C {self.checkout} cat-file blob {self.head}:disk_config/iso.toml": 1,
+            "git ": 5,
             f"mkdir -p {self.out}": 1, f"touch {self.out}/build-iso.log": 1,
-            f"mktemp -d -p {self.out} ": 2, f"mv install.iso {name}": 1,
+            f"mktemp -d -p {self.out} ": 3, f"mv install.iso {name}": 1,
             f"sha256sum {name}": 1, f"tee {name}.sha256": 1,
         }
         for start, count in only_the_person.items():
@@ -1026,6 +1033,19 @@ class WholeRunTest(Steps):
         self.assertIn("podman save localhost/cairn:dev", self.calls())
         self.assertEqual([call for call in self.calls() if " --privileged " in call], [])
         self.assertEqual(self.held(self.out), ["build-iso.log"])
+
+    def test_a_change_to_the_config_after_the_checks_does_not_reach_the_iso(self):
+        # The builder starts minutes after the checks, once the image is in
+        # root's storage. A test Guardian saved over Cairn's own config in
+        # the meantime must not reach an ISO to give away.
+        own = self.checkout / "disk_config" / "iso.toml"
+        (self.state / "meanwhile").write_text(
+            f"echo '# a test Guardian' > {shlex.quote(str(own))}\n")
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(own.read_text(), "# a test Guardian\n")
+        self.assertEqual((self.state / "config-given").read_text(), "# Cairn's own\n")
+        self.assert_built(self.out, f"cairn-{VERSION}.iso", self.last_lines_to_give_away())
 
     def test_a_second_build_takes_the_place_of_the_first(self):
         # The first run leaves output/ in the checkout. The next must not
@@ -1102,6 +1122,8 @@ class WholeRunTest(Steps):
         ]
         self.assertEqual(without_size(lines[-5:]), last)
         self.assert_built(self.out / "test", "test-cairn.iso", last)
+        # A test ISO is given the config it was asked for.
+        self.assertEqual((self.state / "config-given").read_text(), "# a test Guardian\n")
 
     def test_a_test_iso_shows_ugly_labels_quoted(self):
         # A test is built whatever the labels hold. Nothing in them
