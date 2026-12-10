@@ -179,14 +179,36 @@ computer that runs the image.
 its commit, in image-template's own form with `dev` as the tag (P1-3).
 A label given with `--label` changes only the finished image, so every
 step of the build stays cached.
-Build an image you will give away from a checkout with no changes, where
-`git status --short` prints nothing; otherwise the labels name a commit
-the image does not quite match.
+Build an image you will give away from a checkout with no changes;
+otherwise the labels name a commit the image does not quite match.
+`git status --short` is not the test for that.
+It lists a `.claude/` folder at the top of the checkout, which the
+build leaves out.
+It passes over a new file that `.gitignore` or an ignore list of your
+own hides, and the build may still be given that file.
+These three commands look at the checkout as `tools/build-iso.sh` does
+before it builds an ISO to give away.
+Run them from the top of the checkout; each must print nothing:
+
+```sh
+git ls-files -v --recurse-submodules | grep '^[[:lower:]S] '
+git -c core.excludesFile="$PWD/.containerignore" \
+  -c status.showUntrackedFiles=normal -c core.fileMode=true \
+  status --porcelain --ignore-submodules=none | grep -v '^?? '
+git ls-files --others --directory --no-empty-directory \
+  --exclude-from="$PWD/.containerignore"
+```
+
+The first names files git was told not to look at.
+The second lists changes to files git tracks, and to the Footpath
+submodule.
+The third lists new files that the build would be given.
+"Building the installer", below, says what the three still miss.
 A plain `podman build -t localhost/cairn:dev .` still works and leaves
 both labels empty.
 Such an image can become a test ISO, and never one to give away
 ("Building the installer", below).
-To read them back:
+To read the labels back:
 
 ```sh
 podman image inspect --format '{{index .Labels "org.opencontainers.image.version"}} {{index .Labels "org.opencontainers.image.revision"}}' localhost/cairn:dev
@@ -566,7 +588,10 @@ copy by reflink need a folder that can reflink (btrfs or XFS), one
 `build_files/`, which the build stage does not copy, the
 `hideuserspage` and `kdepictures` tests run scripts from `build_files/`,
 and the `polkit_rules` tests that run the
-levels rule with `node`, which the build stage does not install. The build log lists every skip under
+levels rule with `node`, which the build stage does not install.
+The `build_iso` test checks `tools/build-iso.sh`, which the build stage
+does not copy, so every one of its cases skips there.
+The build log lists every skip under
 "Tests skipped in the build stage". Run `ctest` on the host before
 building an image; it is the only place those tests run.
 
@@ -574,8 +599,9 @@ The build stage copies only what CMake and the tests read. From
 `system_files/` that is one file, `usr/lib/tmpfiles.d/cairn.conf`, which a
 `family_setup` test reads; copying only that file means editing the rest of
 `system_files/` does not force a full recompile. `.containerignore` keeps
-build folders, keys, tool caches, `.git` and `.claude/` out of the build
-context at any depth, so a build folder or a key anywhere in the checkout
+build folders, keys, tool caches and `.git` out of the build context at
+any depth, and `.claude/` at the top of the checkout only, so a build
+folder or a key anywhere in the checkout
 does not reach podman's storage.
 
 ## Building the installer
@@ -626,35 +652,72 @@ The builder's own name for it, `install.iso`, is no longer kept: until
 
 The script builds an ISO to give away only when the image and the
 checkout can stand behind that name.
+ADR-0050 calls an ISO to give away the family's ISO.
+These checks say which Cairn an ISO holds.
+They do not say it may leave the family: that waits for P1-14, the
+Guardian audit (#86) and child test 2 (P1-17), as ADR-0031 says.
 Before it makes or copies anything, it stops with one line that says
 what to do when:
 
+- podman cannot look at `localhost/cairn:dev`, as when no image of that
+  name was built; this one stops a test ISO too;
 - the image has no version label or no commit label, as after a plain
   `podman build`;
-- the version does not fit a file name: it starts with a lower-case
-  letter or a digit and goes on with lower-case letters, digits, `.`,
-  `_` and `-`, at most 64 in all;
+- the version does not fit a file name.
+  One that fits starts with a lower-case letter or a digit and goes on
+  with lower-case letters, digits, `.`, `_` and `-`, at most 64
+  characters in all;
 - `IMAGE_VERSION` in the image's `os-release` is missing, or is not the
   label's version, because that is the one the About page shows;
 - the checkout is not at the image's commit;
-- the checkout has changes that are not committed, which it lists as
-  `git status --short` does.
+- git was told not to look at a file, with
+  `git update-index --skip-worktree` or `--assume-unchanged`.
+  It lists such files, changed or not;
+- the checkout has changes that are not committed.
+  It lists them: a changed file as `git status --short` does, and a new
+  file or folder after `??`.
+
+When podman or git cannot answer at all, what it said stands above the
+line.
 
 The image does not record whether its checkout had changes when it was
-built, so the last two look at the checkout as it is when the ISO is
+built, so the last three look at the checkout as it is when the ISO is
 made.
-They catch a checkout that has moved on since the image was built.
+For the last two the script runs the three commands under "Building the
+image", as you and not as root.
+The three stops catch a checkout that has moved on since the image was
+built.
 They catch a changed `disk_config/iso.toml` or `cairn.env`, which go
-into the ISO itself.
-They catch a new file nobody has added to git yet: git is given
-`.containerignore` in place of your own list of files to pass over, so
-`.claude/`, `build/` and `output/` do not count, and a new file anywhere
-else does.
-They cannot catch a change that was there when the image was built and
-is gone since, a file `.gitignore` hides, or an image built from another
-checkout.
+into the ISO itself, also when git was told not to look at the file.
+They catch a new file nobody has added to git yet.
+Only `.containerignore` says which new files do not count, so
+`.claude/`, `build/` and `output/` do not, and a new file anywhere else
+does, also one that `.gitignore`, `.git/info/exclude` or an ignore list
+of your own hides.
+They catch a change inside the Footpath submodule.
+Four git settings of your own would hide a change from `git status`:
+new files not shown, submodules passed over, file modes not compared,
+and your own ignore list.
+The script gives git its own answer for each.
+
+They cannot catch:
+
+- a change that was there when the image was built and is gone since;
+- an image built from another checkout at the same commit;
+- a new file in a `.claude` folder below the top of the checkout.
+  podman reads the line `.claude/` in `.containerignore` as the top
+  folder only, so the build is given such a file; git reads the same
+  line as a folder at any depth, and passes the file over;
+- a new file inside the Footpath submodule that the submodule's own
+  `.gitignore` or `info/exclude` hides;
+- a new folder that holds nothing, or nothing but what the build leaves
+  out;
+- anything else that git itself does not see.
+  The script sets back the four settings above and no others.
+
 So the rule in "Building the image" stands: build the image from a
-checkout with no changes, and make the ISO from that checkout.
+checkout where those three commands print nothing, and make the ISO
+from that checkout.
 
 **A test ISO** is built from any image, whatever the checks above would
 say:
@@ -669,7 +732,7 @@ Its name starts with `test`: `test-cairn-<version>.iso`, or
 `test-cairn.iso` when the image has no version that fits.
 The name of an ISO to give away always starts with `cairn-`, whatever
 its version says, so neither is taken for the other.
-Its last lines say that it is a test.
+The script's last lines say that it is a test.
 
 How long it takes, measured on the dev PC on 2026-10-21 and 22:
 
@@ -722,7 +785,7 @@ sudo tools/build-iso.sh /path/to/test-config.toml
 An ISO from any config but Cairn's own is a test ISO, with or without
 `--test`, because it holds a password and a key.
 It goes in `output/test/bootiso/` as `test-cairn-<version>.iso`, apart
-from the family's.
+from the one to give away.
 
 **Installing it in a VM** needs no `sudo`. qemu cannot read your home
 folder, so upload the ISO into libvirt's own pool, which libvirt writes as
