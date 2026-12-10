@@ -928,11 +928,12 @@ accepted.
 - **ScummVM's own list can show for a short time, and it takes presses
   then.** After Return to Launcher, and after the box of an error
   while the game ran is pressed, a child may see ScummVM's game list
-  for a moment before the launcher ends ScummVM. An error before the
-  game starts shows ScummVM's box for the few seconds the launcher
-  waits, and the list for the rest of them once the box is pressed.
-  Nothing in this plan keeps a child's presses from the list in that
-  time (Context, "What ScummVM's own windows reach").
+  for a moment before the launcher ends ScummVM. Nobody has timed that
+  moment, and V7 writes it down. An error before the game starts shows
+  ScummVM's box for the few seconds the launcher waits, and the list
+  for the rest of them once the box is pressed. Nothing in this plan
+  keeps a child's presses from the list in that time (Context, "What
+  ScummVM's own windows reach").
 - Every storybook game stays on Steam until it is checked.
 - **After a rollback, one detection that fails can leave a game on
   Steam for a child.** In an image from before the switch, each run
@@ -1042,8 +1043,9 @@ accepted.
 - **A Look a parent presses after each update.** A parent from Windows
   or a Mac would not know to.
 - **The kiosk taking plain F5 from every program.** With the launcher
-  ending ScummVM when it leaves the game, F5's menu leads nowhere new,
-  and F5 stays for other programs.
+  ending ScummVM when it leaves the game, F5's menu leads no further
+  than ScummVM's own list for a short time (Known limits), and F5
+  stays for other programs.
 
 ## Checks
 
@@ -1094,8 +1096,9 @@ Parade, Putt-Putt Saves the Zoo and one game that stays on Steam.
   Alt+Enter, Ctrl+Alt+S, Ctrl+Alt+A, Ctrl+Alt+F and Ctrl+F; and, with a
   controller passed to the VM, Start and the left shoulder (otherwise
   on the laptop in K4). F5 opens ScummVM's menu. Its Return to Launcher
-  ends the game and shows the grown-up screen. Something changed in
-  the menu's Options is gone at the next start from the tile.
+  ends the game and shows the grown-up screen, and the check writes
+  down how long ScummVM's list shows first. Something changed in the
+  menu's Options is gone at the next start from the tile.
 - **V8.** With the game's folder renamed by root: at ada's next login
   there is no tile for it, and one journal sentence. Renamed during her
   session, her tap ends on the grown-up screen. With one data file of
