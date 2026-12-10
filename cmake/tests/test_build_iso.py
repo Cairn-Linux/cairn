@@ -615,6 +615,18 @@ class ToGiveAwayTest(Steps):
             self.assertEqual(stderr.splitlines()[-2:], ["", NO_IMAGE])
             self.assertEqual(self.calls(), [ID_READ])
 
+    def test_stops_with_the_same_line_when_podman_fails_at_the_first_label(self):
+        # podman found the image's id but cannot read its label: here a
+        # folder stands where the stand-in keeps the label.
+        (self.state / "version").unlink()
+        (self.state / "version").mkdir()
+        for test_iso in ("no", "yes"):
+            code, stdout, stderr = self.run_steps(
+                f"test_iso={test_iso}\nname_the_iso\necho not reached")
+            self.assertEqual(code, 1, stderr)
+            self.assertEqual(stdout, "")
+            self.assertEqual(stderr.splitlines()[-2:], ["", NO_IMAGE])
+
     def test_stops_with_the_same_line_when_podman_fails_at_the_second_label(self):
         (self.state / "revision").unlink()
         for test_iso in ("no", "yes"):
