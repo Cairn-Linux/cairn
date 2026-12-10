@@ -76,10 +76,11 @@ UGLY = [
 # and the person share one store, so a copy between them changes
 # nothing. With $STATE/another, another build gives the name to the
 # image with that id once os-release has been read; the first image
-# keeps its id. $STATE/meanwhile, a few lines of sh, runs when the keys
-# are lent, minutes after the checks in a real run. The builder leaves
-# what bootc-image-builder leaves, bootiso/install.iso and its plan, and
-# keeps the config it was given as $STATE/config-given; with
+# keeps its id. $STATE/meanwhile, a few lines of sh, runs once when
+# root first looks for the image, after the checks and before the copy
+# into root's storage, which takes minutes in a real run. The builder
+# leaves what bootc-image-builder leaves, bootiso/install.iso and its
+# plan, and keeps the config it was given as $STATE/config-given; with
 # $STATE/builder-fails it fails as bootc-image-builder does when a
 # download fails. It writes down each question, and who asked it: the
 # runuser stand-in marks what it starts.
@@ -99,6 +100,10 @@ if [ ! -e "$STATE/version" ]; then
     echo "Error: $image: image not known" >&2
     exit 125
 elif [ "$*" = "image inspect --format {{.Id}} $image" ]; then
+    if [ "$who" = root ] && [ -e "$STATE/meanwhile" ]; then
+        sh "$STATE/meanwhile" > /dev/null
+        rm "$STATE/meanwhile"
+    fi
     echo "$named"
 elif [ $# -eq 5 ] && [ "$1 $2 $3" = "image inspect --format" ] && ours "$5"; then
     case "$4" in
@@ -117,7 +122,6 @@ elif [ "$*" = "save $image" ]; then
 elif [ "$*" = "load" ]; then
     cat > /dev/null
 elif [ "$*" = "create $image true" ]; then
-    if [ -e "$STATE/meanwhile" ]; then sh "$STATE/meanwhile" > /dev/null; fi
     echo container-1
 elif [ $# -eq 3 ] && [ "$1 $2" = "cp container-1:/etc/pki/rpm-gpg/." ] && [ -d "$3" ]; then
     :
