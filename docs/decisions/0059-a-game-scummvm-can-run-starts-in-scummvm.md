@@ -594,13 +594,14 @@ by 2.9.1's source, the image's ScummVM asks for:
   any other SCUMM game is not known (Record). Until such a game has a
   row, its files keep their names, and a child's Steam progress in it
   may not show (Known limits). The marker is written all the same. A
-  game whose names are right already needs it, as six of the 11 do,
-  and the copy cannot always tell the two apart: a wrong name can
-  begin with the right prefix, as `thinkerk-us-` begins with
-  `thinkerk-`. So a row that comes later is not applied by itself. The
-  change that adds a row also says how a child who has already started
-  the game gets the old files under their new names, never over a file
-  the child has made since.
+  game whose names are right already needs the marker too, and six of
+  the 11 are such games. For a game outside the table the copy cannot
+  always tell right names from wrong ones: a wrong name can begin with
+  the right prefix, as `thinkerk-us-` begins with `thinkerk-`. So a
+  row that comes later is not applied by itself. The change that adds
+  a row also says how a child who has already started the game gets
+  the old files under their new names, never over a file the child has
+  made since.
 
 ### Steam at login
 
@@ -742,8 +743,9 @@ accepted.
 4. **Progress made in Steam comes along.** Step 5, by the rules under
    "Progress made in Steam comes along", in a proposed `SaveCarryOver`
    class. It renames five games' files as it copies them, by the table
-   there. Its tests cover every row, and a file that does not have the
-   old prefix.
+   there. Its tests cover every row, a file that does not have the old
+   prefix, and a game that is not in the table: its files keep their
+   names, and its marker is written.
 5. **The launcher reads the key.** `GamesFile` builds a ScummVM tile's
    command from a key that passes. It leaves out, with a journal
    sentence, a key that does not pass and a folder that is not there at
@@ -833,14 +835,16 @@ accepted.
     reaches the laptop. V1 to V12 run on an image built with slices 2
     to 10.
 11. **On the kids' laptop.** With the maintainer's go: first the
-    ADR-0057 run that needs a Putt-Putt game to start through Steam,
-    then the image with slice 10 and its first start, then K4 and K5,
-    with no Look pressed. Then this ADR can be accepted, if nothing
-    overturned a bullet of the Decision. One look comes before that
-    image: read-only, like K1's and K3's, it says whether the family
-    folder has gained a SCUMM game beyond the 11. For each one, the
-    name of its section in Steam's settings is read, and the table
-    gains a row first if that name is not ScummVM's id for the game.
+    ADR-0057 run that needs a Putt-Putt game to start through Steam.
+    Then one more read-only look, like K1's and K3's, with the
+    children logged out: it says whether the family folder has gained
+    a SCUMM game beyond the 11. For each one, the name of its section
+    in Steam's settings is read, in the family folder and in each
+    account's copy, as K1 did, and the table gains a row first if
+    that name is not ScummVM's id for the game. Then the image with
+    slice 10 and its first start, then K4 and K5, with no Look
+    pressed. Then this ADR can be accepted, if nothing overturned a
+    bullet of the Decision.
 
 ## Consequences
 
@@ -970,8 +974,8 @@ accepted.
   made under the old id is kept in the old folder but not seen, and
   nothing on the screen says so. A parent cannot mend it from Family.
 - **A SCUMM game outside the rename table can start without a child's
-  Steam progress.** It takes a game whose section Steam's settings
-  name otherwise than by ScummVM's id, as five of the family's 11 do,
+  Steam progress.** It takes a game whose section in Steam's settings
+  has another name than ScummVM's id, as for five of the family's 11,
   and a child who saved in their Steam copy of it before it moved to
   ScummVM. The game then starts as new, and nothing on the screen says
   why. The old files stay in the Steam copy, and under their old names
@@ -1169,7 +1173,9 @@ the image built from 57bd89a. The Record says what they found.
   game's own load screen. At least one of the two is a game whose
   files the copy renames. Their Steam copies' `Saves` are unchanged.
   Putt-Putt Travels Through Time, the one game whose id has capitals,
-  starts from the tile of a child who has it.
+  starts from the tile of a child who has it. If slice 11's look gave
+  a game a row, that game is tried too, with a child who has saved in
+  it.
 - **K5.** Pep's Birthday Surprise and Arthur's Birthday (Proton) and
   Harry and the Haunted House (ZOOM's bundled ScummVM) still start
   through Steam.
