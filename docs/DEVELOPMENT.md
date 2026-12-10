@@ -684,8 +684,8 @@ what to do when:
 When podman or git cannot answer at all, what it said stands above the
 line.
 
-It reads the image's id first, and the labels and `os-release` by that
-id.
+The script reads the image's id first, and the labels and `os-release`
+by that id.
 Root's copy must be that image too, or the script stops before the
 builder starts, so an image built again under the same name while it
 runs is not built in its place.
