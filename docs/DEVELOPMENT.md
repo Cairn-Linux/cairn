@@ -647,7 +647,10 @@ installed computer.
 The checksum file names the ISO without a folder, so
 `sha256sum -c cairn-<version>.iso.sha256` checks a copy from whichever
 folder holds the two files.
-Each build empties `output/bootiso` first, so the folder holds one ISO.
+Once the builder has finished, the script empties `output/bootiso` and
+puts the new ISO in, so the folder holds one ISO.
+A run that stops before that, also when the builder fails, leaves the
+last ISO where it was.
 The builder's own name for it, `install.iso`, is no longer kept: until
 2026-12-09 every ISO had that name, whatever it held.
 

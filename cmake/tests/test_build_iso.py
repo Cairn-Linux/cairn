@@ -79,9 +79,10 @@ UGLY = [
 # keeps its id. $STATE/meanwhile, a few lines of sh, runs when the keys
 # are lent, minutes after the checks in a real run. The builder leaves
 # what bootc-image-builder leaves, bootiso/install.iso and its plan, and
-# keeps the config it was given as $STATE/config-given. It writes down
-# each question, and who asked it: the runuser stand-in marks what it
-# starts.
+# keeps the config it was given as $STATE/config-given; with
+# $STATE/builder-fails it fails as bootc-image-builder does when a
+# download fails. It writes down each question, and who asked it: the
+# runuser stand-in marks what it starts.
 PODMAN = r"""#!/bin/sh
 image=localhost/cairn:dev
 named=$IMAGE_ID
@@ -123,6 +124,10 @@ elif [ $# -eq 3 ] && [ "$1 $2" = "cp container-1:/etc/pki/rpm-gpg/." ] && [ -d "
 elif [ "$*" = "rm container-1" ]; then
     echo container-1
 elif [ "$1 $2 $3" = "run --rm --privileged" ]; then
+    if [ -e "$STATE/builder-fails" ]; then
+        echo "error running osbuild: exit status 1" >&2
+        exit 1
+    fi
     for argument in "$@"; do
         case "$argument" in
         *:/output) work=${argument%:/output} ;;
@@ -1201,6 +1206,22 @@ class WholeRunTest(Steps):
                 self.assertEqual(found, earlier)
             else:
                 self.assertFalse(self.out.exists())
+
+    def test_a_build_whose_builder_fails_leaves_the_last_iso(self):
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        bootiso = self.out / "bootiso"
+        last_build = {path.name: path.read_bytes() for path in bootiso.iterdir()}
+        newer = "dev.20261209-0000000"
+        self.image(newer, self.head, newer)
+        (self.state / "builder-fails").touch()
+        code, lines = self.run_script()
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(lines[-1], "error running osbuild: exit status 1")
+        # The builder's folders are gone, and the last ISO is as it was.
+        self.assertEqual(self.held(self.out),
+                         ["bootiso", "build-iso.log", "manifest-anaconda-iso.json"])
+        self.assertEqual({path.name: path.read_bytes() for path in bootiso.iterdir()}, last_build)
 
     def test_a_checkout_with_a_change_stops_before_anything_is_made(self):
         (self.checkout / "disk_config" / "iso.toml").write_text("# changed\n")
