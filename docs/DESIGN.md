@@ -595,17 +595,18 @@ a child (ADR-0041, ADR-0042). When the family's games list is made, the image's
 ScummVM looks at each game's files, as a throwaway user. A game ScummVM
 recognises and starts without asking anything becomes a tile that starts
 native ScummVM directly with the game's ID, reading the game from the family
-folder, when ScummVM finds exactly one game at the top of its folder and the
-game's ID and folder name pass Cairn's rules. ScummVM asks nothing before a
-SCUMM game. A Living Books game is taken to start without asking only once its
-Steam edition has been seen starting cleanly. The few SCUMM games with network
-play stay on Steam, and so does a game in whose folder ScummVM finds more than
-one, such as a demo beside the game (ADR-0059, proposed, has every condition).
+folder. Two more things must hold: ScummVM finds exactly one game at the top of
+the game's folder, and the game's ID and folder name pass Cairn's rules. The
+image's ScummVM asks nothing before a SCUMM game. A Living Books game is taken
+to start without asking only once its Steam edition has been seen starting
+cleanly. The few SCUMM games with network play stay on Steam, and so does a
+game in whose folder ScummVM finds more than one, such as a demo beside the
+game (ADR-0059, proposed, has every condition).
 The child taps Freddi Fish and Freddi Fish starts. Every other game starts
 through the child's own Steam (§8.3). A child whose games all start in ScummVM
 never starts Steam. A game that has started in ScummVM stays there: it never
-goes back to Steam because one look at its files failed, but for one case after
-a rollback (ADR-0059, proposed).
+goes back to Steam because one look at its files failed, except in one case
+after a rollback (ADR-0059, proposed).
 
 The games file keeps each such game's Steam command, so an older image after a
 rollback still shows its tile. It also gives the game's ScummVM ID and folder
