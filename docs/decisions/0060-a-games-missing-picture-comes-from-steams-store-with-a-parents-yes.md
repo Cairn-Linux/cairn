@@ -367,7 +367,7 @@ one folder.
     which is 127.0.0.0/8 and ::1), the home network's private ranges
     (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7) and
     `link-local` and `multicast`, with `IPAddressAllow=127.0.0.53`
-    for the resolver's stub alone. Leaving out `AF_UNIX` does not stop
+    to reach the resolver's stub. Leaving out `AF_UNIX` does not stop
     a TCP connection to a program listening on this computer, such as
     printing on `localhost:631` (network inventory row 4.3), or to the
     home's router or another computer in the home. This does, for
@@ -375,9 +375,13 @@ one folder.
     homes give each computer: a fixed list cannot tell a computer in
     such a home, or this computer's own public address, from the
     internet. A program that listens only on `localhost`, as printing
-    does, stays out of reach. The store's two hosts have public
+    does, stays out of reach. The allow names an address, not a port.
+    So a program that listens on every address of this computer also
+    answers at 127.0.0.53, on its own port, and this list does not
+    keep the step from it. The store's two hosts have public
     addresses, and the step asks no name server but the stub. Not
-    tried yet: slice 4 settles the exact list, and the VM checks it;
+    tried yet: slice 4 settles the exact list and looks for a rule
+    that also names the port, and the VM checks it;
   - `SystemCallFilter=@system-service`, then
     `SystemCallFilter=~@debug process_vm_readv process_vm_writev`;
   - `MemoryDenyWriteExecute=yes`, `PrivateTmp=yes`, `PrivateDevices=yes`,
@@ -647,6 +651,10 @@ slice 5. No test reaches the internet, and no game art is committed.
   - The sandbox's address list covers `localhost` and a home's private
     addresses. Where a home gives its computers public IPv6 addresses,
     it does not keep a taken-over step from those.
+  - The list lets the step reach 127.0.0.53 on every port, not only
+    the resolver's. A program on this computer that listens on every
+    address answers there too, so a taken-over step could reach it.
+    Slice 4 looks for a rule that also names the port.
   - With no User-Agent and Python's own TLS, a request may look unlike
     Steam's client. It does not name Cairn.
   - Rate limits are unknown. One press sends one API request for up to
@@ -808,7 +816,12 @@ Family names the game as having no picture.
     listener put on another port of 127.0.0.1 for the check, and to
     the gateway port that answered before, list other processes in
     `/proc`, call `process_vm_writev` on Family's process id and write
-    to `/proc/<that id>/mem`: each refused. The same step resolves
+    to `/proc/<that id>/mem`: each refused. It also tries a listener
+    put on every IPv4 address for the check, at 127.0.0.53 and that
+    listener's port. With the list as proposed here this one is
+    expected to answer (see Limits), and the check writes down what
+    happened. If slice 4 finds a rule that names the port, it must be
+    refused. The same step resolves
     `api.steampowered.com` with no `AF_UNIX`, and `id` shows an account
     that is not the Guardian. `systemctl show cairn-store-pictures`,
     during a slowed run, lists the sandbox. The real step runs under
