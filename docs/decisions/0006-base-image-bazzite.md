@@ -61,8 +61,9 @@ The Decision pins the base to a digest "once CI exists (P1-3), renewed
 by the daily build".
 The pin came first.
 Until 2026-12-09 the `Containerfile` named `bazzite:stable`, so an image
-was built on whatever Bazzite's `stable` was that day, and the next
-installer could have carried a base nobody had looked at.
+was built on the PC's copy of that tag: that day's `stable` after a
+pull, and an older one without it.
+The next installer could have carried a base nobody had looked at.
 The `Containerfile` now names one build of Bazzite by its digest, with
 Bazzite's dated tag beside it, and the image names its base in a label.
 
