@@ -34,7 +34,8 @@ for package in "${qt_packages[@]}"; do
     devel_version=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "${package}-devel")
     if [[ "${devel_version}" != "${base_version[${package}]}" ]]; then
         echo "ERROR: ${package}-devel is ${devel_version}, but the base image ships ${package} ${base_version[${package}]}." >&2
-        echo "ERROR: Cairn must be compiled against the Qt the image runs. Wait for the base or Fedora to catch up." >&2
+        echo "ERROR: Cairn must be compiled against the Qt the image runs. The base is pinned (#320), so it does not catch up by itself." >&2
+        echo "ERROR: If Fedora's Qt is the newer one, move the base to a Bazzite that ships it (docs/DEVELOPMENT.md, \"Moving the base\"). If the base's is the newer one, wait for Fedora." >&2
         exit 1
     fi
 done

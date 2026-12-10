@@ -6,12 +6,22 @@
 
 # Base image: Bazzite, KDE variant (ADR-0006). A Universal Blue image derived
 # from Fedora; ships Plasma, the Steam client and Proton plumbing that Phase 1
-# needs (ADR-0004). One Intel/AMD image in v1; no Nvidia variants. Pin to a
-# digest once CI exists (P1-3). Compliance work before any image is published
-# is P1-14 (docs/research/base-image-policy.md). Fallback: kinoite-main.
+# needs (ADR-0004). One Intel/AMD image in v1; no Nvidia variants.
+# Compliance work before any image is published is P1-14
+# (docs/research/base-image-policy.md). Fallback: kinoite-main.
 # The build stage and the image both start from this one name, so Cairn is
 # always compiled against the Qt the image ships.
-ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite:stable
+#
+# The name is a pin (#320): one build of Bazzite, by its digest, with
+# Bazzite's own dated tag beside it, which names its version. So every
+# build of one commit starts from the same base, whatever Bazzite's
+# "stable" is that day. podman reads only the digest. The tag is for
+# people, and build_files/check-base.sh stops the build unless the tag
+# is the version the base at that digest gives for itself, alone or
+# after "stable-". Move the pin on purpose, after a build, the checks
+# and a look in the VM: docs/DEVELOPMENT.md, "Moving the base". Who
+# renews it once CI exists is P1-3's to decide (ADR-0006).
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite:stable-45.20261117.1@sha256:492f83c738838861464685aed341783c2ea2266c82a9f19f0c867fd301783fd4
 
 # Build context: the scripts the image's stage runs, system_files/ to lay
 # over the image, the brand files brand/build.py makes for it, and the
@@ -114,6 +124,24 @@ ARG CAIRN_VERSION
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     /ctx/image-version.sh "${CAIRN_VERSION}"
+
+# Which Bazzite the image is built on (#320). The base's own version
+# stays in os-release as OSTREE_VERSION, where a computer that runs the
+# image can read it. The check stops the build if the tag beside the
+# base's digest names another version than that. A name with no digest
+# is not compared, because podman read its tag. The label says the base
+# as this build was given it, under the standard name for an image's
+# base: its name, tag and digest. It names the base, not Cairn. Unlike
+# the labels above it comes from the build argument, so that a base
+# given with --build-arg BASE_IMAGE=... is named too. It follows a step
+# that takes the argument: that step ran again whenever the argument's
+# value changed, so the label never kept an older build's base (podman
+# 5.8.9, 2026-12-09).
+ARG BASE_IMAGE
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    /ctx/check-base.sh "${BASE_IMAGE}"
+LABEL org.opencontainers.image.base.name="${BASE_IMAGE}"
 
 # A child must not be able to start or stop the system updater (#265).
 # The image must say Cairn, not Bazzite or Fedora (slice 5), from the

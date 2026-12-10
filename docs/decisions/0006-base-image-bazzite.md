@@ -7,7 +7,8 @@
 own, built on Fedora's bootc image rather than on Bazzite, with Cairn's
 installer artwork and no Fedora art; the system it installs stays
 Bazzite's, with Bazzite's kernel, so the installer queues Universal
-Blue's Secure Boot key)
+Blue's Secure Boot key); the section "The base is pinned by hand for
+now" below (2026-12-09, #320)
 
 ## Context
 
@@ -53,3 +54,38 @@ encouraged path, and the only rules concern their names and marks.
   supported reason to derive.
 - Disk footprint is the price; acceptable at the 64 GB floor.
 - Nvidia laptop owners are turned away plainly by the hardware panel in v1.
+
+## The base is pinned by hand for now (2026-12-09, #320)
+
+The Decision pins the base to a digest "once CI exists (P1-3), renewed
+by the daily build".
+The pin came first.
+Until 2026-12-09 the `Containerfile` named `bazzite:stable`, so an image
+was built on the PC's copy of that tag: that day's `stable` after a
+pull, and an older one without it.
+The next installer could have carried a base nobody had looked at.
+The `Containerfile` now names one build of Bazzite by its digest, with
+Bazzite's dated tag beside it, and the image names its base in a label.
+
+- A person moves the pin on purpose, after a build, the checks and a
+  look in the VM (`docs/DEVELOPMENT.md`, "Moving the base").
+- Nothing renews it.
+  There is no daily build yet, so "renewed by the daily build" describes
+  nothing that exists.
+- The pin cannot stand still for long.
+  Bazzite's clean-up job, as read on 2026-12-09, can delete a dated
+  image once it is 90 days old.
+- The pin fixes the base only.
+  The packages the build adds, and the Qt headers it compiles against,
+  still come from Fedora's repositories as they are on the day of the
+  build (`docs/DEVELOPMENT.md`, "Moving the base").
+- DESIGN §4.1 counts on the base's updates reaching Cairn whether or not
+  anyone works on Cairn that month, and §10 has Cairn inherit the base's
+  update cadence.
+  A pin that only a person moves does not give that.
+  So the pin by hand is a stop-gap, and P1-3's choice has to keep the
+  design's promise.
+- Who renews the pin once CI exists is not decided here.
+  A bot could propose each new digest, the daily build could move it, or
+  the base could float again.
+  That is P1-3's to decide, and #37 keeps its box for it.
