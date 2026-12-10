@@ -3,6 +3,9 @@
 **Status:** accepted
 **Date:** 2026-09-30
 **Closes:** (none) — addresses issue #98; amends ADR-0018
+**Amended by:** ADR-0059, proposed (a note only: the rule stands, and
+the `systemd-run` line gains `--expand-environment=no`, so a dollar
+sign in a tile's command reaches the program unchanged)
 
 ## Context
 
