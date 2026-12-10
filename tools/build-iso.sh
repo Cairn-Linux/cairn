@@ -124,9 +124,13 @@ check_image() {
     [[ -n ${revision} ]] ||
         refuse "${image} does not say which commit it was built from. ${again}"
 
-    local os_version
-    os_version=$(as_user podman run --rm --network=none "${image_id}" cat /usr/lib/os-release | sed -n 's/^IMAGE_VERSION=//p') ||
+    # Every IMAGE_VERSION line is kept whole, an indented one too, since
+    # Family reads them all and the last one wins. A second line, even an
+    # empty one, then stays in os_version, which is not the label's.
+    local os_lines os_version
+    os_lines=$(as_user podman run --rm --network=none "${image_id}" cat /usr/lib/os-release | sed -n '/^[[:space:]]*IMAGE_VERSION=/p') ||
         refuse "podman could not read os-release in ${image}, so nothing says which version Family's About page would show. What podman said is above."
+    os_version=${os_lines#IMAGE_VERSION=}
     [[ -n ${os_version} ]] ||
         refuse "${image} is labelled version ${version}, but its os-release names no version, so Family's About page would show none. ${again}"
     [[ ${os_version} == "${version}" ]] ||

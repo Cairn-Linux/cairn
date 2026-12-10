@@ -490,7 +490,11 @@ class ToGiveAwayTest(Steps):
         self.assertIn(" If they still differ, add --no-cache to that command. ", last)
 
     def test_a_quoted_or_doubled_version_in_os_release_is_another_version(self):
-        for line in (f'"{VERSION}"', f"{VERSION}\nIMAGE_VERSION={VERSION}"):
+        # Family takes the last IMAGE_VERSION line, also an empty one and
+        # one that starts with a space or a tab.
+        for line in (f'"{VERSION}"', f"{VERSION}\nIMAGE_VERSION={VERSION}",
+                     f"{VERSION}\nIMAGE_VERSION=",
+                     f"{VERSION}\n\tIMAGE_VERSION=dev.20261101-0a1b2c3"):
             self.image(VERSION, self.head, line)
             self.assert_stops(f"{IMAGE} is labelled version {VERSION}, but its os-release says ")
 
