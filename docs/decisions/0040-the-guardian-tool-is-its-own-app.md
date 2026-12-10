@@ -21,7 +21,8 @@ about is no longer as they were); the sentences dated 2026-11-12 under
 "Add a child" there (the form shows levels 3 and 4 as planned, and
 neither can be chosen); the section "The About page" below
 (2026-11-12, P1-14: a fifth page with Fedora's notice; 2026-11-15: a
-button for Cairn's own website)
+button for Cairn's own website; 2026-12-09, #327: a button that copies
+the version)
 
 ## Context
 
@@ -334,7 +335,8 @@ In this order, under three headings:
 - **About Cairn Linux.** Two sentences on what it is: the system on this
   computer, made for children, with a grown-up in charge. A button,
   "Open cairnlinux.com in your web browser" (since 2026-11-15). Then the
-  version.
+  version, and under it a button, "Copy the version", when the image
+  says one (since 2026-12-09).
 - **What it is built on.** The lineage sentence, with ® after the first
   "Fedora", and the not-affiliated sentence, both as the README has
   them. Fedora's notice, with the address https://fedoraproject.org/
@@ -374,6 +376,10 @@ second sentence until the build writes the key. That is a change to the
 image, of its own. The maintainer said yes to it on 2026-11-15. It is
 its own pull request and is not made here.
 
+Since 2026-11-15 the build writes the key when it is given a version
+(#312; ADR-0038, "Name and logos"). An image built without one still
+shows the second sentence.
+
 Fedora's number is never shown as Cairn's version. `VERSION_ID` is the
 Fedora release of the base, 45 today. "Cairn Linux 45" would read as
 Cairn's 45th version, and would change by itself when the base moves to
@@ -381,6 +387,44 @@ Fedora 46. The number appears once, lower down, named as Fedora's, and
 only when `ID` is `cairn` and the value is 1 to 4 digits. On a computer
 that does not run Cairn's image, such as the dev PC, the page says it
 does not say which version it is, and leaves the Fedora line out.
+
+### Copying the version (2026-12-09)
+
+A family that was given Cairn Linux on a USB stick may be asked which
+version they have (#327). The installer's file is named for the same
+version, `cairn-<version>.iso` (`docs/DEVELOPMENT.md`, "Building the
+installer"), and this page is where the family finds it again.
+
+Under the version is a button, "Copy the version". It shows only when
+the page shows a version. A press puts the version on the desktop's
+clipboard, as the page shows it and without the word "Version:", so it
+can be pasted into a message. One sentence then shows under the button,
+and the window scrolls to it: "The version is copied. You can paste it
+into a message." When the clipboard does not hold the version straight
+after, the sentence is "The version could not be copied. It is written
+above." The sentence stays until Family is closed, and each later
+press scrolls the window to it again. Family does not watch the
+clipboard, so it still says so after something else has been copied.
+
+This is not phoning home. The version goes to the clipboard of the
+parent's own desktop, only on a press, and nowhere else. ADR-0032 says
+how a child's process could read a Guardian's clipboard during a visit.
+A version is not a secret, so the button adds nothing to that.
+
+The program asks through Qt's `QClipboard`. Its answer is whether Qt's
+clipboard holds the version straight after the press. That says that Qt
+took the words, not that another program can paste them. So, as with
+the buttons that open an address, the second sentence may never show on
+the image.
+
+On the dev PC on 2026-12-09 Family ran under Wayland in a headless
+labwc of its own, with a file that names a version in the place of
+`os-release`. Return on the button put the version, and only the
+version, where another program (`wl-paste`) could read it. After Family
+was closed that clipboard was empty: the words are Family's to offer
+while it runs, and nothing there kept them. Plasma has a clipboard of
+its own, Klipper, which may keep them. That has not been tried, and
+neither has the button under KWin or on an image.
 
 ### The web addresses, and the three buttons
 
@@ -484,6 +528,10 @@ page from any of them.
 - The three buttons are the first place Cairn's own code asks the
   desktop to open an address or a folder. The Guardian audit (#86) should
   have them on its list.
+- The button that copies the version (2026-12-09) is the first place
+  Cairn's own code writes to the desktop's clipboard. It writes the
+  version and nothing else, and only on a press. The audit should have
+  it on its list too.
 - The button for Cairn's site opens a page that is not in the image, so
   what the parent sees there changes whenever the site does. The address
   is one line in `guardian/src/AboutPage.cpp`, should the button later
@@ -492,7 +540,7 @@ page from any of them.
   be out of sight until the next Tab. That Tab goes to the block after
   the one that had the keyboard, and the window scrolls back up to it.
 - Dependencies: Qt only. `QDesktopServices` is part of Qt GUI, which
-  Family already uses.
+  Family already uses, and so is `QClipboard` (2026-12-09).
 - Tested in C++, in `tst_osrelease` and `tst_aboutpage`, and in the real
   window, in `tst_familywindow`. Not yet seen on the VM or on an image.
   Still to check by hand there, as a Guardian: the five buttons in the
@@ -501,5 +549,6 @@ page from any of them.
   read with the keyboard alone, and by Orca; whether "What it is built
   on" starts in the first screenful on a 768 px tall screen; each button
   with the network on and off, and whether the image has a web browser
-  at all; `NOTICE` opened from the folder; and, as a child, that Family
-  still cannot be started.
+  at all; `NOTICE` opened from the folder; the version copied and then
+  pasted into another program, with Family open and after it is closed
+  (2026-12-09); and, as a child, that Family still cannot be started.
