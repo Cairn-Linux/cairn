@@ -943,23 +943,32 @@ accepted.
   ScummVM's own windows reach").
 - Every storybook game stays on Steam until it is checked.
 - **After a rollback, one detection that fails can leave a game on
-  Steam for a child.** In an image from before the switch, each run
-  that makes the full games list writes it without ScummVM entries, as
-  a Save or a Look in an older Family does ("What a rollback would
-  meet"). So the first run of kidscan after the computer comes forward
-  cannot tell which games were in ScummVM. A game whose detection
-  fails or finds nothing in that one run gets the Steam entry. A child
-  whose list the older Save wrote then goes on playing their Steam
-  copy of it, and nothing on the screen says so. A child with no Steam
-  copy is expected to get the grown-up screen. The next Save, Look or
-  image update whose detection works puts the game back in ScummVM,
-  with the progress from before the rollback. What the child saved in
-  Steam meanwhile stays in the Steam copy, as after the rollback
-  itself. A parent who notices can press Look for new games. That
-  first run also names each game afresh. If a newer image's ScummVM
-  gives a game another id than it had, each child gets a new save
-  folder for it, and what they made under the old id is kept but not
-  seen.
+  Steam for a child.** It takes three things: a rollback to an image
+  with an older Family, a Save there that names the child, and a
+  detection that fails or finds nothing for one of the child's games
+  in the first run that makes the full games list again after the
+  computer comes forward. The Save writes that list without ScummVM
+  entries, and the child's list as plain Steam entries ("What a
+  rollback would meet"). So that first run cannot tell which games
+  were in ScummVM, and the game gets the Steam entry. The child then
+  goes on playing their Steam copy of it, and nothing on the screen
+  says so. A child with no Steam copy is expected to get the grown-up
+  screen. The next Save, Look or image update whose detection works
+  puts the game back in ScummVM, with the progress from before the
+  rollback. What the child saved in Steam meanwhile stays in the Steam
+  copy, as after the rollback itself. A parent who notices can press
+  Look for new games.
+- **After a rollback, a game that a newer ScummVM names otherwise gets
+  a new save folder.** It takes two things: a run that makes the full
+  games list in an image from before the switch, as a Save or a Look
+  in an older Family does, and a return to a newer image whose ScummVM
+  gives a game another id than it had. Such a run writes the list
+  without ScummVM entries, so the first run after the computer comes
+  forward names each game afresh. Under the new id each child's save
+  folder for the game is a new one, and the first start there copies
+  the files of their Steam copy again, if they have one. What they
+  made under the old id is kept in the old folder but not seen, and
+  nothing on the screen says so. A parent cannot mend it from Family.
 - **A SCUMM game outside the rename table can start without a child's
   Steam progress.** It takes a game whose section Steam's settings
   name otherwise than by ScummVM's id, as five of the family's 11 do,
