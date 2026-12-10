@@ -5,9 +5,11 @@
 activity) and ROADMAP P1-1
 **Result:** A first pass, read from the image's files. The image switches
 on several things that contact outside machines by themselves (listed
-under "In short"), and Cairn's build changes none of them, except that
-from 2026-11-15 it keeps Homebrew's usage reports and Flatpak's line
-naming the system off (1.4, 1.9). Nothing has been captured on the wire
+under "In short"), and the build of the image that was read changed
+none of them. Main's build has since turned some off: the count of
+computers (1.1; #310, on main from 2026-11-15), and from 2026-11-15
+Homebrew's usage reports and Flatpak's line naming the system (1.4,
+1.9). Nothing has been captured on the wire
 yet, so this list says what is switched on and where its settings
 point, not what is sent.
 The proposals at the end are for the maintainer to decide.
@@ -86,7 +88,9 @@ The last column of every table says one of four things.
   list.
 - Main has moved since. On 2026-11-15 it took #304, which refuses a
   child the updater (1.2 to 1.4), and #311, which builds on Bazzite
-  45.20261112. The image was not read again after either.
+  45.20261112. Late the same day it took #310, which turns the count
+  (1.1) off. The image was not read again for this document after any
+  of them.
 
 **A note on "no package owns the link".**
 All 140 links that switch system units on in this image belong to no
@@ -101,10 +105,6 @@ applied again at the first start.
 
 Today the computer does these things by itself:
 
-- Every few days a timer sends Fedora's and Terra's servers a count
-  that names "Cairn Linux 45" and gives a rough age of the install.
-  By rpm-ostree's source only one run a week sends it; that was not
-  seen on a machine.
 - While it is online, its settings ask it to fetch one small page from
   Fedora every five minutes.
 - It asks public time servers for the time.
@@ -121,6 +121,14 @@ Cairn has turned off Bazzite's first-login step, login notices and
 terminal banner, and stopped the welcome window opening for new
 accounts.
 Older accounts still open it, and it is still in the menu.
+The count of computers is off on main since 2026-11-15 (#310, row 1.1).
+In the image that was read, a timer ran every few days, and by
+rpm-ostree's source one run a week sent Fedora's and Terra's servers a
+count that names "Cairn Linux 45" and gives a rough age of the install.
+The build now masks that timer and its service, no repository file asks
+for the count, and a build check keeps it so.
+That was read in a container of the built image, not seen on a running
+computer.
 Since 2026-11-15 the build also keeps four reports off: Homebrew's usage
 reports, Flatpak's line naming the system, Tailscale's logs, and KDE's
 usage reports in an older child's login.
@@ -146,7 +154,7 @@ level 3 or 4, or a child at level 1 or 2.
 
 | # | What it is | What starts it, how often | Where it goes | What it could tell | How we know |
 |---|---|---|---|---|---|
-| 1.1 | The count of computers: `rpm-ostree-countme.timer`, `rpm-ostree-countme.service` | Fedora's preset asks for it (`90-default.preset`). 5 minutes after start plus a random wait of up to a day, then 3 days after its last run plus the same wait. Runs only where `/run/ostree-booted` exists, which is true on an installed computer. | The mirror lists of the five enabled package sources that ask to be counted: `mirrors.fedoraproject.org` (Fedora's two) and `tetsudou.fyralabs.com` (Terra's three) | The words "Cairn Linux 45", the kind of processor, and an age group from 1 to 4 | Image files; test VM, 2026-11-12; upstream's pages |
+| 1.1 | The count of computers: `rpm-ostree-countme.timer`, `rpm-ostree-countme.service` | Fedora's preset asks for it (`90-default.preset`). 5 minutes after start plus a random wait of up to a day, then 3 days after its last run plus the same wait. Runs only where `/run/ostree-booted` exists, which is true on an installed computer. | The mirror lists of the five enabled package sources that ask to be counted: `mirrors.fedoraproject.org` (Fedora's two) and `tetsudou.fyralabs.com` (Terra's three) | The words "Cairn Linux 45", the kind of processor, and an age group from 1 to 4. Off on main since 2026-11-15: the build masks the timer and the service and sets `countme=0` in every repository file (`build_files/no-countme.sh`, #310). | Image files; test VM, 2026-11-12; upstream's pages |
 | 1.2 | The updater, system part: `uupd.timer`, `uupd.service` | A link in the image that no package owns and no preset asks for (the presets say disable). How the base image came to have it is not known. Daily at 04:00 plus up to 15 minutes; a missed run is made up after the next start. | The place the installed system came from. For an install from today's ISO that is `localhost/cairn:dev` as a registry (ADR-0038): the computer itself, so no outside machine. | Not known | Image files; ADR-0038; test VM, several dates |
 | 1.3 | The updater, apps part (Flatpak) | The same run as 1.2 | Flathub, `https://dl.flathub.org/repo/` | Not known | Image files; test VM, 2026-11-04 and 2026-11-06 |
 | 1.4 | The updater, Homebrew part | The same run as 1.2 | `github.com` (`Homebrew/brew`, by its git settings) and, by Homebrew's manual, `formulae.brew.sh` for its package list; perhaps a usage report | Not known. If a usage report goes: command names, processor type, system and Homebrew version, by upstream's page. From 2026-11-15 the image keeps the usage reports off (`/etc/homebrew/brew.env`). | Image files; test VM, 2026-11-04 and 2026-11-06; upstream's pages and source |
@@ -398,8 +406,16 @@ Only in Plasma: `dmemcg-booster-user`, `xdg-user-dirs`, `ntfs-nag`
 `uresourced`.
 
 Cairn's own programs at login (the launcher, the session scripts, the
-login screen's module, the Guardian tool) link no Qt network part, and
-no line in their sources names an address.
+login screen's module, the Guardian tool) link no Qt network part.
+At 57bd89a, which the image was built from, no line in their sources
+names an address.
+Main took #308 on 2026-11-15: since then the Guardian tool names two
+addresses, `https://cairnlinux.com/` and
+`https://fedoraproject.org/`, which its About page hands to the
+grown-up's own web browser only when a button is pressed.
+ADR-0060 (proposed 2026-11-20, not built) would add the first Cairn
+program that itself connects to the internet, started only by a
+Guardian's press in Family (row 5.24).
 
 | # | What it is | What starts it, in which session | Where it goes | What it could tell | How we know |
 |---|---|---|---|---|---|
@@ -568,6 +584,8 @@ itself.
 Some of it does start at login and then waits (5.4, 5.8, 5.17, 5.18,
 5.19).
 Each row says what keeps it off or what it waits for.
+Row 5.24 is planned and not on the image: it is here because, once
+built, it would wait for a Guardian's press.
 
 **Switched off by a setting or a condition.**
 
@@ -601,6 +619,7 @@ Each row says what keeps it off or what it waits for.
 | 5.19 | `/etc/profile.d/debuginfod.sh` (every login, both kinds) | Sets an address at `debuginfod.fedoraproject.org` that only a debugging tool uses, when a person runs one | Image files |
 | 5.20 | `podman.socket` for each account | A local socket; no network address | Image files |
 | 5.21 | The start menu's unit converter (search plug-in `unitconverter`) | When a person types an amount of money in the search box, it can fetch exchange rates from `www.ecb.europa.eu`. Nothing in `krunnerrc` turns it off. | Image files |
+| 5.24 | Game pictures from Steam's store: `cairn-store-pictures`. Not on the image: proposed in ADR-0060 on 2026-11-20, and nothing of it is built yet. Cairn's own step, which `cairn-family` would start as a throwaway account (systemd's `DynamicUser=`) in a sandbox that sees no home, no other process and no local socket. It would be refused this computer's `localhost` addresses, but for the name resolver's, and the private addresses of a home network. Two limits: at the resolver's address it could also reach a program that listens on every address of this computer, and a home's public IPv6 addresses it cannot tell from the internet | It would run only inside a Guardian's press in Family, behind the Guardian's password: the Games page's button for it, after a box that says what is sent unless the family has said yes; turning that yes on; and Save and Look for new games once the family has said yes, after every child has their list. Only for shared games with no picture in place; nothing is sent when every shared game has one. One request for each 50 games to `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/` naming their app ids, then one request for each picture to `https://shared.steamstatic.com`. https only, with no cookie, no User-Agent and no redirect followed. Valve, and the companies that deliver Steam's store over the internet, would see the home's internet address, the time, those app ids and the country from `/etc/locale.conf` (`US` when it names none). From the development computer on 2026-11-20 those companies were Akamai (`api.steampowered.com` resolved to addresses named `*.deploy.static.akamaitechnologies.com`) and Fastly (`shared.steamstatic.com` is `shared.valve.map.fastly.net`); elsewhere they may differ. Nothing in a child's session could start it. | ADR-0060; `getent` and `resolvectl query` on the development computer, 2026-11-20. Not on the image |
 
 **5.3, firmware.**
 Upstream's page says a firmware download is logged with the internet
@@ -640,6 +659,7 @@ Each has a check script that stops the build if it comes back.
 | The autostart file that showed Bazzite's notices at login | `build_files/name-and-logos.sh` | `build_files/check-name-and-logos.sh` |
 | Bazzite Portal's autostart file in the template for new accounts | the same | the same |
 | The terminal banner and the menu's link to Bazzite's documents | the same | the same |
+| The count of computers (1.1), on main from 2026-11-15 (#310) | `build_files/no-countme.sh` | `build_files/check-no-countme.sh` |
 | Homebrew's usage reports (1.4), from 2026-11-15 | `system_files/etc/homebrew/brew.env` | `build_files/check-reports-off.sh` |
 | Flatpak's line naming the system (1.9), from 2026-11-15 | `system_files/usr/lib/systemd/system/cairn-flatpak-os-report-off.service`, enabled by `build_files/build.sh` | the same |
 | Tailscale's logs (5.10), from 2026-11-15 | `system_files/usr/lib/systemd/system/tailscaled.service.d/cairn-no-logs.conf` | the same |
@@ -675,6 +695,7 @@ in the image, or remove from the image.
 Where the choice hangs on something not yet decided, the proposal is
 only "decide with that".
 None of this was done when this document was written.
+The count (1.1) has been off on main since 2026-11-15 (#310).
 On 2026-11-15 the build began to keep four reports off, with one check
 (the table "Already taken out or kept off by Cairn's build", above).
 
@@ -690,7 +711,7 @@ read.
 
 | # | What | Proposal |
 |---|---|---|
-| 1.1 | The count of computers | Turn off in the image |
+| 1.1 | The count of computers | Turn off in the image. Done: off on main since 2026-11-15 (#310) |
 | 1.2 | The updater, system part | Decide with the update decision (P1-10, P1-3) |
 | 1.3 | The updater, apps part | Decide with the update decision |
 | 1.4 | The updater, Homebrew part | Turn off in the image |
@@ -719,6 +740,7 @@ read.
 | 5.16 | "Bazzite Updater" in the menu | Decide with the update decision |
 | 5.17, 5.18 | The drive notice and KDE's donation notice | Decide with P1-14's list of what shows Bazzite's or KDE's name |
 | 5.19, 5.20, 5.21 | The debugging address, the account's `podman` socket, the unit converter | Keep; none does anything on the network by itself |
+| 5.24 | Game pictures from Steam's store, not built | Decide with ADR-0060 (proposed). If it is built, keep it: it runs only on a Guardian's press, after Family says what is sent |
 
 ### Turn off or remove
 
@@ -733,6 +755,10 @@ How: mask `rpm-ostree-countme.timer`, which is upstream's own way to
 stop it.
 Check: `systemctl --root=/ is-enabled rpm-ostree-countme.timer` reads
 `masked`, and no link to it is left in `timers.target.wants`.
+Done on main since 2026-11-15 (#310), and a little more than proposed:
+`build_files/no-countme.sh` masks the service as well as the timer and
+sets `countme=0` in every repository file, and
+`build_files/check-no-countme.sh` reads all three (`docs/DEVELOPMENT.md`).
 
 **1.4, Homebrew in the updater: turn off in the image.**
 No Cairn screen uses Homebrew, nothing is installed with it, and it
@@ -1165,6 +1191,7 @@ Record whether each request leaves over IPv4 or IPv6.
 | ada's level 1 login, then cy's | The same | Steam for ada and none for cy; `systemctl --user list-units --state=running` and `ps -u ada -o pid,cmd`, to confirm nothing from `graphical-session.target` or D-Bus runs in the kiosk that should not |
 | In a Plasma session: type a word in the start menu's search box; type an amount of money; then turn Night Light on | 5 minutes each | Whether Bazaar's background program starts, what it fetches (Flathub, `arewelibadwaitayet.com`) and whether it stays; whether `www.ecb.europa.eu` is contacted; whether the location service starts and what goes to `api.beacondb.net` |
 | The first start after an image update that changes `/usr/libexec/bazzite-flatpak-manager` | 15 minutes | The Flatpak set-up's second kind of run |
+| Once ADR-0060 is built, game pictures from Steam's store (5.24): a Save after "No, thanks"; the button's box, then Cancel; Turn on with one shared game lacking a picture; a Save after that with another game lacking one; then the button with nothing missing | Each run | Nothing during the first Save, the Cancel or the last press; during Turn on and the second Save, only `api.steampowered.com` and `shared.steamstatic.com`, over IPv4 or IPv6, some tens of kilobytes for each picture, and, in the Save, only after its lists are written; nothing after the run ends |
 
 After each proposal that is accepted and built, run the same parts
 again and confirm the thing is gone from the recording.
