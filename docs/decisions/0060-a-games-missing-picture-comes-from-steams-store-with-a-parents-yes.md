@@ -162,7 +162,8 @@ picture always comes first, and a store picture only fills a gap.**
 
 How it is fenced: the download runs as a throwaway account that systemd
 makes for the run and drops after, in a sandbox that sees no home and no
-other program. Root puts a downloaded picture in place only after the
+other program. What it can still reach over the network is under
+Limits. Root puts a downloaded picture in place only after the
 checks the picture step already makes, and a check of its width and
 height.
 
@@ -303,8 +304,8 @@ itself stays proposed.
   store once, now. It does not turn on asking when you save games." Its
   buttons are **Get pictures** and **Cancel**. Focus starts on the
   words. Cancel sends nothing and asks for no password.
-- With the answer yes, a press goes straight to the password box: the
-  parent has read the words and said yes.
+- With the answer yes, a press goes straight to the password box: a
+  Guardian of this computer has read the words and said yes.
 - It runs its own subcommand, so its password box says what it does:
   "A grown-up's password is needed to get missing game pictures from
   Steam's store."
@@ -349,8 +350,10 @@ one folder.
   with `systemd-run`, unit `cairn-store-pictures`, but with
   `DynamicUser=yes` in place of `--uid`. systemd makes a throwaway
   account for the run and drops it after. No process of the job runs as
-  root or as any person's account, so it cannot reach the Guardian's
-  running programs (see "Run as the Guardian" under Alternatives).
+  root or as any person's account, so it cannot read or change the
+  memory of the Guardian's running programs (see "Run as the Guardian"
+  under Alternatives). What it can reach over the network is the
+  address list's matter, below.
 - The job's sandbox:
   - `ProtectHome=yes` and `InaccessiblePaths=-/var/home`, so it reads
     no home, and with it no Steam sign-in or wallet;
@@ -365,9 +368,11 @@ one folder.
     `/etc/resolv.conf` names; the VM checks it;
   - `IPAddressDeny=` for this computer's own addresses (`localhost`,
     which is 127.0.0.0/8 and ::1), the home network's private ranges
-    (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7) and
-    `link-local` and `multicast`, with `IPAddressAllow=127.0.0.53`
-    to reach the resolver's stub. Leaving out `AF_UNIX` does not stop
+    (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, fc00::/7), the range
+    Tailscale gives a computer once a grown-up has turned it on
+    (100.64.0.0/10), and `link-local` and `multicast`, with
+    `IPAddressAllow=127.0.0.53` to reach the resolver's stub. Leaving
+    out `AF_UNIX` does not stop
     a TCP connection to a program listening on this computer, such as
     printing on `localhost:631` (network inventory row 4.3), or to the
     home's router or another computer in the home. This does, for
@@ -375,13 +380,14 @@ one folder.
     homes give each computer: a fixed list cannot tell a computer in
     such a home, or this computer's own public address, from the
     internet. A program that listens only on `localhost`, as printing
-    does, stays out of reach. The allow names an address, not a port.
+    does, stays out of reach. `IPAddressAllow=` names an address, not
+    a port.
     So a program that listens on every address of this computer also
     answers at 127.0.0.53, on its own port, and this list does not
     keep the step from it. The store's two hosts have public
     addresses, and the step asks no name server but the stub. Not
-    tried yet: slice 4 settles the exact list and looks for a rule
-    that also names the port, and the VM checks it;
+    tried yet: slice 4 settles the exact list and looks for a way to
+    let only the resolver's port through, and the VM checks it;
   - `SystemCallFilter=@system-service`, then
     `SystemCallFilter=~@debug process_vm_readv process_vm_writev`;
   - `MemoryDenyWriteExecute=yes`, `PrivateTmp=yes`, `PrivateDevices=yes`,
@@ -651,10 +657,11 @@ slice 5. No test reaches the internet, and no game art is committed.
   - The sandbox's address list covers `localhost` and a home's private
     addresses. Where a home gives its computers public IPv6 addresses,
     it does not keep a taken-over step from those.
-  - The list lets the step reach 127.0.0.53 on every port, not only
-    the resolver's. A program on this computer that listens on every
-    address answers there too, so a taken-over step could reach it.
-    Slice 4 looks for a rule that also names the port.
+  - The list lets the step reach the name resolver's address,
+    127.0.0.53, on every port, not only the resolver's own. A program
+    on this computer that listens on every address answers there too,
+    so a taken-over step could reach it. Slice 4 looks for a way to
+    let only the resolver's port through.
   - With no User-Agent and Python's own TLS, a request may look unlike
     Steam's client. It does not name Cairn.
   - Rate limits are unknown. One press sends one API request for up to
@@ -742,8 +749,9 @@ slice 5. No test reaches the internet, and no game art is committed.
   = 0` (`/usr/lib/sysctl.d/10-default-yama-scope.conf` on the
   development computer, Fedora 44), which does not stop it.
   `ProtectProc=invisible` hides only other accounts' processes. A step
-  taken over through a bug in Python or OpenSSL could then reach
-  Family, Steam or the desktop. A throwaway account closes that.
+  taken over through a bug in Python or OpenSSL could then read and
+  change the memory of Family, Steam or the desktop. A throwaway
+  account closes that way in.
 - **A fixed system account from sysusers.d.** As good as a throwaway
   account. It needs a new account in the image; `DynamicUser=` needs
   none, and keeps its folder under `/var/lib/private`, where no other
@@ -816,12 +824,13 @@ Family names the game as having no picture.
     listener put on another port of 127.0.0.1 for the check, and to
     the gateway port that answered before, list other processes in
     `/proc`, call `process_vm_writev` on Family's process id and write
-    to `/proc/<that id>/mem`: each refused. It also tries a listener
-    put on every IPv4 address for the check, at 127.0.0.53 and that
-    listener's port. With the list as proposed here this one is
-    expected to answer (see Limits), and the check writes down what
-    happened. If slice 4 finds a rule that names the port, it must be
-    refused. The same step resolves
+    to `/proc/<that id>/mem`: each refused. A listener is also put on
+    every IPv4 address (`0.0.0.0`) for the check, and a TCP connection
+    to it at 127.0.0.53, made outside the sandbox, succeeds. The
+    stand-in step then tries the same connection. With the list as
+    proposed here it is expected to succeed too (see Limits), and the
+    check writes down what happened. If slice 4 has closed this, the
+    step's connection must be refused. The same step resolves
     `api.steampowered.com` with no `AF_UNIX`, and `id` shows an account
     that is not the Guardian. `systemctl show cairn-store-pictures`,
     during a slowed run, lists the sandbox. The real step runs under
@@ -839,7 +848,10 @@ Family names the game as having no picture.
     sent.
 15. Recorded: whether `ProtectHome=yes` alone already hides `/var/home`
     on the image; the image's systemd version; that `/etc/resolv.conf`
-    names 127.0.0.53 and no address in the home; and that the download
+    names 127.0.0.53 and no address in the home; which programs listen
+    on every address (`ss -ltnu`), looked at once with the Guardian's
+    own Steam open, since the limit about 127.0.0.53 is about those
+    programs; and that the download
     folder is `/var/lib/private/cairn/store-pictures`, with
     `/var/lib/cairn/store-pictures` a link to it, and that the next run
     gets the folder root emptied, owned by its own throwaway account.
