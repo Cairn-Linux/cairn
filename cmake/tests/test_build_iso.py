@@ -53,9 +53,11 @@ NO_ANSWER = ("Git could not look at this checkout, so nothing says it holds the 
 NO_IMAGE = (f"podman could not look at {IMAGE}. What it said is above. If there is no such image, "
             'build it with the command in docs/DEVELOPMENT.md, "Building the image".')
 LABEL_READ = ('podman image inspect --format {{index .Labels "org.opencontainers.image.%s"}} '
-              + IMAGE)
+              + IMAGE_ID)
 ID_READ = "podman image inspect --format {{.Id}} " + IMAGE
-OS_RELEASE_READ = f"podman run --rm --network=none {IMAGE} cat /usr/lib/os-release"
+OS_RELEASE_READ = f"podman run --rm --network=none {IMAGE_ID} cat /usr/lib/os-release"
+ROOTS_COPY = (f"Root's copy of {IMAGE} is not the image this run started from, so nothing was "
+              "built. If the image was built again while this ran, run this again.")
 
 # Versions the ISO's name must never carry: each could leave the output
 # folder, be read as an option, hide the file or break a line of the
@@ -66,33 +68,48 @@ UGLY = [
     'dev"1', "dev\\1", "a" * 65,
 ]
 
-# podman as build-iso.sh asks it, for the one image. Each label and the
-# image's os-release are files in $STATE; with no such files there is no
-# such image, and it says so as podman does. Root and the person have the
-# same image, so nothing is copied between them. The builder leaves what
-# bootc-image-builder leaves: bootiso/install.iso and its plan. It writes
-# down each question, and who asked it: the runuser stand-in marks what
-# it starts.
+# podman as build-iso.sh asks it, for the one image, by its name or its
+# id. Each label and the image's os-release are files in $STATE; with no
+# such files there is no such image, and it says so as podman does. Root
+# and the person share one store, so a copy between them changes
+# nothing. With $STATE/another, another build gives the name to the
+# image with that id once os-release has been read; the first image
+# keeps its id. The builder leaves what bootc-image-builder leaves:
+# bootiso/install.iso and its plan. It writes down each question, and
+# who asked it: the runuser stand-in marks what it starts.
 PODMAN = r"""#!/bin/sh
+image=localhost/cairn:dev
+named=$IMAGE_ID
+if [ -e "$STATE/another" ] && grep -qs " cat /usr/lib/os-release$" "$STATE/calls"; then
+    named=$(cat "$STATE/another")
+fi
+# A question about the image names its id, or the name while the name
+# stands for it.
+ours() { [ "$1" = "$IMAGE_ID" ] || [ "$1 $named" = "$image $IMAGE_ID" ]; }
 printf 'podman %s\n' "$*" >> "$STATE/calls"
 if [ "${AS_THE_PERSON-}" = yes ]; then who=person; else who=root; fi
 printf '%s: podman %s\n' "$who" "$*" >> "$STATE/who"
-image=localhost/cairn:dev
 if [ ! -e "$STATE/version" ]; then
     echo "Error: $image: image not known" >&2
     exit 125
-elif [ $# -eq 5 ] && [ "$1 $2 $3" = "image inspect --format" ] && [ "$5" = "$image" ]; then
+elif [ "$*" = "image inspect --format {{.Id}} $image" ]; then
+    echo "$named"
+elif [ $# -eq 5 ] && [ "$1 $2 $3" = "image inspect --format" ] && ours "$5"; then
     case "$4" in
     '{{index .Labels "org.opencontainers.image.version"}}') cat "$STATE/version" ;;
     '{{index .Labels "org.opencontainers.image.revision"}}') cat "$STATE/revision" ;;
-    '{{.Id}}') echo "$IMAGE_ID" ;;
     *)
         echo "podman stand-in: not something build-iso.sh reads: $4" >&2
         exit 2
         ;;
     esac
-elif [ "$*" = "run --rm --network=none $image cat /usr/lib/os-release" ]; then
+elif [ $# -eq 6 ] && [ "$1 $2 $3 $5 $6" = "run --rm --network=none cat /usr/lib/os-release" ] \
+    && ours "$4"; then
     cat "$STATE/os-release"
+elif [ "$*" = "save $image" ]; then
+    echo "the image $named"
+elif [ "$*" = "load" ]; then
+    cat > /dev/null
 elif [ "$*" = "create $image true" ]; then
     echo container-1
 elif [ $# -eq 3 ] && [ "$1 $2" = "cp container-1:/etc/pki/rpm-gpg/." ] && [ -d "$3" ]; then
@@ -430,10 +447,10 @@ class ToGiveAwayTest(Steps):
     def test_an_image_and_a_checkout_that_agree_are_named_for_the_version(self):
         self.assert_named()
 
-    def test_it_asks_podman_for_the_labels_and_os_release_and_nothing_else(self):
+    def test_it_asks_podman_for_the_id_and_by_it_the_labels_and_os_release(self):
         self.name_the_iso()
-        self.assertEqual(self.calls(),
-                         [LABEL_READ % "version", LABEL_READ % "revision", OS_RELEASE_READ])
+        self.assertEqual(self.calls(), [ID_READ, LABEL_READ % "version", LABEL_READ % "revision",
+                                        OS_RELEASE_READ])
 
     def test_stops_without_a_version(self):
         # A plain `podman build` leaves both labels empty.
@@ -576,7 +593,7 @@ class ToGiveAwayTest(Steps):
             self.assertEqual(stdout, "")
             self.assertEqual(said(stderr), [f"Error: {IMAGE}: image not known", "", NO_IMAGE])
             self.assertEqual(stderr.splitlines()[-2:], ["", NO_IMAGE])
-            self.assertEqual(self.calls(), [LABEL_READ % "version"])
+            self.assertEqual(self.calls(), [ID_READ])
 
     def test_stops_with_the_same_line_when_podman_fails_at_the_second_label(self):
         (self.state / "revision").unlink()
@@ -604,7 +621,7 @@ class ToGiveAwayTest(Steps):
         self.assertEqual(stderr.splitlines()[-1],
                          f"{IMAGE} does not say which version of Cairn it is. {AGAIN} {TEST_HINT}")
         # It stopped before it looked inside the image or at the checkout.
-        self.assertEqual(self.calls(), [LABEL_READ % "version", LABEL_READ % "revision"])
+        self.assertEqual(self.calls(), [ID_READ, LABEL_READ % "version", LABEL_READ % "revision"])
 
 
 class WhatGitWouldPassOverTest(Steps):
@@ -836,9 +853,9 @@ class TestIsoTest(Steps):
             self.assertEqual(self.name_the_iso("no"), (f"cairn-{version}.iso", ""))
             self.assertEqual(self.name_the_iso("yes"), (f"test-cairn-{version}.iso", ""))
 
-    def test_reads_only_the_two_labels(self):
+    def test_reads_only_the_id_and_the_two_labels(self):
         self.name_the_iso("yes")
-        self.assertEqual(self.calls(), [LABEL_READ % "version", LABEL_READ % "revision"])
+        self.assertEqual(self.calls(), [ID_READ, LABEL_READ % "version", LABEL_READ % "revision"])
 
     def test_an_ugly_version_never_reaches_the_name(self):
         for version in UGLY:
@@ -955,10 +972,10 @@ class WholeRunTest(Steps):
         # made, and the builder is asked last.
         calls = self.calls()
         self.assertEqual([call.split(" ")[1] for call in calls],
-                         ["image", "image", "run", "image", "image", "create", "cp", "rm", "run",
+                         ["image", "image", "image", "run", "image", "create", "cp", "rm", "run",
                           "-R"])
-        self.assertEqual(calls[:3],
-                         [LABEL_READ % "version", LABEL_READ % "revision", OS_RELEASE_READ])
+        self.assertEqual(calls[:5], [ID_READ, LABEL_READ % "version", LABEL_READ % "revision",
+                                     OS_RELEASE_READ, ID_READ])
         self.assertRegex(calls[8], "^podman run --rm --privileged .* "
                          + re.escape(f"{BUILDER} build --type anaconda-iso") + ".* "
                          + re.escape(IMAGE) + "$")
@@ -998,6 +1015,17 @@ class WholeRunTest(Steps):
                      f"tee {self.out}/build-iso.log")
         for start in only_root:
             self.assertEqual((times("person", start), times("root", start)), (0, 1), start)
+
+    def test_an_image_built_again_after_the_checks_is_not_built(self):
+        # Another `podman build -t localhost/cairn:dev` ends just after the
+        # checks, so the name now stands for an image nobody checked.
+        (self.state / "another").write_text("f" * 64 + "\n")
+        code, lines = self.run_script()
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(self.raw[-2:], ["", ROOTS_COPY])
+        self.assertIn("podman save localhost/cairn:dev", self.calls())
+        self.assertEqual([call for call in self.calls() if " --privileged " in call], [])
+        self.assertEqual(self.held(self.out), ["build-iso.log"])
 
     def test_a_second_build_takes_the_place_of_the_first(self):
         # The first run leaves output/ in the checkout. The next must not
@@ -1108,8 +1136,9 @@ class WholeRunTest(Steps):
             self.assertEqual(code, 1, lines)
             self.assertEqual(lines[-2:], ["", f"{IMAGE} does not say which version of Cairn it is. "
                                               f"{AGAIN} {TEST_HINT}"])
-            # Only the two labels were read.
-            self.assertEqual(self.calls(), [LABEL_READ % "version", LABEL_READ % "revision"])
+            # Only the id and the two labels were read.
+            self.assertEqual(self.calls(),
+                             [ID_READ, LABEL_READ % "version", LABEL_READ % "revision"])
             if with_an_earlier_build:
                 found = {str(path.relative_to(self.out)): path.read_text()
                          for path in self.out.rglob("*") if path.is_file()}
@@ -1125,8 +1154,8 @@ class WholeRunTest(Steps):
         # nothing of the trace among them.
         self.assertEqual(self.raw[-4:], ["", " M disk_config/iso.toml", "", CHANGES])
         self.assertFalse(self.out.exists())
-        self.assertEqual(self.calls(),
-                         [LABEL_READ % "version", LABEL_READ % "revision", OS_RELEASE_READ])
+        self.assertEqual(self.calls(), [ID_READ, LABEL_READ % "version", LABEL_READ % "revision",
+                                        OS_RELEASE_READ])
 
     def test_no_image_stops_with_one_line_before_anything_is_made(self):
         (self.state / "version").unlink()

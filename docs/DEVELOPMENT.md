@@ -680,6 +680,15 @@ what to do when:
 When podman or git cannot answer at all, what it said stands above the
 line.
 
+It reads the image's id first, and the labels and `os-release` by that
+id.
+Root's copy must be that image too, or the script stops before the
+builder starts, so an image built again under the same name while it
+runs is not built in its place.
+Only a second run as root, such as another `sudo tools/build-iso.sh`,
+could change root's copy after the script has checked it, so run one
+build at a time.
+
 The image does not record whether its checkout had changes when it was
 built, so the last three look at the checkout as it is when the ISO is
 made.

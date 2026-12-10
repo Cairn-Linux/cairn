@@ -125,7 +125,7 @@ check_image() {
         refuse "${image} does not say which commit it was built from. ${again}"
 
     local os_version
-    os_version=$(as_user podman run --rm --network=none "${image}" cat /usr/lib/os-release | sed -n 's/^IMAGE_VERSION=//p') ||
+    os_version=$(as_user podman run --rm --network=none "${image_id}" cat /usr/lib/os-release | sed -n 's/^IMAGE_VERSION=//p') ||
         refuse "podman could not read os-release in ${image}, so nothing says which version Family's About page would show. What podman said is above."
     [[ -n ${os_version} ]] ||
         refuse "${image} is labelled version ${version}, but its os-release names no version, so Family's About page would show none. ${again}"
@@ -205,10 +205,16 @@ name_the_iso() {
     # was built with (docs/DEVELOPMENT.md, "Building the image"). A plain
     # podman build leaves both empty. With no image there is nothing to
     # build from, test or not.
+    #
+    # Another build can give the name to another image while this runs.
+    # So the name is read once, for the image's id, and the labels and
+    # os-release are read by that id. Root's copy must be that image too.
     local no_image="podman could not look at ${image}. What it said is above. If there is no such image, build it with the command in docs/DEVELOPMENT.md, \"Building the image\"."
-    version=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.version"}}' "${image}") ||
+    image_id=$(as_user podman image inspect --format '{{.Id}}' "${image}") ||
         stop "${no_image}"
-    revision=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.revision"}}' "${image}") ||
+    version=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.version"}}' "${image_id}") ||
+        stop "${no_image}"
+    revision=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.revision"}}' "${image_id}") ||
         stop "${no_image}"
 
     if [[ ${test_iso} == yes ]]; then
@@ -282,16 +288,16 @@ exec > >(tee "${out}/build-iso.log") 2>&1
 
 # Copy the image into root's storage, where bootc-image-builder reads it.
 # An image is named by the digest of its configuration, which save and
-# load keep, so equal names mean root already has this exact image.
-user_id=$(as_user podman image inspect --format '{{.Id}}' "${image}")
+# load keep, so equal names mean root already has this exact image. The
+# copy is asked for by ${image}, which root's copy must carry for the
+# builder, and is then held to the id read first.
 root_id=$(podman image inspect --format '{{.Id}}' "${image}" 2>/dev/null || true)
-if [[ ${root_id} != "${user_id}" ]]; then
+if [[ ${root_id} != "${image_id}" ]]; then
     as_user podman save "${image}" | podman load
     root_id=$(podman image inspect --format '{{.Id}}' "${image}")
 fi
-if [[ ${root_id} != "${user_id}" ]]; then
-    echo "Root's copy of ${image} is not ${SUDO_USER}'s. Nothing was built." >&2
-    exit 1
+if [[ ${root_id} != "${image_id}" ]]; then
+    stop "Root's copy of ${image} is not the image this run started from, so nothing was built. If the image was built again while this ran, run this again."
 fi
 
 work=$(as_user mktemp -d -p "${out}" .bib.XXXXXXXXXX)
@@ -334,5 +340,5 @@ if [[ ${test_iso} == yes ]]; then
     echo "This is a test ISO. It is not one to give away."
 fi
 echo "The installer is ${out}/bootiso/${iso}, $(du -h "${iso}" | cut -f1)."
-echo "Built from ${image} (${user_id:0:12}) with ${config}."
+echo "Built from ${image} (${image_id:0:12}) with ${config}."
 echo "Cairn version $(shown "${version}"), commit $(shown "${revision}")."
