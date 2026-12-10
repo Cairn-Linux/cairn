@@ -12,9 +12,9 @@ of the test's own for the settings a person might have.
 
 WholeRunTest runs the script from its first line to its last, as root of
 a user namespace of its own, with stand-ins for `runuser`, `chown` and
-the builder. It checks the order of the steps and what is left behind.
-The real builder, and the real `sudo` and `runuser`, run only by hand
-(docs/DEVELOPMENT.md, "Building the installer").
+the builder. It checks the order of the steps, who asks for each, and
+what is left behind. The real builder, and the real `sudo` and `runuser`,
+run only by hand (docs/DEVELOPMENT.md, "Building the installer").
 """
 
 import hashlib
@@ -54,6 +54,7 @@ NO_IMAGE = (f"podman could not look at {IMAGE}. What it said is above. If there 
             'build it with the command in docs/DEVELOPMENT.md, "Building the image".')
 LABEL_READ = ('podman image inspect --format {{index .Labels "org.opencontainers.image.%s"}} '
               + IMAGE)
+ID_READ = "podman image inspect --format {{.Id}} " + IMAGE
 OS_RELEASE_READ = f"podman run --rm --network=none {IMAGE} cat /usr/lib/os-release"
 
 # Versions the ISO's name must never carry: each could leave the output
@@ -69,9 +70,13 @@ UGLY = [
 # image's os-release are files in $STATE; with no such files there is no
 # such image, and it says so as podman does. Root and the person have the
 # same image, so nothing is copied between them. The builder leaves what
-# bootc-image-builder leaves: bootiso/install.iso and its plan.
+# bootc-image-builder leaves: bootiso/install.iso and its plan. It writes
+# down each question, and who asked it: the runuser stand-in marks what
+# it starts.
 PODMAN = r"""#!/bin/sh
 printf 'podman %s\n' "$*" >> "$STATE/calls"
+if [ "${AS_THE_PERSON-}" = yes ]; then who=person; else who=root; fi
+printf '%s: podman %s\n' "$who" "$*" >> "$STATE/who"
 image=localhost/cairn:dev
 if [ ! -e "$STATE/version" ]; then
     echo "Error: $image: image not known" >&2
@@ -112,6 +117,7 @@ fi
 # runuser as build-iso.sh's as_user calls it. The test already runs as the
 # person asked for, so this runs the command itself, with the test's PATH
 # in place of the bare one asked for, which would find the real podman.
+# What it starts is marked as the person's.
 RUNUSER = r"""#!/bin/sh
 if [ $# -lt 9 ] || [ "$1 $2 $3 $4 $5 $6" != "-u $WHO -- env -i PATH=/usr/bin:/bin" ] \
     || [ "$7" != "HOME=$WHO_HOME" ] || [ "$8" != "XDG_RUNTIME_DIR=/run/user/$WHO_UID" ]; then
@@ -119,7 +125,16 @@ if [ $# -lt 9 ] || [ "$1 $2 $3 $4 $5 $6" != "-u $WHO -- env -i PATH=/usr/bin:/bi
     exit 2
 fi
 shift 8
+AS_THE_PERSON=yes
+export AS_THE_PERSON
 exec "$@"
+"""
+
+# A real tool, after a line that says who asked for it. %s is the tool.
+WHO_ASKS = r"""#!/bin/sh
+if [ "${AS_THE_PERSON-}" = yes ]; then who=person; else who=root; fi
+printf '%%s: %%s %%s\n' "$who" "${0##*/}" "$*" >> "$STATE/who"
+exec %s "$@"
 """
 
 # chown changes nothing here: inside the namespace the person's own number
@@ -166,7 +181,8 @@ class Steps(unittest.TestCase):
         # No setting of the real person's git reaches the test's checkout:
         # a case that needs one writes it in the test's own home. Git
         # looks for a checkout no higher than the test's folder. A UTF-8
-        # locale, where [a-z] would take in more than 26 letters.
+        # locale, where [a-z] would take in more than 26 letters, and
+        # English, so that sha256sum says OK.
         self.env = {
             "PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.home), "STATE": str(self.state),
             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CEILING_DIRECTORIES": str(work),
@@ -843,7 +859,7 @@ class NameAndSumTest(Steps):
                              [name, f"{name}.sha256"])
             self.assertEqual((bootiso / f"{name}.sha256").read_text(), f"{digest}  {name}\n")
             checked = subprocess.run(["sha256sum", "--check", f"{name}.sha256"], cwd=bootiso,
-                                     capture_output=True, text=True, check=False)
+                                     env=self.env, capture_output=True, text=True, check=False)
             self.assertEqual(checked.returncode, 0, checked.stderr)
             self.assertEqual(checked.stdout, f"{name}: OK\n")
             # The next round starts from the builder's own name again.
@@ -901,16 +917,17 @@ class WholeRunTest(Steps):
         self.raw = result.stdout.splitlines()
         return result.returncode, said(result.stdout)
 
+    def held(self, folder):
+        return sorted(path.name for path in folder.iterdir())
+
     def assert_built(self, out, name, lines):
         """The folder holds the ISO by its name with a checksum that
         sha256sum accepts, the plan and the log, and nothing else."""
-        self.assertEqual(sorted(path.name for path in out.iterdir()),
-                         ["bootiso", "build-iso.log", "manifest-anaconda-iso.json"])
-        self.assertEqual(sorted(path.name for path in (out / "bootiso").iterdir()),
-                         [name, f"{name}.sha256"])
+        self.assertEqual(self.held(out), ["bootiso", "build-iso.log", "manifest-anaconda-iso.json"])
+        self.assertEqual(self.held(out / "bootiso"), [name, f"{name}.sha256"])
         self.assertEqual((out / "bootiso" / name).read_bytes(), INSTALLER)
         checked = subprocess.run(["sha256sum", "--check", f"{name}.sha256"], cwd=out / "bootiso",
-                                 capture_output=True, text=True, check=False)
+                                 env=self.env, capture_output=True, text=True, check=False)
         self.assertEqual(checked.stdout, f"{name}: OK\n", checked.stderr)
         # The log holds the same last lines as the screen.
         log = said((out / "build-iso.log").read_text())
@@ -918,12 +935,12 @@ class WholeRunTest(Steps):
         me = self.sudo["SUDO_UID"] + ":" + self.sudo["SUDO_GID"]
         self.assertIn(f"chown -R {me} {out}/bootiso {out}/manifest-anaconda-iso.json", self.calls())
 
-    def last_lines_to_give_away(self):
+    def last_lines_to_give_away(self, version=VERSION):
         return [
             "",
-            f"The installer is {self.out}/bootiso/cairn-{VERSION}.iso, SIZE.",
+            f"The installer is {self.out}/bootiso/cairn-{version}.iso, SIZE.",
             f"Built from {IMAGE} ({IMAGE_ID[:12]}) with {self.checkout}/disk_config/iso.toml.",
-            f"Cairn version {VERSION}, commit {self.head}.",
+            f"Cairn version {version}, commit {self.head}.",
         ]
 
     def test_an_iso_to_give_away(self):
@@ -943,6 +960,72 @@ class WholeRunTest(Steps):
         self.assertRegex(calls[8], "^podman run --rm --privileged .* "
                          + re.escape(f"{BUILDER} build --type anaconda-iso") + ".* "
                          + re.escape(IMAGE) + "$")
+
+    def test_each_step_is_asked_by_the_one_who_should(self):
+        # Root's storage may still hold the last build's image, and what
+        # root makes in the checkout the person cannot remove. So the
+        # person reads the image and the checkout and names the ISO, and
+        # root only copies, builds and hands over.
+        for tool in ("git", "mkdir", "touch", "mktemp", "mv", "sha256sum", "tee"):
+            self.stand_in(tool, WHO_ASKS % shlex.quote(shutil.which(tool, path="/usr/bin:/bin")))
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        asked = (self.state / "who").read_text().splitlines()
+        name = f"cairn-{VERSION}.iso"
+
+        def times(who, start):
+            return len([line for line in asked if line.startswith(f"{who}: {start}")])
+
+        only_the_person = {
+            'podman image inspect --format {{index .Labels "': 2, OS_RELEASE_READ: 1,
+            f"git -C {self.checkout} rev-parse HEAD": 1,
+            f"git -C {self.checkout} ls-files -v ": 1,
+            f"git -C {self.checkout} ls-files --others ": 1,
+            f"git -C {self.checkout} -c ": 1, "git ": 4,
+            f"mkdir -p {self.out}": 1, f"touch {self.out}/build-iso.log": 1,
+            f"mktemp -d -p {self.out} ": 2, f"mv install.iso {name}": 1,
+            f"sha256sum {name}": 1, f"tee {name}.sha256": 1,
+        }
+        for start, count in only_the_person.items():
+            self.assertEqual((times("person", start), times("root", start)), (count, 0), start)
+        # Each reads the image's id in their own storage, and the rest is
+        # root's: the keys, the builder, and the log of the whole run.
+        self.assertEqual((times("person", ID_READ), times("root", ID_READ)), (1, 1))
+        only_root = (f"podman create {IMAGE} true", "podman cp container-1:",
+                     "podman rm container-1", "podman run --rm --privileged ",
+                     f"tee {self.out}/build-iso.log")
+        for start in only_root:
+            self.assertEqual((times("person", start), times("root", start)), (0, 1), start)
+
+    def test_a_second_build_takes_the_place_of_the_first(self):
+        # The first run leaves output/ in the checkout. The next must not
+        # take that for a change, and each folder holds one ISO.
+        pair = [f"cairn-{VERSION}.iso", f"cairn-{VERSION}.iso.sha256"]
+        for _ in range(2):
+            code, lines = self.run_script()
+            self.assertEqual(code, 0, lines)
+            self.assertEqual(self.held(self.out / "bootiso"), pair)
+        # A test in between leaves the one to give away alone.
+        code, lines = self.run_script("--test")
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(self.held(self.out / "bootiso"), pair)
+        self.assertEqual(self.held(self.out / "test" / "bootiso"),
+                         [f"test-cairn-{VERSION}.iso", f"test-cairn-{VERSION}.iso.sha256"])
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(self.held(self.out / "bootiso"), pair)
+        self.assertEqual(without_size(lines[-4:]), self.last_lines_to_give_away())
+
+    def test_a_new_version_takes_the_place_of_the_old_iso(self):
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        newer = "dev.20261209-0000000"
+        self.image(newer, self.head, newer)
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        last = self.last_lines_to_give_away(newer)
+        self.assertEqual(without_size(lines[-4:]), last)
+        self.assert_built(self.out, f"cairn-{newer}.iso", last)
 
     def test_the_checkout_reached_through_a_link_is_still_cairns_own(self):
         # /home is a link on some systems. Started by a path through a
