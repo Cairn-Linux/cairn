@@ -46,7 +46,9 @@ CHANGES = ("This checkout has changes that are not committed, listed above, so t
 NOT_LOOKED_AT = ("Git was told not to look at the files listed above, so nothing says they are "
                  "those of the image's commit. To let git look again, run 'git update-index "
                  "--no-skip-worktree' and then 'git update-index --no-assume-unchanged', each "
-                 f"with the file's name, and run this again. {TEST_HINT}")
+                 "with the file's name, and run this again. For a file in external/footpath, run "
+                 "the two in that folder, with the name that follows external/footpath/. "
+                 f"{TEST_HINT}")
 NO_ANSWER = ("Git could not look at this checkout, so nothing says it holds the image's commit "
              "and no more. What git said is above. See that 'git status' works here from your own "
              f"account, and run this again. {TEST_HINT}")
@@ -759,6 +761,16 @@ class WhatGitWouldPassOverTest(Steps):
         (inner / "a.txt").write_text("two\n")
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assert_stops_with_a_list(NOT_LOOKED_AT, "external/footpath/a.txt")
+        # The way back that the line gives for such a file: in the
+        # submodule's folder, with its name there. From the top, git
+        # cannot find the file to take its mark back.
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.git("update-index", "--no-skip-worktree", "external/footpath/a.txt")
+        self.git("update-index", "--no-skip-worktree", "a.txt", folder=inner)
+        self.git("update-index", "--no-assume-unchanged", "a.txt", folder=inner)
+        self.assert_stops_for_changes(" M external/footpath")
+        self.git("checkout", "--", "a.txt", folder=inner)
+        self.assert_named()
 
     def test_such_a_file_counts_when_git_takes_the_submodule_as_not_active(self):
         # Its files stay, and the image's build reads them, but plain

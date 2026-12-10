@@ -167,7 +167,7 @@ check_checkout() {
     unseen=$(as_user git -C "${checkout}" -c submodule.external/footpath.active=true ls-files -v --recurse-submodules | sed -n 's/^[[:lower:]S] //p') ||
         refuse "${no_answer}"
     if [[ -n ${unseen} ]]; then
-        refuse_for "${unseen}" "Git was told not to look at the files listed above, so nothing says they are those of the image's commit. To let git look again, run 'git update-index --no-skip-worktree' and then 'git update-index --no-assume-unchanged', each with the file's name, and run this again."
+        refuse_for "${unseen}" "Git was told not to look at the files listed above, so nothing says they are those of the image's commit. To let git look again, run 'git update-index --no-skip-worktree' and then 'git update-index --no-assume-unchanged', each with the file's name, and run this again. For a file in external/footpath, run the two in that folder, with the name that follows external/footpath/."
     fi
 
     # Changes to what git tracks, and to the submodule. git status answers
