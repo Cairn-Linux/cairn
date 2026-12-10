@@ -191,7 +191,8 @@ before it builds an ISO to give away.
 Run them from the top of the checkout; each must print nothing:
 
 ```sh
-git ls-files -v --recurse-submodules | grep '^[[:lower:]S] '
+git -c submodule.external/footpath.active=true \
+  ls-files -v --recurse-submodules | grep '^[[:lower:]S] '
 git -c core.excludesFile="$PWD/.containerignore" \
   -c status.showUntrackedFiles=normal -c core.fileMode=true \
   status --porcelain --ignore-submodules=none | grep -v '^?? '
@@ -710,6 +711,8 @@ They catch a change inside the Footpath submodule.
 Four git settings of your own would hide a change from `git status`:
 new files not shown, submodules passed over, file modes not compared,
 and your own ignore list.
+A fifth, Footpath taken as not active, would hide a file in it that git
+was told not to look at.
 The script gives git its own answer for each.
 
 They cannot catch:
@@ -725,7 +728,7 @@ They cannot catch:
 - a new folder that holds nothing, or nothing but what the build leaves
   out;
 - anything else that git itself does not see.
-  The script sets back the four settings above and no others.
+  The script sets back the five settings above and no others.
 
 So the rule in "Building the image" stands: build the image from a
 checkout where those three commands print nothing, and make the ISO

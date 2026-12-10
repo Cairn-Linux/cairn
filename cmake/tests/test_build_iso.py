@@ -760,6 +760,23 @@ class WhatGitWouldPassOverTest(Steps):
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assert_stops_with_a_list(NOT_LOOKED_AT, "external/footpath/a.txt")
 
+    def test_such_a_file_counts_when_git_takes_the_submodule_as_not_active(self):
+        # Its files stay, and the image's build reads them, but plain
+        # ls-files looks only inside a submodule git takes as active. The
+        # script names Footpath as Cairn's .gitmodules does.
+        self.assertIn('[submodule "external/footpath"]', (REPO / ".gitmodules").read_text())
+        inner = self.add_footpath()
+        self.git("update-index", "--assume-unchanged", "a.txt", folder=inner)
+        (inner / "a.txt").write_text("two\n")
+        # Set so, or with no address for it, as when it was cloned by hand.
+        for setting in (("submodule.external/footpath.active", "false"),
+                        ("--unset", "submodule.external/footpath.url")):
+            self.git("config", "--unset-all", "submodule.external/footpath.active")
+            self.git("config", *setting)
+            self.assertEqual(self.git("ls-files", "-v", "--recurse-submodules").splitlines()[-1],
+                             "H external/footpath")
+            self.assert_stops_with_a_list(NOT_LOOKED_AT, "external/footpath/a.txt")
+
 
 class GitCannotAnswerTest(Steps):
     """A failure of git is never taken for a checkout with no changes.
@@ -1007,9 +1024,9 @@ class WholeRunTest(Steps):
         only_the_person = {
             'podman image inspect --format {{index .Labels "': 2, OS_RELEASE_READ: 1,
             f"git -C {self.checkout} rev-parse HEAD": 1,
-            f"git -C {self.checkout} ls-files -v ": 1,
+            f"git -C {self.checkout} -c submodule.external/footpath.active=true ls-files -v ": 1,
             f"git -C {self.checkout} ls-files --others ": 1,
-            f"git -C {self.checkout} -c ": 1,
+            f"git -C {self.checkout} -c core.excludesFile=": 1,
             f"git -C {self.checkout} cat-file blob {self.head}:disk_config/iso.toml": 1,
             "git ": 5,
             f"mkdir -p {self.out}": 1, f"touch {self.out}/build-iso.log": 1,

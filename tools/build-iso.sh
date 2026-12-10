@@ -161,8 +161,10 @@ check_checkout() {
     # A file marked skip-worktree or assume-unchanged can differ from the
     # commit without git status saying so. ls-files -v tags the first
     # with S and the second with a lower-case letter, also inside the
-    # submodule.
-    unseen=$(as_user git -C "${checkout}" ls-files -v --recurse-submodules | sed -n 's/^[[:lower:]S] //p') ||
+    # submodule. It looks inside only a submodule git takes as active,
+    # and a setting, or no address for it, can take Footpath as not
+    # active while its files stay, so -c sets that back too.
+    unseen=$(as_user git -C "${checkout}" -c submodule.external/footpath.active=true ls-files -v --recurse-submodules | sed -n 's/^[[:lower:]S] //p') ||
         refuse "${no_answer}"
     if [[ -n ${unseen} ]]; then
         refuse_for "${unseen}" "Git was told not to look at the files listed above, so nothing says they are those of the image's commit. To let git look again, run 'git update-index --no-skip-worktree' and then 'git update-index --no-assume-unchanged', each with the file's name, and run this again."
