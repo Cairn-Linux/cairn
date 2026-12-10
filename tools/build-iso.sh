@@ -78,6 +78,15 @@ refuse() {
     exit 1
 }
 
+# As refuse, with a list above the line. The trace goes off before the
+# list, so nothing stands between the two.
+refuse_for() {
+    set +x
+    echo >&2
+    printf '%s\n' "$1" >&2
+    refuse "$2"
+}
+
 # Stops the run unless the image says which Cairn it is. Whoever gets the
 # ISO finds its version in the file's name and on Family's About page,
 # and the maintainer looks up its commit, so each has to be there and the
@@ -101,34 +110,65 @@ check_image() {
         refuse "${image} is labelled version ${version}, but its os-release says ${os_version@Q}, which is what Family's About page would show. ${again} If they still differ, add --no-cache to that command."
 }
 
-# Stops the run unless this checkout is at the image's commit and holds
-# nothing more: no change to a file git tracks, and no new file that the
-# image's build would read. Its disk_config/iso.toml and cairn.env go
-# into the ISO, so they must be that commit's.
+# Stops the run unless this checkout is at the image's commit and, as far
+# as git can say, holds nothing more: no file git was told not to look
+# at, no change to a file git tracks, and no new file that the image's
+# build would be given. Its disk_config/iso.toml and cairn.env go into
+# the ISO, so they must be that commit's.
 #
 # The image cannot say whether its checkout had changes when it was
-# built, so this looks at the checkout as it is now. It misses changes
-# that were there at the build and are gone since, a file .gitignore
-# hides, and an image built from another checkout.
+# built, so this looks at the checkout as it is now. It cannot see a
+# change that was there at the build and is gone since, or an image
+# built from another checkout. docs/DEVELOPMENT.md, "Building the
+# installer", lists what else it misses.
 check_checkout() {
-    local head changes
-    # Git names no commit where there is no checkout.
-    head=$(as_user git -C "${checkout}" rev-parse HEAD) || head=""
-    [[ -n ${head} ]] ||
+    local head unseen tracked new changes
+    local no_answer="Git could not look at this checkout, so nothing says it holds the image's commit and no more. What git said is above. See that 'git status' works here from your own account, and run this again."
+    [[ -e ${checkout}/.git ]] ||
         refuse "This folder is not a git checkout, so nothing says its disk_config/iso.toml and cairn.env are those of the image's commit. Run this from a checkout of ${revision@Q}."
+    head=$(as_user git -C "${checkout}" rev-parse HEAD) ||
+        refuse "${no_answer}"
     [[ ${head} == "${revision}" ]] ||
         refuse "This checkout is at commit ${head}, but ${image} was built from ${revision@Q}. Check out that commit, or build the image again from this checkout."
 
-    # .containerignore is what the image's build leaves out. Given to git
-    # in place of the person's own list of files to pass over, it makes
-    # git status see the checkout as that build does: .claude/ and build
-    # folders do not count, and a new file anywhere else does.
-    changes=$(as_user git -C "${checkout}" -c core.excludesFile="${checkout}/.containerignore" status --porcelain)
+    # A file marked skip-worktree or assume-unchanged can differ from the
+    # commit without git status saying so. ls-files -v tags the first
+    # with S and the second with a lower-case letter, also inside the
+    # submodule.
+    unseen=$(as_user git -C "${checkout}" ls-files -v --recurse-submodules | sed -n 's/^[[:lower:]S] //p') ||
+        refuse "${no_answer}"
+    if [[ -n ${unseen} ]]; then
+        refuse_for "${unseen}" "Git was told not to look at the files listed above, so nothing says they are those of the image's commit. To let git look again, run 'git update-index --no-skip-worktree' and then 'git update-index --no-assume-unchanged', each with the file's name, and run this again."
+    fi
+
+    # Changes to what git tracks, and to the submodule. git status answers
+    # by the person's own settings, and three of them make it pass a
+    # change over: new files not shown, which hides a new file inside the
+    # submodule, submodules not looked into, and file modes not compared.
+    # Each is set back. The settings given with -c reach the submodule's
+    # own git status, where a flag would not; .containerignore goes with
+    # them, so that there too the list of the image's build stands in for
+    # the person's own.
+    #
+    # The next read finds this checkout's new files better, so the lines
+    # for them are dropped here. sed does it and not grep: grep fails
+    # when it lets no line through, and excusing that would excuse a
+    # failure of git too.
+    tracked=$(as_user git -C "${checkout}" -c core.excludesFile="${checkout}/.containerignore" -c status.showUntrackedFiles=normal -c core.fileMode=true status --porcelain --ignore-submodules=none | sed '/^?? /d') ||
+        refuse "${no_answer}"
+
+    # New files, by .containerignore and by no other list. That is what
+    # the image's build leaves out, so .claude/ and build folders do not
+    # count. The build knows nothing of .gitignore or of the person's own
+    # lists, so a file that only those hide still counts. A new folder
+    # is named whole, and one that holds no file that counts is passed
+    # over.
+    new=$(as_user git -C "${checkout}" ls-files --others --directory --no-empty-directory --exclude-from="${checkout}/.containerignore" | sed 's/^/?? /') ||
+        refuse "${no_answer}"
+
+    changes=$(printf '%s\n' "${tracked}" "${new}" | sed '/^$/d')
     if [[ -n ${changes} ]]; then
-        set +x
-        echo >&2
-        printf '%s\n' "${changes}" >&2
-        refuse "This checkout has changes that are not committed, listed above, so the ISO would hold more than its commit says. Commit them or set them aside; if the image was built with them, build it again."
+        refuse_for "${changes}" "This checkout has changes that are not committed, listed above, so the ISO would hold more than its commit says. If the image was built without them, set them aside. If it was built with them, commit them and build the image again."
     fi
 }
 

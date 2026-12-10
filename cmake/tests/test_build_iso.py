@@ -7,7 +7,8 @@ Standard library only. The script runs only when executed, so sourcing it
 here defines its steps without asking for root. `podman` is a stand-in
 that answers for one image from files in a temporary folder, writes what
 it was asked to a log, and refuses any question the script does not ask.
-`git` is the real one, in a checkout the test makes.
+`git` is the real one, in a checkout the test makes, with a home folder
+of the test's own for the settings a person might have.
 
 WholeRunTest runs the script from its first line to its last, as root of
 a user namespace of its own, with stand-ins for `runuser`, `chown` and
@@ -39,6 +40,16 @@ VERSION = "dev.20261102-e005b7a"
 USAGE = "sudo tools/build-iso.sh [--test] [config.toml]"
 AGAIN = 'Build the image again with the command in docs/DEVELOPMENT.md, "Building the image".'
 TEST_HINT = "For an ISO that is only a test, add --test."
+CHANGES = ("This checkout has changes that are not committed, listed above, so the ISO would hold "
+           "more than its commit says. If the image was built without them, set them aside. If it "
+           f"was built with them, commit them and build the image again. {TEST_HINT}")
+NOT_LOOKED_AT = ("Git was told not to look at the files listed above, so nothing says they are "
+                 "those of the image's commit. To let git look again, run 'git update-index "
+                 "--no-skip-worktree' and then 'git update-index --no-assume-unchanged', each "
+                 f"with the file's name, and run this again. {TEST_HINT}")
+NO_ANSWER = ("Git could not look at this checkout, so nothing says it holds the image's commit "
+             "and no more. What git said is above. See that 'git status' works here from your own "
+             f"account, and run this again. {TEST_HINT}")
 LABEL_READ = ('podman image inspect --format {{index .Labels "org.opencontainers.image.%s"}} '
               + IMAGE)
 OS_RELEASE_READ = f"podman run --rm --network=none {IMAGE} cat /usr/lib/os-release"
@@ -148,13 +159,14 @@ class Steps(unittest.TestCase):
         self.bin = work / "bin"
         self.bin.mkdir()
         self.stand_in("podman", PODMAN)
-        home = work / "home"
-        home.mkdir()
-        # No setting of the person's own git reaches the test's checkout,
-        # and git looks for a checkout no higher than the test's folder.
-        # A UTF-8 locale, where [a-z] would take in more than 26 letters.
+        self.home = work / "home"
+        self.home.mkdir()
+        # No setting of the real person's git reaches the test's checkout:
+        # a case that needs one writes it in the test's own home. Git
+        # looks for a checkout no higher than the test's folder. A UTF-8
+        # locale, where [a-z] would take in more than 26 letters.
         self.env = {
-            "PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(home), "STATE": str(self.state),
+            "PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.home), "STATE": str(self.state),
             "GIT_CONFIG_NOSYSTEM": "1", "GIT_CEILING_DIRECTORIES": str(work),
             "LANG": "en_US.UTF-8", "IMAGE_ID": IMAGE_ID,
         }
@@ -177,10 +189,12 @@ class Steps(unittest.TestCase):
         (self.bin / name).write_text(text)
         (self.bin / name).chmod(0o755)
 
-    def git(self, *arguments):
+    def git(self, *arguments, folder=None):
+        """git in the checkout, or in `folder`, as somebody with a name.
+        A submodule may come from a folder on this computer."""
         return subprocess.run(
-            ["git", "-C", str(self.checkout), "-c", "user.name=Test", "-c",
-             "user.email=test@example.invalid", *arguments],
+            ["git", "-C", str(folder or self.checkout), "-c", "user.name=Test", "-c",
+             "user.email=test@example.invalid", "-c", "protocol.file.allow=always", *arguments],
             env=self.env, check=True, capture_output=True, text=True).stdout.strip()
 
     def image(self, version, revision, os_version):
@@ -224,6 +238,9 @@ class Steps(unittest.TestCase):
         self.assertEqual(stdout, "")
         return None, stderr.splitlines()[-1]
 
+    def assert_named(self):
+        self.assertEqual(self.name_the_iso(), (f"cairn-{VERSION}.iso", ""))
+
     def assert_stops(self, words):
         """The script stops, and the last line it writes starts with
         `words` and ends with the way to build a test."""
@@ -232,6 +249,42 @@ class Steps(unittest.TestCase):
         self.assertTrue(last.startswith(words), last)
         self.assertTrue(last.endswith(f" {TEST_HINT}"), last)
         return last
+
+    def assert_stops_with_a_list(self, line, *listed):
+        """The script stops, with `listed` above the one line and nothing
+        of its trace between them."""
+        code, stdout, stderr = self.run_steps("test_iso=no\nname_the_iso\necho not reached")
+        self.assertEqual(code, 1, stderr)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr.splitlines()[-(len(listed) + 3):], ["", *listed, "", line])
+
+    def assert_stops_for_changes(self, *listed):
+        """The script stops for changes that are not committed, and lists
+        them: a changed file as git status does, a new one after `??`."""
+        self.assert_stops_with_a_list(CHANGES, *listed)
+
+    def add_footpath(self):
+        """Gives the checkout a submodule at external/footpath, as Cairn
+        has, with an ignore list of its own, and makes that the image's
+        commit. Returns the submodule's folder in the checkout."""
+        source = pathlib.Path(self.folder.name) / "footpath"
+        source.mkdir()
+        self.git("init", "--quiet", "--initial-branch=main", folder=source)
+        (source / "a.txt").write_text("one\n")
+        (source / ".gitignore").write_text("*.log\n")
+        self.git("add", ".", folder=source)
+        self.git("commit", "--quiet", "--message=one", folder=source)
+        self.git("submodule", "--quiet", "add", str(source), "external/footpath")
+        self.git("commit", "--quiet", "--all", "--message=With the submodule")
+        self.head = self.git("rev-parse", "HEAD")
+        self.image(VERSION, self.head, VERSION)
+        self.assert_named()
+        return self.checkout / "external" / "footpath"
+
+    def new_file(self, path="system_files/etc/new.conf"):
+        """The file nobody remembered to `git add`."""
+        (self.checkout / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.checkout / path).write_text("not tracked\n")
 
 
 class VersionRuleTest(Steps):
@@ -318,7 +371,7 @@ class ToGiveAwayTest(Steps):
     """An ISO from Cairn's own config, without --test."""
 
     def test_an_image_and_a_checkout_that_agree_are_named_for_the_version(self):
-        self.assertEqual(self.name_the_iso(), (f"cairn-{VERSION}.iso", ""))
+        self.assert_named()
 
     def test_it_asks_podman_for_the_labels_and_os_release_and_nothing_else(self):
         self.name_the_iso()
@@ -376,18 +429,6 @@ class ToGiveAwayTest(Steps):
         self.assert_stops(f"This checkout is at commit {self.head}, but {IMAGE} was built from "
                           f"'{self.head[:7]}'.")
 
-    def assert_stops_for_changes(self, *listed):
-        """The script stops for changes that are not committed, and lists
-        them, as git status does, above the line that says so."""
-        code, stdout, stderr = self.run_steps("test_iso=no\nname_the_iso\necho not reached")
-        self.assertEqual(code, 1, stderr)
-        self.assertEqual(stdout, "")
-        self.assertEqual(said(stderr)[-(len(listed) + 3):], [
-            "", *listed, "",
-            "This checkout has changes that are not committed, listed above, so the ISO would "
-            "hold more than its commit says. Commit them or set them aside; if the image was "
-            f"built with them, build it again. {TEST_HINT}"])
-
     def test_stops_when_a_tracked_file_has_changed(self):
         (self.checkout / "disk_config" / "iso.toml").write_text("# changed\n")
         self.assert_stops_for_changes(" M disk_config/iso.toml")
@@ -402,33 +443,41 @@ class ToGiveAwayTest(Steps):
         self.assert_stops_for_changes(" D cairn.env")
 
     def test_stops_for_a_new_file_the_images_build_would_read(self):
-        # The file nobody remembered to `git add`.
-        (self.checkout / "system_files" / "etc").mkdir(parents=True)
-        (self.checkout / "system_files" / "etc" / "new.conf").write_text("not tracked\n")
+        self.new_file()
         self.assert_stops_for_changes("?? system_files/")
 
+    def test_lists_changed_files_and_then_new_ones(self):
+        (self.checkout / "disk_config" / "iso.toml").write_text("# changed\n")
+        (self.checkout / "cairn.env").unlink()
+        self.new_file()
+        self.new_file("notes.txt")
+        self.assert_stops_for_changes(" D cairn.env", " M disk_config/iso.toml", "?? notes.txt",
+                                      "?? system_files/")
+
     def test_a_new_files_name_cannot_break_the_line(self):
-        (self.checkout / "new\nline $(id).txt").write_text("not tracked\n")
+        self.new_file("new\nline $(id).txt")
         self.assert_stops_for_changes('?? "new\\nline $(id).txt"')
 
     def test_what_the_images_build_leaves_out_does_not_count(self):
-        # A real checkout always has these: the tools' own folder, a build
-        # folder, and the last ISO with its log.
+        # A real checkout always has these: the tools' own folder, build
+        # folders at the top, inside a folder git tracks and inside a new
+        # one, and the last ISO with its log.
         for left_out in (".claude/settings.local.json", ".claude/worktrees/other/cairn.env",
-                         "build/release/build.ninja", "guardian/build/x.o", "output/build-iso.log",
-                         "output/test/bootiso/test-cairn.iso", "cmake/tests/__pycache__/x.pyc"):
-            (self.checkout / left_out).parent.mkdir(parents=True, exist_ok=True)
-            (self.checkout / left_out).write_text("left out\n")
+                         "build/release/build.ninja", "disk_config/build/x.o", "build-debug/x.o",
+                         "guardian/build/x.o", "output/build-iso.log",
+                         "output/test/bootiso/test-cairn.iso", "old.iso",
+                         "disk_config/__pycache__/x.pyc", "docs/__pycache__/x.pyc"):
+            self.new_file(left_out)
         # git alone, with no list of what to leave out, names them.
         self.assertIn("?? .claude/", self.git("status", "--porcelain").splitlines())
-        self.assertEqual(self.name_the_iso(), (f"cairn-{VERSION}.iso", ""))
+        self.assert_named()
 
     def test_a_file_the_persons_own_list_hides_still_counts(self):
         # The image's build knows nothing of that list, and would read it.
-        ignore = pathlib.Path(self.env["HOME"]) / ".config" / "git" / "ignore"
+        ignore = self.home / ".config" / "git" / "ignore"
         ignore.parent.mkdir(parents=True)
         ignore.write_text("*.bak\n")
-        (self.checkout / "cairn.env.bak").write_text("an older one\n")
+        self.new_file("cairn.env.bak")
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assert_stops_for_changes("?? cairn.env.bak")
 
@@ -437,7 +486,8 @@ class ToGiveAwayTest(Steps):
         (bare / "disk_config").mkdir(parents=True)
         self.checkout = bare
         self.assert_stops("This folder is not a git checkout, so nothing says its "
-                          "disk_config/iso.toml and cairn.env are those of the image's commit.")
+                          "disk_config/iso.toml and cairn.env are those of the image's commit. "
+                          f"Run this from a checkout of '{self.head}'.")
 
     def test_an_ugly_version_stops_and_is_said_on_one_line(self):
         for version in UGLY:
@@ -476,6 +526,212 @@ class ToGiveAwayTest(Steps):
                          f"{IMAGE} does not say which version of Cairn it is. {AGAIN} {TEST_HINT}")
         # It stopped before it looked inside the image or at the checkout.
         self.assertEqual(self.calls(), [LABEL_READ % "version", LABEL_READ % "revision"])
+
+
+class WhatGitWouldPassOverTest(Steps):
+    """Changes that plain `git status` does not show, by a setting of the
+    person's own, by an ignore list or by a mark on a file, in the
+    checkout and inside its submodule. The image's build reads them all
+    the same, so each one stops an ISO to give away."""
+
+    def person_sets(self, text):
+        (self.home / ".gitconfig").write_text(text)
+
+    def test_a_new_file_counts_when_git_is_set_to_show_none(self):
+        self.new_file()
+        for where in ("the person's own settings", "the checkout's"):
+            if where == "the checkout's":
+                (self.home / ".gitconfig").unlink()
+                self.git("config", "status.showUntrackedFiles", "no")
+            else:
+                self.person_sets("[status]\n\tshowUntrackedFiles = no\n")
+            self.assertEqual(self.git("status", "--porcelain"), "", where)
+            self.assert_stops_for_changes("?? system_files/")
+
+    def test_a_new_file_gitignore_hides_still_counts(self):
+        (self.checkout / ".gitignore").write_text("dist/\n")
+        self.git("add", ".gitignore")
+        self.git("commit", "--quiet", "--message=An ignore list")
+        self.head = self.git("rev-parse", "HEAD")
+        self.image(VERSION, self.head, VERSION)
+        self.assert_named()
+        self.new_file("system_files/dist/new.conf")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes("?? system_files/")
+
+    def test_a_new_file_the_checkouts_own_exclude_list_hides_still_counts(self):
+        exclude = self.checkout / ".git" / "info" / "exclude"
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text("new.conf\n")
+        self.new_file()
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes("?? system_files/")
+
+    def test_a_new_file_named_like_a_build_folder_still_counts(self):
+        # The image's build would leave this one out: podman takes
+        # `**/output/` for a file of that name too, and git does not. The
+        # script stops for it all the same, which errs on the safe side.
+        self.new_file("disk_config/output")
+        self.assert_stops_for_changes("?? disk_config/output")
+
+    def test_stops_for_a_file_git_was_told_not_to_look_at(self):
+        # A known way to keep a private change out of git's sight, here
+        # on the two files that go into the ISO itself.
+        for flag, path, text in (
+                ("--skip-worktree", "disk_config/iso.toml", "# changed: a test Guardian\n"),
+                ("--assume-unchanged", "cairn.env", 'IMAGE_NAME="cairn"\nBIB_IMAGE="another"\n')):
+            self.git("update-index", flag, path)
+            (self.checkout / path).write_text(text)
+            self.assertEqual(self.git("status", "--porcelain"), "", flag)
+            self.assert_stops_with_a_list(NOT_LOOKED_AT, path)
+            # The way back that the line gives: two commands, because one
+            # command with both flags takes back only the second mark.
+            self.git("update-index", "--no-skip-worktree", path)
+            self.git("update-index", "--no-assume-unchanged", path)
+            self.assert_stops_for_changes(f" M {path}")
+            self.git("checkout", "--", path)
+            self.assert_named()
+
+    def test_stops_for_such_a_file_though_it_has_not_changed(self):
+        # Nothing says it is the commit's while git does not look.
+        self.git("update-index", "--skip-worktree", "cairn.env")
+        self.assert_stops_with_a_list(NOT_LOOKED_AT, "cairn.env")
+
+    def test_names_such_files_before_it_lists_changes(self):
+        self.git("update-index", "--assume-unchanged", "cairn.env")
+        (self.checkout / "disk_config" / "iso.toml").write_text("# changed\n")
+        self.assert_stops_with_a_list(NOT_LOOKED_AT, "cairn.env")
+
+    def test_a_changed_file_mode_counts_when_git_is_set_not_to_compare_modes(self):
+        self.git("config", "core.fileMode", "false")
+        (self.checkout / "cairn.env").chmod(0o755)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes(" M cairn.env")
+
+    def test_stops_for_a_change_inside_the_submodule(self):
+        inner = self.add_footpath()
+        (inner / "new.txt").write_text("not tracked\n")
+        self.assert_stops_for_changes(" M external/footpath")
+        (inner / "new.txt").unlink()
+        (inner / "a.txt").write_text("two\n")
+        self.assert_stops_for_changes(" M external/footpath")
+        # Its own commit, which this checkout's commit does not name.
+        self.git("commit", "--quiet", "--all", "--message=two", folder=inner)
+        self.assert_stops_for_changes(" M external/footpath")
+
+    def test_the_submodule_counts_when_git_is_set_to_pass_submodules_over(self):
+        inner = self.add_footpath()
+        (inner / "a.txt").write_text("two\n")
+        self.person_sets("[diff]\n\tignoreSubmodules = all\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes(" M external/footpath")
+        (self.home / ".gitconfig").unlink()
+        self.git("config", "submodule.external/footpath.ignore", "all")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes(" M external/footpath")
+
+    def test_a_new_file_in_the_submodule_counts_when_git_is_set_to_show_none(self):
+        # The submodule's own git status reads the person's settings too.
+        inner = self.add_footpath()
+        (inner / "new.txt").write_text("not tracked\n")
+        self.person_sets("[status]\n\tshowUntrackedFiles = no\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes(" M external/footpath")
+
+    def test_a_file_in_the_submodule_the_persons_own_list_hides_still_counts(self):
+        # There too the build's list stands in for the person's own.
+        inner = self.add_footpath()
+        ignore = self.home / ".config" / "git" / "ignore"
+        ignore.parent.mkdir(parents=True)
+        ignore.write_text("*.bak\n")
+        (inner / "a.txt.bak").write_text("an older one\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_for_changes(" M external/footpath")
+
+    def test_stops_for_a_file_in_the_submodule_git_was_told_not_to_look_at(self):
+        inner = self.add_footpath()
+        self.git("update-index", "--skip-worktree", "a.txt", folder=inner)
+        (inner / "a.txt").write_text("two\n")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assert_stops_with_a_list(NOT_LOOKED_AT, "external/footpath/a.txt")
+
+
+class GitCannotAnswerTest(Steps):
+    """A failure of git is never taken for a checkout with no changes.
+    The script asks git four things. Each case breaks the checkout so
+    that another of the four is the first git cannot answer, and each
+    ends in git's own words and then the one line."""
+
+    def assert_git_fails(self, words):
+        code, stdout, stderr = self.run_steps("test_iso=no\nname_the_iso\necho not reached")
+        self.assertEqual(code, 1, stderr)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr.splitlines()[-2:], ["", NO_ANSWER])
+        self.assertEqual([line for line in said(stderr) if line.startswith("fatal: ")], [words])
+
+    def test_git_cannot_name_a_commit(self):
+        (self.checkout / ".git").rename(self.checkout / "was.git")
+        self.git("init", "--quiet", "--initial-branch=main")
+        self.assert_git_fails("fatal: ambiguous argument 'HEAD': unknown revision or path not in "
+                              "the working tree.")
+
+    def test_git_cannot_read_its_index(self):
+        (self.checkout / ".git" / "index").write_bytes(b"not an index\n")
+        self.assert_git_fails("fatal: .git/index: index file smaller than expected")
+
+    def test_git_cannot_look_into_the_submodule(self):
+        inner = self.add_footpath()
+        (inner / ".git").write_text("gitdir: /nowhere\n")
+        self.assert_git_fails("fatal: gitfile does not point to a valid repository: "
+                              "external/footpath/.git")
+
+    def test_the_builds_list_is_gone(self):
+        (self.checkout / ".containerignore").unlink()
+        self.assert_git_fails(f"fatal: cannot use {self.checkout}/.containerignore as an exclude "
+                              "file")
+
+    def test_there_is_no_git_to_ask(self):
+        # A checkout, and no git: only the tools the steps use besides
+        # it. The folder is not called something it is not.
+        tools = pathlib.Path(self.folder.name) / "tools-without-git"
+        tools.mkdir()
+        for tool in ("bash", "cat", "sed"):
+            (tools / tool).symlink_to(shutil.which(tool, path="/usr/bin:/bin"))
+        self.env["PATH"] = f"{self.bin}:{tools}"
+        self.assertEqual(self.assert_stops("Git could not look at this checkout"), NO_ANSWER)
+
+
+class KnownMissesTest(Steps):
+    """What the look at the checkout passes over although the image's
+    build would read it. docs/DEVELOPMENT.md, "Building the installer",
+    names each one; a case that fails here means that list has changed."""
+
+    def test_a_claude_folder_below_the_top_is_passed_over(self):
+        # podman reads `.claude/` in .containerignore as the top folder
+        # only, and git as one at any depth. If that line changes, this
+        # case and the docs' sentence go.
+        self.assertIn(".claude/", (REPO / ".containerignore").read_text().splitlines())
+        self.new_file("disk_config/.claude/new.conf")
+        self.assert_named()
+
+    def test_a_new_file_the_submodules_own_lists_hide_is_passed_over(self):
+        # Inside the submodule git status asks, and it reads the
+        # submodule's own .gitignore and info/exclude.
+        inner = self.add_footpath()
+        (inner / "run.log").write_text("not tracked\n")
+        self.assert_named()
+        exclude = self.checkout / ".git" / "modules" / "external" / "footpath" / "info" / "exclude"
+        exclude.parent.mkdir(exist_ok=True)
+        exclude.write_text("*.conf\n")
+        (inner / "new.conf").write_text("not tracked\n")
+        self.assert_named()
+
+    def test_an_empty_new_folder_is_passed_over(self):
+        # The image's build would make the folder in the image, also one
+        # that holds only what the build leaves out. Nothing is in it.
+        (self.checkout / "disk_config" / "empty.d").mkdir()
+        self.new_file("scratch/only.pyc")
+        self.assert_named()
 
 
 class TestIsoTest(Steps):
@@ -571,14 +827,17 @@ class WholeRunTest(Steps):
                      "SUDO_GID": str(me.pw_gid), "WHO": me.pw_name, "WHO_HOME": me.pw_dir,
                      "WHO_UID": str(me.pw_uid)}
         self.out = self.checkout / "output"
+        self.raw = []
 
     def run_script(self, *arguments):
-        """Returns (code, the lines it wrote), the trace left out."""
+        """Returns (code, the lines it wrote), the trace left out. Every
+        line, the trace too, is kept in self.raw."""
         result = subprocess.run(
             ["unshare", "--user", "--map-root-user", "bash",
              str(self.checkout / "tools" / "build-iso.sh"), *arguments],
             env=self.env | self.sudo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, check=False)
+        self.raw = result.stdout.splitlines()
         return result.returncode, said(result.stdout)
 
     def assert_built(self, out, name, lines):
@@ -683,8 +942,9 @@ class WholeRunTest(Steps):
         (self.checkout / "disk_config" / "iso.toml").write_text("# changed\n")
         code, lines = self.run_script()
         self.assertEqual(code, 1, lines)
-        self.assertEqual(lines[-4:-1], ["", " M disk_config/iso.toml", ""])
-        self.assertTrue(lines[-1].startswith("This checkout has changes that are not committed"))
+        # The list and the line are the last things on the screen, with
+        # nothing of the trace among them.
+        self.assertEqual(self.raw[-4:], ["", " M disk_config/iso.toml", "", CHANGES])
         self.assertFalse(self.out.exists())
         self.assertEqual(self.calls(),
                          [LABEL_READ % "version", LABEL_READ % "revision", OS_RELEASE_READ])
