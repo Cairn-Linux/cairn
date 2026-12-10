@@ -39,7 +39,7 @@ VERSION = "dev.20261102-e005b7a"
 
 USAGE = "sudo tools/build-iso.sh [--test] [config.toml]"
 AGAIN = 'Build the image again with the command in docs/DEVELOPMENT.md, "Building the image".'
-TEST_HINT = "For an ISO that is only a test, add --test."
+TEST_HINT = "For an ISO that is only a test, run this again with --test."
 CHANGES = ("This checkout has changes that are not committed, listed above, so the ISO would hold "
            "more than its commit says. If the image was built without them, set them aside. If it "
            f"was built with them, commit them and build the image again. {TEST_HINT}")
@@ -50,6 +50,8 @@ NOT_LOOKED_AT = ("Git was told not to look at the files listed above, so nothing
 NO_ANSWER = ("Git could not look at this checkout, so nothing says it holds the image's commit "
              "and no more. What git said is above. See that 'git status' works here from your own "
              f"account, and run this again. {TEST_HINT}")
+NO_IMAGE = (f"podman could not look at {IMAGE}. What it said is above. If there is no such image, "
+            'build it with the command in docs/DEVELOPMENT.md, "Building the image".')
 LABEL_READ = ('podman image inspect --format {{index .Labels "org.opencontainers.image.%s"}} '
               + IMAGE)
 OS_RELEASE_READ = f"podman run --rm --network=none {IMAGE} cat /usr/lib/os-release"
@@ -309,6 +311,34 @@ class VersionRuleTest(Steps):
         self.assertIn("locale: unset en_US.UTF-8", stdout.splitlines())
 
 
+class ShownTest(Steps):
+    """A label as the script's last lines show it."""
+
+    def shown(self, label):
+        code, stdout, stderr = self.run_steps(f"shown {shlex.quote(label)}")
+        self.assertEqual(code, 0, stderr)
+        self.assertTrue(stdout.endswith("\n"), repr(stdout))
+        return stdout.removesuffix("\n")
+
+    def test_a_plain_label_is_shown_as_it_is(self):
+        for label in (VERSION, self.head, "Dev.1", "-n", "-e", "1"):
+            self.assertEqual(self.shown(label), label)
+
+    def test_no_label_is_said_in_a_word(self):
+        self.assertEqual(self.shown(""), "(none)")
+
+    def test_any_other_label_is_quoted_on_one_line(self):
+        for label in ("dev 1", "dev\n1", "dev\x1b[31m1", "\x1b]0;title\x07", "$(id)", "dév.1",
+                      "dev'1", "a/b"):
+            shown = self.shown(label)
+            self.assertNotEqual(shown, label)
+            self.assertNotRegex(shown, r"[\x00-\x1f\x7f]", repr(label))
+            # The shell reads it back as the label it was.
+            read_back = subprocess.run(["bash", "-c", f"printf %s {shown}"], env=self.env,
+                                       capture_output=True, check=True).stdout
+            self.assertEqual(read_back, label.encode(), repr(label))
+
+
 class ArgumentsTest(Steps):
     def read(self, *arguments):
         quoted = " ".join(shlex.quote(argument) for argument in arguments)
@@ -353,7 +383,8 @@ class ArgumentsTest(Steps):
     def test_anything_else_stops_with_the_usage(self):
         config = self.private_config()
         for arguments in (("--tset",), ("-t",), ("--help",), (str(config), "--test"),
-                          (str(config), str(config)), ("--test", "--test")):
+                          (str(config), str(config)), ("--test", "--test"), ("",),
+                          ("--test", "")):
             code, lines, errors = self.read(*arguments)
             self.assertEqual(code, 1, arguments)
             self.assertEqual(lines, [], arguments)
@@ -365,6 +396,14 @@ class ArgumentsTest(Steps):
         self.assertEqual(code, 1)
         self.assertEqual(lines, [])
         self.assertEqual(errors, [f"There is no config at {missing}."])
+
+    def test_a_folder_is_no_config(self):
+        folder = pathlib.Path(self.folder.name) / "a-folder.toml"
+        folder.mkdir()
+        code, lines, errors = self.read(str(folder))
+        self.assertEqual(code, 1)
+        self.assertEqual(lines, [])
+        self.assertEqual(errors, [f"There is no config at {folder}."])
 
 
 class ToGiveAwayTest(Steps):
@@ -428,6 +467,15 @@ class ToGiveAwayTest(Steps):
         self.image(VERSION, self.head[:7], VERSION)
         self.assert_stops(f"This checkout is at commit {self.head}, but {IMAGE} was built from "
                           f"'{self.head[:7]}'.")
+
+    def test_an_ugly_commit_label_stops_and_is_said_on_one_line(self):
+        for revision in ("abc\n$(touch made)", "`touch made`", "'; touch made; '", "-rf", "a b",
+                         "\x1b]0;title\x07x", "A" * 40):
+            self.image(VERSION, revision, VERSION)
+            last = self.assert_stops(f"This checkout is at commit {self.head}, but {IMAGE} was "
+                                     "built from ")
+            self.assertNotRegex(last, r"[\x00-\x1f\x7f]", repr(revision))
+            self.assertFalse((self.checkout / "made").exists(), repr(revision))
 
     def test_stops_when_a_tracked_file_has_changed(self):
         (self.checkout / "disk_config" / "iso.toml").write_text("# changed\n")
@@ -495,27 +543,40 @@ class ToGiveAwayTest(Steps):
             name, last = self.name_the_iso()
             self.assertIsNone(name, repr(version))
             self.assertIn("which the ISO's name cannot hold", last, repr(version))
+            self.assertIn(" at most 64 characters in all. ", last)
             self.assertTrue(last.startswith(f"{IMAGE} says its version is "), last)
             self.assertTrue(last.endswith(f"{AGAIN} {TEST_HINT}"), last)
 
-    def test_stops_with_podmans_own_words_when_the_image_is_not_there(self):
+    def test_stops_with_one_line_when_the_image_is_not_there(self):
+        # A test ISO needs an image too, so the line names no --test.
         for test_iso in ("no", "yes"):
             (self.state / "version").unlink(missing_ok=True)
+            (self.state / "calls").unlink(missing_ok=True)
             code, stdout, stderr = self.run_steps(
                 f"test_iso={test_iso}\nname_the_iso\necho not reached")
-            self.assertEqual(code, 125, stderr)
+            self.assertEqual(code, 1, stderr)
             self.assertEqual(stdout, "")
-            self.assertEqual(said(stderr), [f"Error: {IMAGE}: image not known"])
+            self.assertEqual(said(stderr), [f"Error: {IMAGE}: image not known", "", NO_IMAGE])
+            self.assertEqual(stderr.splitlines()[-2:], ["", NO_IMAGE])
+            self.assertEqual(self.calls(), [LABEL_READ % "version"])
 
-    def test_stops_when_the_image_cannot_be_looked_into(self):
+    def test_stops_with_the_same_line_when_podman_fails_at_the_second_label(self):
+        (self.state / "revision").unlink()
+        for test_iso in ("no", "yes"):
+            code, stdout, stderr = self.run_steps(
+                f"test_iso={test_iso}\nname_the_iso\necho not reached")
+            self.assertEqual(code, 1, stderr)
+            self.assertEqual(stdout, "")
+            self.assertEqual(stderr.splitlines()[-2:], ["", NO_IMAGE])
+
+    def test_stops_when_os_release_cannot_be_read(self):
         # podman's own failure is not taken for an os-release with no
         # version in it.
         (self.state / "os-release").unlink()
-        code, stdout, stderr = self.run_steps("test_iso=no\nname_the_iso\necho not reached")
-        self.assertNotEqual(code, 0)
-        self.assertEqual(stdout, "")
-        self.assertNotIn("os-release names no version", stderr)
-        self.assertNotIn(TEST_HINT, stderr)
+        last = self.assert_stops(f"podman could not read os-release in {IMAGE}, so nothing says "
+                                 "which version Family's About page would show. What podman said "
+                                 "is above.")
+        self.assertNotIn("os-release names no version", last)
 
     def test_nothing_runs_after_the_line_that_stops_it(self):
         self.image("", "", "")
@@ -914,6 +975,24 @@ class WholeRunTest(Steps):
         self.assertEqual(without_size(lines[-5:]), last)
         self.assert_built(self.out / "test", "test-cairn.iso", last)
 
+    def test_a_test_iso_shows_ugly_labels_quoted(self):
+        # A test is built whatever the labels hold. Nothing in them
+        # reaches the screen or the log raw, or adds a line.
+        self.image("dev\x1b[31m1\nsecond line", "abc\x1b]0;title\x07\nmore", "")
+        code, lines = self.run_script("--test")
+        self.assertEqual(code, 0, lines)
+        last = lines[-5:]
+        self.assertEqual(without_size(last[:4]), [
+            "",
+            "This is a test ISO. It is not one to give away.",
+            f"The installer is {self.out}/test/bootiso/test-cairn.iso, SIZE.",
+            f"Built from {IMAGE} ({IMAGE_ID[:12]}) with {self.checkout}/disk_config/iso.toml.",
+        ])
+        self.assertTrue(last[4].startswith("Cairn version $'dev"), last[4])
+        self.assertIn("second line', commit $'abc", last[4])
+        for line in last + said((self.out / "test" / "build-iso.log").read_text())[-5:]:
+            self.assertNotRegex(line, r"[\x00-\x1f\x7f]")
+
     def test_a_run_that_stops_makes_nothing_and_leaves_the_last_build_alone(self):
         earlier = {"build-iso.log": "the last build\n",
                    "bootiso/cairn-dev.20261101-0a1b2c3.iso": "an older installer\n",
@@ -948,6 +1027,15 @@ class WholeRunTest(Steps):
         self.assertFalse(self.out.exists())
         self.assertEqual(self.calls(),
                          [LABEL_READ % "version", LABEL_READ % "revision", OS_RELEASE_READ])
+
+    def test_no_image_stops_with_one_line_before_anything_is_made(self):
+        (self.state / "version").unlink()
+        for arguments in ((), ("--test",)):
+            code, lines = self.run_script(*arguments)
+            self.assertEqual(code, 1, lines)
+            self.assertEqual(lines[-3:], [f"Error: {IMAGE}: image not known", "", NO_IMAGE])
+            self.assertEqual(self.raw[-2:], ["", NO_IMAGE])
+            self.assertFalse(self.out.exists())
 
 
 class ScriptTest(Steps):

@@ -35,6 +35,21 @@ fits_a_file_name() {
     [[ $1 =~ ^[a-z0-9][a-z0-9._-]{0,63}$ ]]
 }
 
+# A label as the last lines show it. A test ISO is built whatever the
+# image's labels hold, so one that is more than letters, digits, '.',
+# '_' and '-' is shown quoted, on one line, as the stops show it. No
+# newline or escape in a label reaches the screen or the log.
+shown() {
+    local LC_ALL=C
+    if [[ -z $1 ]]; then
+        echo "(none)"
+    elif [[ $1 =~ ^[A-Za-z0-9._-]+$ ]]; then
+        printf '%s\n' "$1"
+    else
+        printf '%s\n' "${1@Q}"
+    fi
+}
+
 # Reads the command line into test_iso, config and out, and stops on
 # anything it does not know.
 read_arguments() {
@@ -43,13 +58,15 @@ read_arguments() {
         test_iso=yes
         shift
     fi
-    if [[ $# -gt 1 || ${1:-} == -* ]]; then
+    # An empty word where the config goes is a mistake, not a way to ask
+    # for Cairn's own.
+    if [[ $# -gt 1 || ${1:-} == -* || ($# -eq 1 && -z ${1-}) ]]; then
         echo "Usage: ${usage}" >&2
         exit 1
     fi
 
     config=$(realpath "${1:-disk_config/iso.toml}")
-    if [[ ! -r ${config} ]]; then
+    if [[ ! -f ${config} || ! -r ${config} ]]; then
         echo "There is no config at ${config}." >&2
         exit 1
     fi
@@ -57,7 +74,7 @@ read_arguments() {
     # Only Cairn's own config makes an ISO to give away. Any other can
     # hold a password and a key, so its ISO is a test whether or not
     # --test was given. A test ISO goes in a folder of its own, so it is
-    # never taken for the family's and never takes its place.
+    # never taken for one to give away and never takes its place.
     if [[ ${config} != "${checkout}/disk_config/iso.toml" ]]; then
         test_iso=yes
     fi
@@ -68,14 +85,19 @@ read_arguments() {
     fi
 }
 
-# Stops the run with one line that says why this ISO is not one to give
-# away, and what to do. The trace goes off first, so that line is the
-# last thing on the screen.
-refuse() {
+# Stops the run with one line that says why, and what to do. The trace
+# goes off first, so that line is the last thing on the screen.
+stop() {
     set +x
     echo >&2
-    echo "$* For an ISO that is only a test, add --test." >&2
+    echo "$*" >&2
     exit 1
+}
+
+# Stops the run with one line that says why this ISO is not one to give
+# away, and what to do.
+refuse() {
+    stop "$* For an ISO that is only a test, run this again with --test."
 }
 
 # As refuse, with a list above the line. The trace goes off before the
@@ -98,12 +120,13 @@ check_image() {
     [[ -n ${version} ]] ||
         refuse "${image} does not say which version of Cairn it is. ${again}"
     fits_a_file_name "${version}" ||
-        refuse "${image} says its version is ${version@Q}, which the ISO's name cannot hold: a version starts with a lower-case letter or a digit and goes on with lower-case letters, digits, '.', '_' and '-', at most 64 in all. ${again}"
+        refuse "${image} says its version is ${version@Q}, which the ISO's name cannot hold: a version starts with a lower-case letter or a digit and goes on with lower-case letters, digits, '.', '_' and '-', at most 64 characters in all. ${again}"
     [[ -n ${revision} ]] ||
         refuse "${image} does not say which commit it was built from. ${again}"
 
     local os_version
-    os_version=$(as_user podman run --rm --network=none "${image}" cat /usr/lib/os-release | sed -n 's/^IMAGE_VERSION=//p')
+    os_version=$(as_user podman run --rm --network=none "${image}" cat /usr/lib/os-release | sed -n 's/^IMAGE_VERSION=//p') ||
+        refuse "podman could not read os-release in ${image}, so nothing says which version Family's About page would show. What podman said is above."
     [[ -n ${os_version} ]] ||
         refuse "${image} is labelled version ${version}, but its os-release names no version, so Family's About page would show none. ${again}"
     [[ ${os_version} == "${version}" ]] ||
@@ -180,9 +203,13 @@ check_checkout() {
 name_the_iso() {
     # Which Cairn the installer holds: the version and commit the image
     # was built with (docs/DEVELOPMENT.md, "Building the image"). A plain
-    # podman build leaves both empty.
-    version=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.version"}}' "${image}")
-    revision=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.revision"}}' "${image}")
+    # podman build leaves both empty. With no image there is nothing to
+    # build from, test or not.
+    local no_image="podman could not look at ${image}. What it said is above. If there is no such image, build it with the command in docs/DEVELOPMENT.md, \"Building the image\"."
+    version=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.version"}}' "${image}") ||
+        stop "${no_image}"
+    revision=$(as_user podman image inspect --format '{{index .Labels "org.opencontainers.image.revision"}}' "${image}") ||
+        stop "${no_image}"
 
     if [[ ${test_iso} == yes ]]; then
         if fits_a_file_name "${version}"; then
@@ -306,4 +333,4 @@ if [[ ${test_iso} == yes ]]; then
 fi
 echo "The installer is ${out}/bootiso/${iso}, $(du -h "${iso}" | cut -f1)."
 echo "Built from ${image} (${user_id:0:12}) with ${config}."
-echo "Cairn version ${version:-(none)}, commit ${revision:-(none)}."
+echo "Cairn version $(shown "${version}"), commit $(shown "${revision}")."
