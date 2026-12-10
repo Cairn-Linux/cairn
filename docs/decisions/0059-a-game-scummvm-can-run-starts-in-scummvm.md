@@ -216,8 +216,8 @@ for its own windows, the launcher ends it.**
 - kidscan decides, when the family's full games list is made: at each
   Save and each Look for new games on Family's Games page
   (`cairn-family save-games`, ADR-0041), at the first start after an
-  image update or after the list was made without ScummVM (below), and
-  in the family's set-up (`make_game_tiles`).
+  image update, at any start where that list was made without ScummVM
+  (below), and in the family's set-up (`make_game_tiles`).
 - It runs the image's ScummVM, `/usr/bin/scummvm --detect --path=<game
   folder>`, once for each game in
   `/var/lib/cairn/steam-library/steamapps/common`, as it does today.
@@ -651,7 +651,10 @@ whose games all start in ScummVM never starts Steam.
   the stamp says. The sign is the list's top-level `scummvm`. It is
   `null` in a list made with `--no-scummvm`, as an older Family's is,
   and it names the ScummVM program in every list Cairn's own run makes
-  from slice 10.
+  from slice 10. So the sign is gone as soon as the full list is
+  written again. A run the sign starts therefore takes the stamp away
+  first, so that a run cut off before every child's list is written
+  starts again at the next start.
 - So a parent never presses Look because of an update, now or when a
   later change moves a storybook game to ScummVM.
 - On the image, a child reads their own list
@@ -681,7 +684,7 @@ Three rules set the order:
 - The progress copy, and the end of ScummVM's own list, come before the
   switch.
 - The lists catch up by themselves after an image update before the
-  switch turns on, so no parent step is ever needed.
+  switch turns on, so the switch needs no parent step.
 
 So slices 1 to 9 change nothing a child or a parent sees. Slice 10 is
 the switch. Names marked "proposed" stay proposals until this ADR is
@@ -815,7 +818,8 @@ accepted.
     ("Lists catch up by themselves"). Its tests have both: under a
     stamp that names the booted image, a list made with `--no-scummvm`
     starts the catch-up, and a list made by the command above does
-    not.
+    not. A third test cuts such a run off once the full list is
+    written, and the next start runs the catch-up again.
 
     `<limit>` is still to be set. Family's call gets the same limit of
     its own, since `SystemTool` ends any tool after two minutes
@@ -902,7 +906,10 @@ accepted.
   grown-up screen (V10). A Save there writes plain Steam entries for
   each child it names. The first start after coming forward gives
   them their ScummVM entries back ("Lists catch up by themselves"),
-  but for a game whose detection fails just then (Known limits).
+  except for a game whose detection fails just then (Known limits).
+  One of them who logs in before that start's catch-up has ended has
+  Steam tiles for one more session, and what they save then stays in
+  the Steam copy.
 - **Each Save and Look takes longer**, by one ScummVM start per game.
   On the laptop that is about a quarter of a minute ("The detection
   runs as a throwaway user").
@@ -1115,8 +1122,8 @@ Parade, Putt-Putt Saves the Zoo and one game that stays on Steam.
   still ticked on both lists, and writes ben's as plain Steam entries.
   After coming forward again to the same image, with no Save and no
   Look pressed, the first start gives ben's list its ScummVM entries
-  back, and both tiles start ScummVM with the progress in the save
-  folder.
+  back. At a login after its catch-up has ended, both tiles start
+  ScummVM with the progress in the save folder.
 - **V11.** With one data file of Saves the Zoo moved aside, a Look
   keeps its ScummVM entry, and ben's list is unchanged. (A ScummVM that
   hangs on one game, or on all, is tried with a stand-in in slice 7's
