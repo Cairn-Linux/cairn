@@ -72,8 +72,8 @@ private slots:
         // image's own.
         const QByteArray image = fixture.readAll();
 
-        // No image writes its own version yet, and Fedora's number is
-        // never shown as Cairn's.
+        // An image built without a version writes none, and Fedora's
+        // number is never shown as Cairn's.
         QTest::newRow("the image as it is built") << image << QString() << QString("45");
         QTest::newRow("with its version") << image + "IMAGE_VERSION=dev.20261112-0a1b2c3\n"
                                           << QString("dev.20261112-0a1b2c3") << QString("45");

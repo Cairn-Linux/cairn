@@ -109,6 +109,7 @@ Column {
         objectName: "copyVersion"
         quiet: true
         visible: view.page.version !== ""
+        //: Copy as in copy and paste: the version goes on the clipboard.
         text: qsTr("Copy the version")
         Keys.onPressed: event => view.scrollBy(event)
         onActivated: view.page.copyVersion()
