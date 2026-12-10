@@ -890,12 +890,12 @@ class WholeRunTest(Steps):
         self.out = self.checkout / "output"
         self.raw = []
 
-    def run_script(self, *arguments):
+    def run_script(self, *arguments, script=None):
         """Returns (code, the lines it wrote), the trace left out. Every
         line, the trace too, is kept in self.raw."""
         result = subprocess.run(
             ["unshare", "--user", "--map-root-user", "bash",
-             str(self.checkout / "tools" / "build-iso.sh"), *arguments],
+             str(script or self.checkout / "tools" / "build-iso.sh"), *arguments],
             env=self.env | self.sudo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, text=True, check=False)
         self.raw = result.stdout.splitlines()
@@ -918,18 +918,20 @@ class WholeRunTest(Steps):
         me = self.sudo["SUDO_UID"] + ":" + self.sudo["SUDO_GID"]
         self.assertIn(f"chown -R {me} {out}/bootiso {out}/manifest-anaconda-iso.json", self.calls())
 
-    def test_an_iso_to_give_away(self):
-        code, lines = self.run_script()
-        self.assertEqual(code, 0, lines)
-        name = f"cairn-{VERSION}.iso"
-        last = [
+    def last_lines_to_give_away(self):
+        return [
             "",
-            f"The installer is {self.out}/bootiso/{name}, SIZE.",
+            f"The installer is {self.out}/bootiso/cairn-{VERSION}.iso, SIZE.",
             f"Built from {IMAGE} ({IMAGE_ID[:12]}) with {self.checkout}/disk_config/iso.toml.",
             f"Cairn version {VERSION}, commit {self.head}.",
         ]
+
+    def test_an_iso_to_give_away(self):
+        code, lines = self.run_script()
+        self.assertEqual(code, 0, lines)
+        last = self.last_lines_to_give_away()
         self.assertEqual(without_size(lines[-4:]), last)
-        self.assert_built(self.out, name, last)
+        self.assert_built(self.out, f"cairn-{VERSION}.iso", last)
         # The image and the checkout are asked about before anything is
         # made, and the builder is asked last.
         calls = self.calls()
@@ -941,6 +943,19 @@ class WholeRunTest(Steps):
         self.assertRegex(calls[8], "^podman run --rm --privileged .* "
                          + re.escape(f"{BUILDER} build --type anaconda-iso") + ".* "
                          + re.escape(IMAGE) + "$")
+
+    def test_the_checkout_reached_through_a_link_is_still_cairns_own(self):
+        # /home is a link on some systems. Started by a path through a
+        # link, the script must not take Cairn's own config for a private
+        # one and quietly build a test.
+        link = pathlib.Path(self.folder.name) / "link-to-checkout"
+        link.symlink_to(self.checkout)
+        code, lines = self.run_script(script=link / "tools" / "build-iso.sh")
+        self.assertEqual(code, 0, lines)
+        last = self.last_lines_to_give_away()
+        self.assertEqual(without_size(lines[-4:]), last)
+        self.assertNotIn("This is a test ISO. It is not one to give away.", lines)
+        self.assert_built(self.out, f"cairn-{VERSION}.iso", last)
 
     def test_a_test_iso(self):
         code, lines = self.run_script("--test")

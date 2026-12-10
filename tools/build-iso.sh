@@ -245,7 +245,9 @@ if [[ ${EUID} -ne 0 || -z ${SUDO_USER:-} || ${SUDO_USER} == root ]]; then
     exit 1
 fi
 
-checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# The folder as it really is, not as a link names it: read_arguments
+# compares it with realpath's answer, to know Cairn's own config.
+checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "${checkout}"
 
 # IMAGE_NAME and BIB_IMAGE, the names image-template's Justfile reads.
