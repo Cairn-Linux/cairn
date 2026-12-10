@@ -1063,9 +1063,9 @@ accepted.
 - **A Look a parent presses after each update.** A parent from Windows
   or a Mac would not know to.
 - **The kiosk taking plain F5 from every program.** With the launcher
-  ending ScummVM when it leaves the game, F5's menu leads no further
-  than ScummVM's own list for a short time (Known limits), and F5
-  stays for other programs.
+  ending ScummVM when it leaves the game, F5's menu leads only to the
+  short time in which ScummVM's own list shows and takes presses
+  (Known limits), and F5 stays for other programs.
 
 ## Checks
 
