@@ -82,9 +82,7 @@ Bazzite's dated tag beside it, and the image names its base in a label.
   anyone works on Cairn that month, and §10 has Cairn inherit the base's
   update cadence.
   A pin that only a person moves does not give that.
-  Nothing is lost by it today, because no image is published yet and
-  every image is built by hand.
-  The pin by hand is a stop-gap, and P1-3's choice has to keep the
+  So the pin by hand is a stop-gap, and P1-3's choice has to keep the
   design's promise.
 - Who renews the pin once CI exists is not decided here.
   A bot could propose each new digest, the daily build could move it, or
