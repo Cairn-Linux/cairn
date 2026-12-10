@@ -38,7 +38,9 @@ fits_a_file_name() {
 # A label as the last lines show it. A test ISO is built whatever the
 # image's labels hold, so one that is more than letters, digits, '.',
 # '_' and '-' is shown quoted, on one line, as the stops show it. No
-# newline or escape in a label reaches the screen or the log.
+# newline or escape in a label reaches those lines or the log. The
+# trace of the steps that read the labels shows a label as it is, on
+# the screen only, before the log starts.
 shown() {
     local LC_ALL=C
     if [[ -z $1 ]]; then

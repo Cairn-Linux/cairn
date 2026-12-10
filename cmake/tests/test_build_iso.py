@@ -1160,7 +1160,8 @@ class WholeRunTest(Steps):
 
     def test_a_test_iso_shows_ugly_labels_quoted(self):
         # A test is built whatever the labels hold. Nothing in them
-        # reaches the screen or the log raw, or adds a line.
+        # reaches the last lines or the log raw, or adds a line. The log
+        # holds the trace of every step after the labels were read.
         self.image("dev\x1b[31m1\nsecond line", "abc\x1b]0;title\x07\nmore", "")
         code, lines = self.run_script("--test")
         self.assertEqual(code, 0, lines)
@@ -1173,7 +1174,7 @@ class WholeRunTest(Steps):
         ])
         self.assertTrue(last[4].startswith("Cairn version $'dev"), last[4])
         self.assertIn("second line', commit $'abc", last[4])
-        for line in last + said((self.out / "test" / "build-iso.log").read_text())[-5:]:
+        for line in last + (self.out / "test" / "build-iso.log").read_text().splitlines():
             self.assertNotRegex(line, r"[\x00-\x1f\x7f]")
 
     def test_a_run_that_stops_makes_nothing_and_leaves_the_last_build_alone(self):
