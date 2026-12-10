@@ -355,7 +355,8 @@ done, and what could sink it. Decisions that change the design get an ADR in
   `cairn-<version>.iso`, and builds one to give away only from an image
   that says its version and commit, in a checkout at that commit with
   nothing uncommitted (#327). `--test` builds a test ISO from anything,
-  named `test-cairn-<version>.iso`.
+  named `test-cairn-<version>.iso`, or `test-cairn.iso` when the image
+  has no version that fits.
 - **ADR-0039 (2026-10-22, #167): one root command changes the family's
   accounts.** `cairn-family create-child` and `cairn-family set-level`,
   in C++ with Qt Core only, make a child's account and change a child's

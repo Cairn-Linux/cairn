@@ -802,8 +802,9 @@ sudo tools/build-iso.sh /path/to/test-config.toml
 
 An ISO from any config but Cairn's own is a test ISO, with or without
 `--test`, because it holds a password and a key.
-It goes in `output/test/bootiso/` as `test-cairn-<version>.iso`, apart
-from the one to give away.
+It goes in `output/test/bootiso/`, apart from the one to give away.
+Its name is `test-cairn-<version>.iso`, or `test-cairn.iso` when the
+image has no version that fits.
 
 **Installing it in a VM** needs no `sudo`. qemu cannot read your home
 folder, so upload the ISO into libvirt's own pool, which libvirt writes as
