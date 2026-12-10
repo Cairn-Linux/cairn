@@ -802,7 +802,8 @@ neither it nor Fedora's number from a file that is not Cairn's; that
 the button that copies the version shows only with a version, that a
 click, Return, Enter and Space each give the clipboard the version
 alone, once, and a held key once, with the sentence under the button
-for a clipboard that took it and for one that did not; that
+for a clipboard that took it and for one that did not, and in sight
+again after a later press; that
 showing the page asks for nothing, that a click, Return, Enter and
 Space on each of the three buttons each ask for its one address once,
 and a held key once; the sentence under a button whose press opened

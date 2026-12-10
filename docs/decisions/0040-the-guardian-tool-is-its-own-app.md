@@ -402,9 +402,9 @@ can be pasted into a message. One sentence then shows under the button,
 and the window scrolls to it: "The version is copied. You can paste it
 into a message." When the clipboard does not hold the version straight
 after, the sentence is "The version could not be copied. It is written
-above." The sentence stays until Family is closed. Family does not
-watch the clipboard, so it still says so after something else has been
-copied.
+above." The sentence stays until Family is closed, and each later
+press scrolls the window to it again. Family does not watch the
+clipboard, so it still says so after something else has been copied.
 
 This is not phoning home. The version goes to the clipboard of the
 parent's own desktop, only on a press, and nowhere else. ADR-0032 says

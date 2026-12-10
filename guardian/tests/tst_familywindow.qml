@@ -2643,6 +2643,14 @@ TestCase {
         keyClick(Qt.Key_Up);
         compare(scroller.contentY, before);
         compare(standIns.copied().length, 1);
+        // A later press, with the sentence scrolled out of sight and the
+        // keyboard still on the button, brings the sentence back.
+        keyClick(Qt.Key_PageUp);
+        verify(!inSightOnThePage(window, sentence));
+        verify(button.activeFocus);
+        keyClick(Qt.Key_Return);
+        compare(standIns.copied().length, 2);
+        tryVerify(() => inSightOnThePage(window, sentence));
         // The sentences about opening have nothing to do with it.
         for (const name of ["cairnNotOpened", "fedoraNotOpened", "folderNotOpened"])
             verify(!findChild(window, name).visible, name);

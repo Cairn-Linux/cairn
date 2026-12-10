@@ -112,10 +112,17 @@ Column {
         //: Copy as in copy and paste: the version goes on the clipboard.
         text: qsTr("Copy the version")
         Keys.onPressed: event => view.scrollBy(event)
-        onActivated: view.page.copyVersion()
+        // The sentence asks for the scroll only when it first shows.
+        onActivated: {
+            view.page.copyVersion();
+            view.forceLayout();
+            view.showRequested(versionCopied);
+        }
     }
 
     AfterPress {
+        id: versionCopied
+
         objectName: "versionCopied"
         visible: view.page.versionCopy !== AboutPage.NotAsked
         text: view.page.versionCopy === AboutPage.NotCopied ? qsTr("The version could not be copied. It is written above.") : qsTr("The version is copied. You can paste it into a message.")
