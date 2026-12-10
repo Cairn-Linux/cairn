@@ -304,8 +304,12 @@ itself stays proposed.
   store once, now. It does not turn on asking when you save games." Its
   buttons are **Get pictures** and **Cancel**. Focus starts on the
   words. Cancel sends nothing and asks for no password.
-- With the answer yes, a press goes straight to the password box: a
-  Guardian of this computer has read the words and said yes.
+- With the answer yes, a press goes straight to the password box.
+  In Family's window a yes is stored only after the question's words
+  were shown: all of them at a Save, the first two paragraphs at Turn
+  on. A Guardian who writes the answer by hand, with
+  `pkexec cairn-family set-store-pictures yes` in a terminal, is not
+  shown them. The press does not ask again in either case.
 - It runs its own subcommand, so its password box says what it does:
   "A grown-up's password is needed to get missing game pictures from
   Steam's store."
@@ -817,6 +821,10 @@ Family names the game as having no picture.
    pictures folder unchanged.
 10. With the VM's network link up again, a TCP connection made in
     the VM, outside the sandbox, to a port on its gateway succeeds.
+    The port is one where something on the gateway answers. On
+    libvirt's usual network that is its name server, on port 53. If
+    nothing there answers, a listener is put on the gateway for the
+    check and taken away after.
     A stand-in store step then tries to list `/var/home` and `/home`,
     write in `/var/lib/cairn/game-pictures`, open a netlink socket,
     connect to `/run/dbus/system_bus_socket`, connect over TCP to
