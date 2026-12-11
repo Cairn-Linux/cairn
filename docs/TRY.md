@@ -85,6 +85,8 @@ Tux Paint and GCompris. Every step it takes prints a line starting
 - The login screen asks "Who's playing today?" and shows a round tile for
   each child and each grown-up. A child's tile logs in with one press; a
   grown-up's asks for the password.
+- Restart and Power off sit at the bottom right of the login screen. Each
+  asks once, with the focus on Back.
 - A child sees full-screen tiles: Draw (Tux Paint), Practice (GCompris) and
   the Terminal. Music, Build and Story say they are coming soon.
 - **Super+Q** leaves an app. **Log out** is at the top right.

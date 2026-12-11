@@ -1,17 +1,23 @@
 # ADR-0063: Anyone can restart or power off from the login screen
 
-**Status:** accepted. The maintainer decided on 2026-12-11.
-The checks under "Checks in the VM" are still to run.
+**Status:** proposed. The maintainer decided on 2026-12-11 that anyone
+at the login screen, children included, may restart or power off, after
+one question with the focus on Back. Leaving Sleep off is proposed.
+It becomes accepted when the checks under "Checks in the VM" have passed
+on cairn-min.
 **Date:** 2026-12-11
-**Closes:** (none) — part of issue #326, its question. Amends ADR-0020
-(the login screen gains two buttons) and replaces the "Not here yet"
-line in `greeter/README.md`.
+**Closes:** (none) — answers the question in issue #326; its other half,
+a sentence for an empty list of people, stays open. Amends ADR-0020 (the
+login screen gains two buttons) and replaces the "Not here yet" line in
+`greeter/README.md`.
 
 ## Context
 
 Cairn's login screen has no way to restart or power off the computer.
 The stock SDDM theme had Sleep, Restart and Shut Down buttons
 (`docs/research/malcontent-plasma.md`).
+That note called them a matter for the levels' polkit rule (#35), which
+never covered the login screen.
 Cairn's own theme (ADR-0020) was written without them, and nothing
 records that leaving them out was weighed.
 `greeter/README.md` listed "a power-off control for a grown-up at the
@@ -25,12 +31,18 @@ button.
 A tap does nothing; a five-second hold powers off in order (ADR-0018,
 `session/logind.conf.d/10-cairn-power.conf`).
 Any child can already do that.
-The hold ignores every program's shutdown lock (ADR-0049).
-It does not ignore a lock on the power key itself.
+The hold goes past every program's shutdown lock, though a delay lock
+holds it back for up to 5 s (ADR-0049).
+It does not go past a lock on the power key itself.
 In a Guardian's Plasma session, Plasma takes the key and the hold does
 not power off (ADR-0032).
 So with a grown-up's session still open behind the login screen, the
 hold may do nothing there (not checked).
+ADR-0049 reads logind's source as refusing the key while a program in
+the active session holds the lock.
+Behind the login screen Plasma's session is not the active one, so by
+that reading the hold works there.
+Check 5 below tries it.
 
 An update to the image needs a restart before it takes effect.
 A family should be able to do that without logging in first.
@@ -42,22 +54,49 @@ Anyone at the login screen, children included, can press **Restart** or
 Each asks once before it acts.
 
 - The two buttons sit in a row at the bottom right of the screen,
-  outside the column of tiles, so the tiles never move.
+  outside the column of tiles, so the tiles never move for them.
   They are the screen's existing `TextButton`, in the brand's tokens.
 - Each shows only when SDDM says the computer can do it
   (`sddm.canReboot`, `sddm.canPowerOff`).
 - Both are off while SDDM answers a login, so they cannot cut one short.
-- Pressing one hides the row and asks at the bottom left: "Restart the
-  computer?" or "Power off the computer?", with **Back** and the action.
-  The focus starts on Back, so a stray Enter, Space or tap does nothing.
+- Pressing one hides the row and asks at the bottom left, in bold at the
+  heading size: "Restart the computer?" or "Power off the computer?",
+  with **Back** and the action.
+  The focus starts on Back, so a stray Enter or Space does nothing.
   Escape is Back too.
-  This is the same shape as a child's Log out (ADR-0021).
+  Back gives the focus back where it was.
 - The question sits away from the buttons that opened it.
   A double tap on a button asks; the second tap lands on bare ground.
-- Pressing the action closes the question, then calls `sddm.reboot()`
-  or `sddm.powerOff()` once.
-- Every button has a screen-reader name and is reached with Tab, and
-  its focus ring is the one for Ink.
+- The tiles stay while the question shows.
+  The question closes once the focus goes elsewhere: by Tab, by a tap on
+  a tile or the password field, or when a login starts.
+  So it never waits behind a login.
+- A held key presses once: the keyboard's repeats are ignored, on the
+  buttons and on the tiles.
+- Pressing the action calls `sddm.reboot()` or `sddm.powerOff()` once.
+  In the same press the question closes, and "Restarting." or "Powering
+  off." takes the place of the tiles, with nothing left to press.
+  A password typed before the yes is cleared.
+- SDDM sends the screen no answer.
+  If the screen is still here after 30 seconds, the computer did not go:
+  the tiles come back with "Power off did not finish. Try again, or ask
+  a grown-up." (or "Restart did not finish. ...").
+  30 seconds is six times the longest a program's delay lock holds a
+  power-off back (5 s, ADR-0049); checks 1 to 3 time the real wait.
+- Like a child's Log out (ADR-0021), it asks once with the focus on
+  Back, and after the yes it says what is happening, with nothing to
+  press (#155).
+  Unlike Log out, the question does not cover the tiles.
+- Every button has a screen-reader name.
+  For a screen reader the question's Back is "Back, do not power off"
+  (or "do not restart"), so it differs from the password row's Back.
+  Tab reaches every button and the password field, and the focus rings
+  are the ones for Ink.
+- The rest of the screen keeps a band clear along the bottom, so on a
+  screen 768 px tall or more the password row and its words do not run
+  under the buttons.
+  On a screen 1024 px wide or more, the question stays to the left of
+  the buttons, so a double tap on Restart never reaches its action.
 - There is no Sleep button.
   Games often quit after the computer wakes (#156).
 
@@ -66,19 +105,32 @@ not the greeter's own account.
 If so, Cairn's polkit rule for the levels does not take part.
 This is read from upstream SDDM, not checked on the image.
 
+## Alternatives considered
+
+The maintainer chose one question with the focus on Back over these.
+
+- Plain buttons, as the stock theme had: a stray tap or key powers off.
+- Press-and-hold, the answer first put to the maintainer for #326: it
+  stops a stray tap too, but a screen reader's press cannot hold.
+- Grown-ups only, behind a Guardian's password or shown only after a
+  Guardian's tile: a parent types a password every evening to switch
+  off, and a child can still hold the power button.
+
 ## Consequences
 
 - A child can restart or power off the computer from the login screen.
   They could already, with the power button.
-  The question stops a stray tap; it does not stop a child who means it.
+  The question stops a stray press; it does not stop a child who means
+  it.
 - logind ends any session still open behind the login screen, without
   asking.
-  Unsaved work in it is lost, and so is a Steam Cloud save Steam had not
-  sent yet (`docs/TRY.md`, ADR-0032).
-  The question does not say so, because the screen cannot tell whether
-  anyone is still logged in.
-- If another session holds a shutdown lock, the daemon may be refused,
-  and the screen says nothing.
+  Unsaved work in it can be lost, and so can a Steam Cloud save Steam
+  had not sent yet (`docs/TRY.md`, ADR-0032).
+  The question does not say so: the screen does not ask logind who is
+  still logged in.
+- If another session holds a shutdown lock, the daemon may be refused.
+  The screen then comes back after its 30 seconds and says the
+  power-off did not finish.
   The power button's hold is still there.
 - A program in a child's session can draw a copy of the login screen,
   buttons included (ADR-0049, check 6).
@@ -95,17 +147,29 @@ This is read from upstream SDDM, not checked on the image.
 
 1. With nobody logged in, both buttons show, and each restarts or
    powers off the VM after its question.
+   Note how long "Restarting." or "Powering off." shows first.
 2. With a Guardian's Plasma session still open, Power off ends it and
-   powers off. Note what happens to an open Steam.
+   powers off. Note what happens to an open Steam, and how long
+   "Powering off." shows.
 3. With a program holding a shutdown lock in an open session, note
-   whether Power off goes ahead or nothing happens.
+   whether Power off goes ahead, or the screen comes back after 30
+   seconds with "Power off did not finish." With a delay lock in a
+   child's session, note how long "Powering off." shows.
 4. During an image update, note whether the update holds a lock, and
    whether the computer starts afterwards.
-5. The power button's five-second hold still works while the question
-   shows.
+5. The power button's five-second hold still powers off while the
+   question shows, and with a Guardian's Plasma session left open
+   behind the login screen (Switch User).
+
+## Check with a child
+
+At child test 2 (P1-17), note whether a child who presses Power off
+sees the question at the bottom left, and what they press next.
 
 ## Not decided here
 
 - Sleep, which stays off until games survive a wake.
 - A sentence for an empty list of people, the other half of #326.
-- Words that say a restart or power-off was refused.
+- Words that say someone is still logged in.
+- Saying at once that a restart or power-off was refused: SDDM sends no
+  answer, so the screen waits 30 seconds.

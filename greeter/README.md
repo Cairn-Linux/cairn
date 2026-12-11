@@ -12,7 +12,15 @@ theme and the small C++ module the theme imports.
   it, and both are off while a login is under way. Each asks once,
   "Restart the computer?" or "Power off the computer?", with the focus
   on Back; Escape is Back too. The question sits away from the buttons,
-  so a double tap only asks. Only the action button calls SDDM, once.
+  so a double tap only asks, and it closes once the focus goes
+  elsewhere. After the yes, "Restarting." or "Powering off." takes the
+  place of the tiles, with nothing left to press. SDDM sends no answer,
+  so if the screen is still here after 30 seconds, the tiles come back
+  and say it did not finish. A held key presses a button or a tile
+  once. The bottom rows want a screen at least 1024 px wide and 768 px
+  tall: on a narrower one a double tap on Restart can reach the
+  question's action, and on a shorter one the password row's words can
+  run under the buttons.
   `mark-on-ink.svg` links to the brand's mark. The screen is
   Ink, so its focus rings use `Tokens.focusOnInk`, Sky, 7.45:1.
   `Tokens.focus` is the ring for light grounds and would be 1.97:1 here
@@ -46,8 +54,12 @@ theme and the small C++ module the theme imports.
   whether SDDM offers a restart and a power-off, and counts each one
   asked for. The tests check that a button asks before it acts, that
   Back and Escape do nothing, that a held key or a double tap acts at
-  most once, that the buttons are off during a login, and that Tab and
-  a screen reader reach them. `StandInFaillock`
+  most once, that the buttons are off during a login and a login closes
+  the question, what the screen shows after the yes and when the
+  computer does not go, that the rows keep clear at 1024x768, 1280x800
+  and 1366x768, and that Tab reaches every button and each has a
+  screen-reader name. The test host sends the repeats of a held key,
+  which TestCase cannot. `StandInFaillock`
   writes faillock's records in a folder of its own, so no test needs
   root. `fixtures/` holds two lists of children on a visit and a
   faillock settings file the screen does not follow.
@@ -78,4 +90,5 @@ The same settings file, installed as
 ## Not here yet
 
 A picture a child chooses for their tile (ADR-0020 leaves it for later),
-Sleep (ADR-0063), and a translation beyond English.
+a Sleep button (ADR-0063 leaves it off until games survive a wake), and
+a translation beyond English.
