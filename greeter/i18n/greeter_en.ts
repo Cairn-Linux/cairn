@@ -60,12 +60,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/Main.qml" line="302"/>
+        <location filename="../theme/Main.qml" line="305"/>
         <source>Restart did not finish. Try again, or ask a grown-up.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/Main.qml" line="302"/>
+        <location filename="../theme/Main.qml" line="305"/>
         <source>Power off did not finish. Try again, or ask a grown-up.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -76,7 +76,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/Main.qml" line="213"/>
+        <location filename="../theme/Main.qml" line="216"/>
         <source>Who&apos;s playing today?</source>
         <translation type="unfinished"></translation>
     </message>
