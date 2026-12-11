@@ -24,7 +24,7 @@ Colours, type, focus rings and radii come from `Cairn.Brand.Tokens`.
   decides which rows are in the window; wheel and arrow keys move the
   focus one row at a time and the window follows by whole rows, the next
   row peeking at the edge. Since 2026-12-11 two fingers on a touchpad
-  scroll it too, a row for about each centimetre they move (#TBD).
+  scroll it too, a row for about each centimetre they move (#335).
   `WheelRows` adds the scrolling up into rows. Before, the grid took no
   wheel event at all under labwc, a mouse wheel's included (seen
   headless): Qt on Wayland says each one comes from a touchpad, and the

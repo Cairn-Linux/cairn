@@ -71,7 +71,7 @@ Folders arrive with the dock at L2.
   child test sees whichever tiles the dev-PC manifest names.
 - ADR-0009 stands: still no first-party app. The list is data, not code.
 
-## Two fingers on a touchpad (2026-12-11, #TBD)
+## Two fingers on a touchpad (2026-12-11, #335)
 
 The maintainer asked for two-finger scrolling on the tiles, on the kids'
 laptop.
