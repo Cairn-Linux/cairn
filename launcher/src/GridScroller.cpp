@@ -2,6 +2,7 @@
 #include "GridScroller.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 GridScroller::GridScroller(QObject* parent) : QObject(parent) {}
 
@@ -75,14 +76,29 @@ bool GridScroller::scrolls() const {
     return rows() > m_visibleRows;
 }
 
-int GridScroller::indexAfterWheel(int angleDeltaY) const {
-    if (angleDeltaY == 0 || m_count == 0) {
-        return m_currentIndex;
+int GridScroller::indexAfterWheel(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase) {
+    // The first event has none before it, so it counts as after a pause.
+    qint64 sinceLast = WheelRows::pauseMilliseconds + 1;
+    if (m_sinceWheel.isValid()) {
+        sinceLast = m_sinceWheel.restart();
+    } else {
+        m_sinceWheel.start();
     }
-    const int next = angleDeltaY < 0 ? std::min(m_currentIndex + m_columns, m_count - 1)
-                                     : m_currentIndex - m_columns;
-    if (next < 0 || rowOf(next) == rowOf(m_currentIndex)) {
-        return m_currentIndex;
+    const int rows = m_wheelRows.add(angleDeltaY, pixelDeltaY, phase, sinceLast);
+    int index = m_currentIndex;
+    for (int step = 0; step < std::abs(rows); ++step) {
+        index = indexOneRowFrom(index, rows > 0);
+    }
+    return index;
+}
+
+int GridScroller::indexOneRowFrom(int index, bool down) const {
+    if (m_count == 0) {
+        return index;
+    }
+    const int next = down ? std::min(index + m_columns, m_count - 1) : index - m_columns;
+    if (next < 0 || rowOf(next) == rowOf(index)) {
+        return index;
     }
     return next;
 }

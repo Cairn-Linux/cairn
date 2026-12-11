@@ -292,8 +292,12 @@ Window {
                 event.accepted = true;
             }
 
+            // A mouse wheel and two fingers on a touchpad both scroll, a row at
+            // a time. Qt on Wayland says every wheel event, a mouse wheel's
+            // too, comes from a touchpad (Qt 6.11), so the handler takes both.
             WheelHandler {
-                onWheel: event => grid.currentIndex = scroller.indexAfterWheel(event.angleDelta.y)
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => grid.currentIndex = scroller.indexAfterWheel(event.angleDelta.y, event.pixelDelta.y, event.phase)
             }
 
             delegate: Tile {

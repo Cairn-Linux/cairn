@@ -23,7 +23,12 @@ Colours, type, focus rings and radii come from `Cairn.Brand.Tokens`.
 - **Slice 7 (2026-09-05):** the grid scrolls (ADR-0015). `GridScroller`
   decides which rows are in the window; wheel and arrow keys move the
   focus one row at a time and the window follows by whole rows, the next
-  row peeking at the edge.
+  row peeking at the edge. Since 2026-12-11 two fingers on a touchpad
+  scroll it too, a row for about each centimetre they move (#TBD).
+  `WheelRows` adds the scrolling up into rows. Before, the grid took no
+  wheel event at all under labwc, a mouse wheel's included (seen
+  headless): Qt on Wayland says each one comes from a touchpad, and the
+  grid listened only to a mouse.
 - **Slice 8 (2026-09-08):** the launcher tracks a launched app by its
   window, not its process (#42). `flatpak run` and `steam -applaunch`
   return within a second while the app runs on, so `AppLauncher` waits for
@@ -91,7 +96,7 @@ its rpath, and a wrapper made from `bin/cairn-launcher.in` in `/usr/bin/`
 (ADR-0038). The session runs the wrapper, which names the logged-in
 child's own games list (ADR-0041) and the games' pictures folder
 (ADR-0047).
-The launcher has thirty-three CTest tests, run offscreen: the wrapper the
+The launcher has thirty-four CTest tests, run offscreen: the wrapper the
 kiosk session starts, run with stand-ins, the tile model, the
 manifest reader, the manifest and the games file read together (the tile
 files), kidscan's manifest and games file written and read back (two
@@ -104,9 +109,9 @@ Steam stopped part-way, the games Steam holds behind a question, Steam
 starting or updating itself, Steam's sign-in, the give-up watch, Steam at
 login, starting Steam again (against
 stand-ins for steam, systemctl and systemd-run), the app scope, the grid
-scroller, the close request, Log out, the battery's look, the UPower
-reader (against a stand-in UPower on a bus of its own, under
-`dbus-run-session`), the window list, the compiled brand tokens, the
+scroller, the wheel's rows, the close request, Log out, the battery's
+look, the UPower reader (against a stand-in UPower on a bus of its own,
+under `dbus-run-session`), the window list, the compiled brand tokens, the
 Terminal's doors, and the QML navigation, scrolling, starting-screen,
 grown-up-screen, terminal, close-request, Log out, battery,
 tile-picture and plain-text behaviour. Footpath's own six suites run in
@@ -134,6 +139,16 @@ With more than six tiles the grid shows two rows and the top of a third, and
 slides by whole rows to keep the focused tile in view; a wheel notch moves
 the focus one row. Try it with
 `--manifest launcher/tests/fixtures/manifest-many.json` (fourteen tiles).
+Two fingers on a touchpad move the focus a row for each 100 pixels they
+scroll.
+By libinput's own figures, about ten pixels for each millimetre the fingers
+move, that is about a centimetre; nobody has tried it on the laptop yet.
+Less than a row counts toward the next one until the fingers lift, turn
+back or pause for half a second.
+A high-resolution wheel's parts of a notch add up the same way.
+A flick moves the focus only as far as the fingers went: the scrolling
+some platforms carry on after the fingers lift moves nothing.
+The direction follows the system's natural scrolling setting.
 Add `--games launcher/tests/fixtures/games.json` for three made-up games,
 with no pictures, after the manifest's tiles.
 Enter, Space or a click launches the tile's program.
@@ -450,8 +465,9 @@ To compare what the launcher shows with UPower's own reading, run
 
 - Fullscreen grid of large tiles. No window management, taskbar, or
   filesystem view at L1. Flat: no folders. More tiles than fit means the
-  grid scrolls by wheel and arrow keys, whole rows at a time, with the next
-  row showing at the edge (ADR-0015). L2 adds a files view to the dock.
+  grid scrolls by wheel, by two fingers on a touchpad and by arrow keys,
+  whole rows at a time, with the next row showing at the edge (ADR-0015).
+  L2 adds a files view to the dock.
 - No reading required beyond app names, paired with distinct icons. A
   game's tile shows the game's own picture (ADR-0035); other tiles have
   none yet (DESIGN §14 Q3).

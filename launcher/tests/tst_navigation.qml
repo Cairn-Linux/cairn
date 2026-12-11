@@ -845,6 +845,48 @@ TestCase {
         compare(scroller.firstRow, 1);
     }
 
+    // Under labwc, Qt on Wayland says every wheel event comes from a
+    // touchpad, a mouse wheel's too. A notch still moves the focus one row.
+    function test_aWheelOnWaylandMovesTheFocusOneRow() {
+        openManyTiles();
+        const scroller = findChild(launcher, "gridScroller");
+        const point = grid.mapToItem(null, grid.width / 2, grid.height / 4);
+        wayland.wheel(launcher, point.x, point.y, -120);
+        tryCompare(grid, "currentIndex", 3);
+        wayland.wheel(launcher, point.x, point.y, -120);
+        tryCompare(grid, "currentIndex", 6);
+        tryCompare(scroller, "firstRow", 1);
+        wayland.wheel(launcher, point.x, point.y, 120);
+        tryCompare(grid, "currentIndex", 3);
+    }
+
+    // Two fingers on a touchpad send many small moves. The focus moves a row
+    // for each 100 px they go, not a row for each move, and the count starts
+    // afresh when they lift.
+    function test_twoFingersMoveTheFocusARowForEachRowOfDistance() {
+        openManyTiles();
+        const scroller = findChild(launcher, "gridScroller");
+        const point = grid.mapToItem(null, grid.width / 2, grid.height / 4);
+        for (let step = 0; step < 9; ++step)
+            wayland.fingers(launcher, point.x, point.y, -10, Qt.ScrollUpdate);
+        compare(grid.currentIndex, 0);
+        wayland.fingers(launcher, point.x, point.y, -10, Qt.ScrollUpdate);
+        tryCompare(grid, "currentIndex", 3);
+        for (let step = 0; step < 10; ++step)
+            wayland.fingers(launcher, point.x, point.y, -10, Qt.ScrollUpdate);
+        tryCompare(grid, "currentIndex", 6);
+        tryCompare(scroller, "firstRow", 1);
+        wayland.fingers(launcher, point.x, point.y, -60, Qt.ScrollUpdate);
+        wayland.fingers(launcher, point.x, point.y, 0, Qt.ScrollEnd);
+        wayland.fingers(launcher, point.x, point.y, -60, Qt.ScrollUpdate);
+        compare(grid.currentIndex, 6);
+        wayland.fingers(launcher, point.x, point.y, 50, Qt.ScrollUpdate);
+        wayland.fingers(launcher, point.x, point.y, 50, Qt.ScrollUpdate);
+        tryCompare(grid, "currentIndex", 3);
+        wayland.fingers(launcher, point.x, point.y, 0, Qt.ScrollEnd);
+        tryCompare(grid.currentItem, "activeFocus", true);
+    }
+
     function test_sixTilesFillTwoRowsAndDoNotScroll() {
         const scroller = findChild(launcher, "gridScroller");
         const tileWindow = findChild(launcher, "tileWindow");

@@ -15,6 +15,27 @@ GridScroller* manyTiles(QObject* parent) {
     return scroller;
 }
 
+// What Main.qml does with a wheel event: the focus goes where the scroller
+// says.
+void wheel(GridScroller* scroller, int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase) {
+    scroller->setCurrentIndex(scroller->indexAfterWheel(angleDeltaY, pixelDeltaY, phase));
+}
+
+// A mouse wheel turned by `angle`: a notch is 120, down is negative.
+void turnWheel(GridScroller* scroller, int angle) {
+    wheel(scroller, angle, 0, Qt::NoScrollPhase);
+}
+
+// Two fingers moved `pixels` on a touchpad in one event, as Qt on Wayland
+// sends it: the angle is twelve times the pixels. Down is negative.
+void moveFingers(GridScroller* scroller, int pixels) {
+    wheel(scroller, pixels * 12, pixels, Qt::ScrollUpdate);
+}
+
+void liftFingers(GridScroller* scroller) {
+    wheel(scroller, 0, 0, Qt::ScrollEnd);
+}
+
 class GridScrollerTest : public QObject {
     Q_OBJECT
 
@@ -26,7 +47,7 @@ private slots:
         QVERIFY(!scroller.scrolls());
         scroller.setCurrentIndex(5);
         QCOMPARE(scroller.firstRow(), 0);
-        QCOMPARE(scroller.indexAfterWheel(-120), 5);
+        QCOMPARE(scroller.indexAfterWheel(-120, 0, Qt::NoScrollPhase), 5);
     }
 
     void countsRows() {
@@ -72,15 +93,100 @@ private slots:
 
     void wheelMovesOneRowAndStopsAtTheEnds() {
         GridScroller* scroller = manyTiles(this);
-        QCOMPARE(scroller->indexAfterWheel(-120), 3);
-        scroller->setCurrentIndex(11);                 // last full row's end
-        QCOMPARE(scroller->indexAfterWheel(-120), 13); // into the short last row
+        QCOMPARE(scroller->indexAfterWheel(-120, 0, Qt::NoScrollPhase), 3);
+        // From the last full row's end into the short last row.
+        scroller->setCurrentIndex(11);
+        QCOMPARE(scroller->indexAfterWheel(-120, 0, Qt::NoScrollPhase), 13);
         scroller->setCurrentIndex(13);
-        QCOMPARE(scroller->indexAfterWheel(-120), 13);
-        QCOMPARE(scroller->indexAfterWheel(120), 10);
+        QCOMPARE(scroller->indexAfterWheel(-120, 0, Qt::NoScrollPhase), 13);
+        QCOMPARE(scroller->indexAfterWheel(120, 0, Qt::NoScrollPhase), 10);
         scroller->setCurrentIndex(1);
-        QCOMPARE(scroller->indexAfterWheel(120), 1);
-        QCOMPARE(scroller->indexAfterWheel(0), 1);
+        QCOMPARE(scroller->indexAfterWheel(120, 0, Qt::NoScrollPhase), 1);
+        QCOMPARE(scroller->indexAfterWheel(0, 0, Qt::NoScrollPhase), 1);
+    }
+
+    // A high-resolution wheel sends parts of a notch.
+    void aHighResolutionWheelMovesARowForEachWholeNotch() {
+        GridScroller* scroller = manyTiles(this);
+        turnWheel(scroller, -30);
+        turnWheel(scroller, -30);
+        turnWheel(scroller, -30);
+        QCOMPARE(scroller->currentIndex(), 0);
+        turnWheel(scroller, -30);
+        QCOMPARE(scroller->currentIndex(), 3);
+    }
+
+    void twoNotchesAtOnceMoveTwoRows() {
+        GridScroller* scroller = manyTiles(this);
+        turnWheel(scroller, -240);
+        QCOMPARE(scroller->currentIndex(), 6);
+        QCOMPARE(scroller->firstRow(), 1);
+    }
+
+    // A touchpad sends dozens of events for one swipe. The focus moves by
+    // the distance the fingers went, not by the number of events.
+    void twoFingersMoveARowForEachRowOfDistance() {
+        GridScroller* scroller = manyTiles(this);
+        for (int step = 0; step < 9; ++step) {
+            moveFingers(scroller, -10);
+        }
+        QCOMPARE(scroller->currentIndex(), 0);
+        moveFingers(scroller, -10);
+        QCOMPARE(scroller->currentIndex(), 3);
+        QCOMPARE(scroller->firstRow(), 0);
+        for (int step = 0; step < 10; ++step) {
+            moveFingers(scroller, -10);
+        }
+        QCOMPARE(scroller->currentIndex(), 6);
+        QCOMPARE(scroller->firstRow(), 1);
+        moveFingers(scroller, -50);
+        liftFingers(scroller);
+        QCOMPARE(scroller->currentIndex(), 6);
+    }
+
+    void aLongSwipeStopsAtTheLastRowAndTheFirst() {
+        GridScroller* scroller = manyTiles(this);
+        scroller->setCurrentIndex(2);
+        for (int step = 0; step < 40; ++step) {
+            moveFingers(scroller, -25);
+        }
+        QCOMPARE(scroller->currentIndex(), 13);
+        QCOMPARE(scroller->firstRow(), 3);
+        for (int step = 0; step < 40; ++step) {
+            moveFingers(scroller, 25);
+        }
+        QCOMPARE(scroller->currentIndex(), 1);
+        QCOMPARE(scroller->firstRow(), 0);
+    }
+
+    void turningBackStartsAfresh() {
+        GridScroller* scroller = manyTiles(this);
+        scroller->setCurrentIndex(6);
+        moveFingers(scroller, -80);
+        moveFingers(scroller, 50);
+        QCOMPARE(scroller->currentIndex(), 6);
+        moveFingers(scroller, 50);
+        QCOMPARE(scroller->currentIndex(), 3);
+    }
+
+    void liftingTheFingersStartsAfresh() {
+        GridScroller* scroller = manyTiles(this);
+        moveFingers(scroller, -60);
+        liftFingers(scroller);
+        moveFingers(scroller, -60);
+        QCOMPARE(scroller->currentIndex(), 0);
+        moveFingers(scroller, -40);
+        QCOMPARE(scroller->currentIndex(), 3);
+    }
+
+    // Some platforms carry a flick on after the fingers lift. Only what the
+    // fingers did moves the focus.
+    void coastingAfterTheFingersLiftMovesNothing() {
+        GridScroller* scroller = manyTiles(this);
+        liftFingers(scroller);
+        wheel(scroller, -12000, -1000, Qt::ScrollMomentum);
+        QCOMPARE(scroller->currentIndex(), 0);
+        QCOMPARE(scroller->firstRow(), 0);
     }
 
     void fewerVisibleRowsSlideSooner() {

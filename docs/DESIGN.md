@@ -473,10 +473,10 @@ The launcher **is the product.** Everything else is packaging.
   filesystem, nothing to get lost in.
 - No reading required beyond app names, which are paired with distinct icons.
 - Flat at L1: no folders, no sub-menus. When there are more tiles than fit,
-  the grid scrolls, by wheel and by arrow keys, whole rows at a time, with
-  the next row showing at the edge (ADR-0015). The Guardian chooses what
-  appears, including approved Steam titles. L2 adds a small dock with a
-  files view.
+  the grid scrolls, by wheel, by two fingers on a touchpad and by arrow
+  keys, whole rows at a time, with the next row showing at the edge
+  (ADR-0015). The Guardian chooses what appears, including approved Steam
+  titles. L2 adds a small dock with a files view.
 - Log out above the tiles, always in view (ADR-0021).
 - The battery on the same bar, when the computer has one: a drawn battery
   whose fill shows how full it is, a plug while it is on the charger, and

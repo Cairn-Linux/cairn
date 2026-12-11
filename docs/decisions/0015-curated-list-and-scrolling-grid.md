@@ -3,6 +3,8 @@
 **Status:** accepted
 **Date:** 2026-09-05
 **Amends:** ADR-0009 (the catalogue survey becomes the list itself)
+**Amended by:** the section "Two fingers on a touchpad" (2026-12-11): the
+grid also scrolls by two fingers on a touchpad, a row at a time.
 
 ## Context
 
@@ -68,3 +70,40 @@ Folders arrive with the dock at L2.
 - The launcher's grid gains scrolling (issue in `launcher/`); the Phase 0
   child test sees whichever tiles the dev-PC manifest names.
 - ADR-0009 stands: still no first-party app. The list is data, not code.
+
+## Two fingers on a touchpad (2026-12-11, #TBD)
+
+The maintainer asked for two-finger scrolling on the tiles, on the kids'
+laptop.
+Qt hands a touchpad's scrolling to the launcher as wheel events, and the
+grid took none of them.
+Seen headless with Qt 6.11.2 and labwc 0.20.2: Qt on Wayland says every
+wheel event comes from a touchpad, a mouse wheel's too, and the grid
+listened only to a mouse.
+So a mouse wheel most likely did nothing in the kiosk either; no mouse was
+tried on the laptop.
+
+The grid now takes both, and two fingers scroll it as a wheel does: whole
+rows at a time, the focus moving and the window following.
+A touchpad sends many small moves, so a row is a set distance: 100
+pixels, which by libinput's own figures is about a centimetre of the
+fingers.
+Less than a row counts toward the next one until the fingers lift, turn
+back or pause for half a second.
+Some platforms carry a flick on after the fingers lift.
+That moves nothing here, so a flick goes as far as the fingers did and no
+further.
+A wheel's notch is still one row, and a high-resolution wheel's parts of a
+notch add up to one.
+The direction is the system's: with natural scrolling on, the tiles move
+with the fingers.
+
+This keeps the point of the decision above.
+A touchpad is not the screen: the fingers move on the pad, and the tiles
+still move by whole rows, as they do for the wheel.
+Nothing on screen follows a finger the way it does on a tablet, and
+dragging the tiles on a touchscreen is still not part of this.
+
+Not checked yet: the distance on the laptop's own touchpad.
+If a child's short swipe moves nothing, or a long one runs to the last row
+too easily, the distance changes (`WheelRows::rowPixels` in the launcher).
