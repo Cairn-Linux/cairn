@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ElementTree
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "cairn-provision.sh"
 SECRET = "Fake-Secret-7Q2x"
@@ -309,6 +310,43 @@ class LauncherWrapperTest(unittest.TestCase):
             next(i for i, line in enumerate(lines) if "systemd-cat --identifier=cairn-launcher true" in line),
             len(lines) - 1,
         )
+
+
+def session_installs():
+    """What install_session_files installs, as {target: (mode, source)},
+    with install_file stood in for."""
+    code, output, _ = run_steps('install_file() { echo "installs: $*"; }\ninstall_session_files')
+    assert code == 0, output
+    installs = {}
+    for line in output.splitlines():
+        if line.startswith("installs: "):
+            mode, source, target = line.split()[1:]
+            installs[target] = (mode, source)
+    return installs
+
+
+class KioskProgramsTest(unittest.TestCase):
+    # The kiosk's keys run their programs by name, through a PATH whose
+    # first folder is provisioning's (#244), so each must be installed there.
+    def test_every_program_the_keys_run_is_installed(self):
+        repo = SCRIPT.parent.parent
+        rc = ElementTree.parse(repo / "session/labwc/rc.xml")
+        programs = {action.get("command").split()[0] for action in rc.iter("action")
+                    if action.get("name") == "Execute"}
+        self.assertIn("cairn-volume", programs)
+        installs = session_installs()
+        for program in programs:
+            with self.subTest(program=program):
+                self.assertEqual(installs.get(f"/usr/local/bin/{program}"),
+                                 ("755", f"{repo}/session/bin/{program}"))
+
+    def test_the_volume_helper_is_labelled_with_the_others(self):
+        stubs = {"restorecon": '#!/bin/bash\necho "restorecon $*"\n'}
+        code, output, _ = run_steps("relabel", extra_stubs=stubs)
+        self.assertEqual(code, 0, output)
+        relabelled = [line for line in output.splitlines() if line.startswith("restorecon ")]
+        self.assertEqual(len(relabelled), 1)
+        self.assertIn(" /usr/local/bin/cairn-volume ", relabelled[0])
 
 
 class SteamForEntryTest(unittest.TestCase):

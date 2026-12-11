@@ -636,6 +636,8 @@ name in one of those folders would have run in place of Cairn's. The
 way out of a stuck app and the volume keys would then have been that
 program's. At L1 and L2 the Terminal cannot write files, and no other
 way for a child to put a program there is known, so this is hardening.
+Since 2026-12-11 the volume keys run `cairn-volume`, which runs `wpctl`,
+`flock` and `timeout` by name in its turn (ADR-0064).
 
 Why the `PATH` began there:
 
@@ -667,7 +669,8 @@ folder beside the file, and a `PATH` there replaces this one. The kiosk
 has no such folder, and a test checks that it stays so.
 
 So the programs labwc starts have the same `PATH`: the launcher,
-`cairn-give-up` and `wpctl`. The launcher starts each tile through
+`cairn-give-up` and `cairn-volume`, and so do the programs they run by
+name, `wpctl` among them. The launcher starts each tile through
 `systemd-run --user --scope`, which looks the program up with the
 launcher's `PATH` and then becomes that program, so the app keeps the
 same `PATH` (systemd v259, `src/run/run.c`). Steam at login is started
@@ -687,7 +690,10 @@ by name is in `/usr/bin`: `cairn-give-up`, `wpctl`, `cairn-launcher`,
 `cairn-log-out`, `systemd-run`, `flatpak`, `steam`, `scummvm`, and what
 `cairn-give-up`, `cairn-log-out` and Steam's own start script run by
 name. The one exception is `xterm`, which that script tries only when
-`zenity` cannot show an error, and which the image does not have. A
+`zenity` cannot show an error, and which the image does not have. That
+image came before `cairn-volume` (ADR-0064), which the build installs in
+`/usr/bin` beside `cairn-give-up`; `flock` and `timeout`, which it runs,
+are in `/usr/bin` on every Fedora. No image with it has been read yet. A
 computer set up by hand finds Cairn's programs in `/usr/local/bin`.
 
 The line is in the environment file, not in `cairn-session`, which
@@ -751,7 +757,7 @@ How it was checked:
 | Row | Where | Check |
 |---|---|---|
 | A game cannot open ScummVM's own menu (#215) | A real computer, in a child's session, keys from its own keyboard | Ctrl+F5 in a ScummVM game shows nothing and the game goes on, as it did in the VM. The decision on #215 asked for this try on real hardware. |
-| The kiosk finds its programs only in the system's folders (#244) | The VM, in a child's session, keys from the VM's own keyboard | labwc's `PATH` is `/usr/bin:/usr/bin:/bin`. Ctrl-Alt-Home ends a stuck app and the tiles come back. The volume keys change the volume and stop at 100%. A Steam game starts from its tile. The Terminal opens and `open` starts an app. The decision on #244 asked for this check. |
+| The kiosk finds its programs only in the system's folders (#244) | The VM, in a child's session, keys from the VM's own keyboard | labwc's `PATH` is `/usr/bin:/usr/bin:/bin`. Ctrl-Alt-Home ends a stuck app and the tiles come back. The volume keys change the volume and stop at 100%; Up turns a muted speaker back on, Down leaves it muted, and a held Mute toggles once, when the key comes up (ADR-0064). A Steam game starts from its tile. The Terminal opens and `open` starts an app. The decision on #244 asked for this check. |
 | A child cannot start or stop the system updater (#265) | The VM, on an image with the rule, while a child is logged in, and from a Guardian's login | Run once, in part, on 2026-11-12; the record is under "The rule (#35)" above. Seen then at L3, typed with keys in a terminal window on the child's screen: `systemctl start uupd.service`, `systemctl stop uupd.service` and `systemctl start uupd-manual.service` each answered "Access denied", no password box was in the screenshot a few seconds after each, and the unit was left as it was; `systemctl start bluetooth.service` brought a password box, asking for the account the installer made. At L1 and L2 the Terminal runs no such command, and lines typed there got the Terminal's own answers. The refusals at those levels were seen only from commands started from a root shell into the child's session; that the unit was left as it was is not shown there. Still to do: as a Guardian, `systemctl start uupd-manual.service` starts an update with no password, as before. `systemctl list-timers uupd.timer` still shows the nightly update waiting, and the morning after, the journal shows it ran. `journalctl -b -u polkit` has no "Error compiling script" line. For the known limit: does a password box open at all for a child at L1 or L2, and, at L3, can one program that a grown-up typed a password into for `bluetooth.service` then start `uupd.service`. |
 
 Screenshots and logs from the run are in the maintainer's work area, not the

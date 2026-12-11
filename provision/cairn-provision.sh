@@ -390,6 +390,8 @@ install_session_files() {
     install_file 755 "$REPO/session/bin/cairn-give-up" "$PREFIX/bin/cairn-give-up"
     # The child's own Log out in the launcher (ADR-0021, issue #44).
     install_file 755 "$REPO/session/bin/cairn-log-out" "$PREFIX/bin/cairn-log-out"
+    # The volume keys: up turns a muted speaker back on (ADR-0064, #171).
+    install_file 755 "$REPO/session/bin/cairn-volume" "$PREFIX/bin/cairn-volume"
     install_file 644 "$REPO/session/sessions/cairn.desktop" "$SHARE/sessions/cairn.desktop"
     # What a child's session may ask the system to do (issue #35). polkitd
     # watches the directory, so the rule applies without a restart.
@@ -939,6 +941,7 @@ relabel() {
     if command -v restorecon > /dev/null; then
         restorecon -R "$PREFIX/bin/cairn-launcher" "$PREFIX/bin/cairn-session" \
             "$PREFIX/bin/cairn-give-up" "$PREFIX/bin/cairn-log-out" "$PREFIX/bin/cairn-steam-for" \
+            "$PREFIX/bin/cairn-volume" \
             "$APPS" \
             "$PREFIX/libexec/cairn" "$PREFIX/lib64/cairn" "$SHARE" \
             /etc/sddm.conf.d /etc/pam.d/sddm /etc/polkit-1/rules.d /etc/systemd/logind.conf.d \

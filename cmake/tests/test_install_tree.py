@@ -36,6 +36,7 @@ EXPECTED = {
     "usr/bin/cairn-session": 0o755,
     # The group, cairn-guardian, is set when the image is made.
     "usr/bin/cairn-steam-for": 0o750,
+    "usr/bin/cairn-volume": 0o755,
     "usr/lib/sddm/sddm.conf.d/zz-cairn.conf": 0o644,
     "usr/lib/systemd/logind.conf.d/10-cairn-power.conf": 0o644,
     "usr/lib64/cairn/libCairnBrand.so": 0o755,

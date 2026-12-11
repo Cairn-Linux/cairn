@@ -1,0 +1,51 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+#
+# A laptop's volume keys in a child's kiosk (#43, #171, ADR-0064). labwc
+# runs this for each press of a volume key, and again for each repeat while
+# a key is held, 25 times a second.
+#
+# Up turns a muted speaker back on, then steps up, never past 100%: a child
+# whose sound is off presses up first, and before this a muted speaker went
+# up in silence. Down steps down and leaves a muted speaker muted. Mute
+# turns the sound off or on. labwc runs the actions of a key side by side,
+# with no shell, so "turn the sound on, then step up" has to be one program.
+set -ouex pipefail
+
+# The C locale, so wpctl writes its numbers the one way.
+export LC_ALL=C
+
+case "${1:-}" in
+    up | down | mute) key="$1" ;;
+    *)
+        echo "Usage: cairn-volume up|down|mute" >&2
+        exit 2
+        ;;
+esac
+
+lock="${XDG_RUNTIME_DIR:-/nonexistent}/cairn/volume.lock"
+
+# One press at a time. A press that comes while another is still at work,
+# as a held key's do, is dropped, so a slow computer steps more slowly and
+# never runs past where the key was let go. No lock must never mean no
+# volume keys.
+if exec 9>> "$lock"; then
+    flock --nonblock 9 || exit 0
+fi
+
+# wpctl, for two seconds at most, and without the lock: a wpctl that hung
+# on would otherwise hold it and drop every press after it.
+volume() {
+    timeout 2 wpctl "$@" 9>&- || echo "wpctl $* failed or took too long." >&2
+}
+
+case "$key" in
+    up)
+        volume set-mute @DEFAULT_AUDIO_SINK@ 0
+        volume set-volume --limit 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+        ;;
+    down) volume set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+    mute) volume set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+esac
+
+exit 0

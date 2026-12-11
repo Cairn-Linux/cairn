@@ -1,7 +1,7 @@
 # Cairn Linux — Roadmap and working plan
 
 **Status:** living document
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-11
 (D1–D8, D11–D14 closed; D15 deferred)
 
 `DESIGN.md` is the specification. This document is the plan for building it:
@@ -515,6 +515,19 @@ done, and what could sink it. Decisions that change the design get an ADR in
   store".
   DESIGN §6.1, §9.3, §3.2 and §14 Q3 and the network inventory (row
   5.24) now describe it. Nothing of it is built yet.
+- **Volume up turns the sound back on (2026-12-11, #171, ADR-0064,
+  proposed).** On the kids' laptop the speaker was found saved muted in
+  two children's logins, with nothing on the screen to say so, and
+  turning the sound back on fixed it. The volume keys ran `wpctl`
+  directly, and up only raised the level of a muted speaker. They now
+  run `session/bin/cairn-volume`: up turns a muted speaker back on, then
+  steps up 5%, never past 100%; down steps down and leaves a muted
+  speaker muted; Mute acts when the key comes up, so a held Mute toggles
+  once. One press runs at a time, and a repeat that comes while one is
+  at work is dropped, so a held key never piles up programs. The
+  maintainer decided that up turns the sound back on; the other rules
+  are Claude's defaults, for him to confirm. Tested with a stand-in
+  `wpctl`; not yet tried in the VM or on the laptop.
 - **ADR-0058 (2026-11-09, #299, accepted 2026-11-11): a child's language is the
   Guardian's to choose.** Plasma takes the language from
   `plasma-localerc`, not AccountsService, so ADR-0056 left a child free

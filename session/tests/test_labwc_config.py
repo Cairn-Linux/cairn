@@ -175,16 +175,32 @@ class LabwcConfigTest(unittest.TestCase):
         for name in ("EnableScrollWheelEmulation", "ToggleScrollWheelEmulation", "ToggleKeybinds"):
             self.assertNotIn(name.lower(), names)
 
-    def test_volume_keys_go_through_pipewire_and_stop_at_full(self):
+    def test_volume_keys_run_the_volume_helper(self):
+        # #171, ADR-0064: up turns a muted speaker back on, then steps up,
+        # so each key runs one program, by name (#244). What the helper
+        # asks of wpctl is checked in test_volume.py.
         keybinds = {k.get("key"): k for k in self.root.findall("./keyboard/keybind")}
-        commands = {
-            key: keybinds[key].find("action").get("command")
-            for key in ("XF86_AudioRaiseVolume", "XF86_AudioLowerVolume", "XF86_AudioMute")
+        expected = {
+            "XF86_AudioRaiseVolume": "cairn-volume up",
+            "XF86_AudioLowerVolume": "cairn-volume down",
+            "XF86_AudioMute": "cairn-volume mute",
         }
-        for command in commands.values():
-            self.assertTrue(command.startswith("wpctl "), command)
-            self.assertIn("@DEFAULT_AUDIO_SINK@", command)
-        self.assertIn("--limit 1.0", commands["XF86_AudioRaiseVolume"])
+        for key, command in expected.items():
+            with self.subTest(key=key):
+                bind = keybinds.get(key)
+                self.assertIsNotNone(bind, f"a {key} keybind")
+                actions = [(a.get("name"), a.get("command")) for a in bind.findall("action")]
+                self.assertEqual(actions, [("Execute", command)])
+
+    def test_a_held_mute_key_toggles_once_and_a_held_volume_key_steps_on(self):
+        # labwc repeats a held binding 25 times a second. A held Mute would
+        # turn the sound off and on over and over; on release it acts once.
+        # Up and Down repeat, as a volume key does anywhere else.
+        keybinds = {k.get("key"): k for k in self.root.findall("./keyboard/keybind")}
+        self.assertEqual(keybinds["XF86_AudioMute"].get("onRelease"), "yes")
+        for key in ("XF86_AudioRaiseVolume", "XF86_AudioLowerVolume"):
+            with self.subTest(key=key):
+                self.assertIn(keybinds[key].get("onRelease"), (None, "no"))
 
     def test_the_power_button_is_a_tap_to_ignore_and_a_hold_to_power_off(self):
         # ADR-0018, in logind's hands rather than the compositor's.
@@ -211,7 +227,7 @@ class LabwcConfigTest(unittest.TestCase):
         self.assertIn("srvrkeys:none", options)
 
     def test_the_kiosk_finds_its_programs_only_in_the_systems_folders(self):
-        # #244: the keys above run cairn-give-up and wpctl by name. labwc
+        # #244: the keys above run cairn-give-up and cairn-volume by name. labwc
         # finds them and the launcher through its own PATH, and the launcher
         # finds the programs it runs by name through the same one. The login's
         # PATH begins with two folders in the child's own home, where a
