@@ -311,6 +311,8 @@ The login screen is SDDM with a Cairn theme (ADR-0016, ADR-0020); the
 passwordless rule for L1 and L2 lives only in the greeter's PAM service.
 The login screen says when an account is locked and how long is left
 (ADR-0052).
+Anyone at the login screen can restart or power off the computer, after
+one question that starts on Back (ADR-0061).
 Everything that reads the groups uses one order (ADR-0023): an
 administrator (`cairn-guardian` or `wheel`) first, whatever else the
 account is in, then L1 and L2, then L3 and L4. An account Cairn did not
