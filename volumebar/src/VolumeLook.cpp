@@ -7,8 +7,9 @@
 
 namespace {
 
-// #171's "about two seconds": long enough to read the words, short enough
-// to be gone before the child looks back at the game.
+// #171's "about two seconds", gone before the child looks back at the game.
+// The words take a beginning reader longer than that; whether they need
+// longer is for child test 2 to show (ADR-0064).
 constexpr int defaultShowMilliseconds = 2000;
 
 } // namespace
@@ -33,6 +34,10 @@ int VolumeLook::level() const {
 
 bool VolumeLook::muted() const {
     return m_muted;
+}
+
+bool VolumeLook::silent() const {
+    return m_muted || m_level == 0 || !m_known;
 }
 
 int VolumeLook::showMilliseconds() const {

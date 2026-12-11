@@ -36,9 +36,17 @@ VolumeKeyWatch::Start VolumeKeyWatch::start(const QString& path,
     // Watched before it is locked: the helper writes only once the lock is
     // taken, so no write can come between the two unheard.
     if (!m_watcher.addPath(path)) {
+        m_file.close();
         return Start::Failed;
     }
-    return lock(patience);
+    const Start started = lock(patience);
+    if (started != Start::Listening) {
+        // Only the bar that holds the lock hears the keys, so a second bar
+        // never shows a second bar over the first.
+        m_watcher.removePath(path);
+        m_file.close();
+    }
+    return started;
 }
 
 VolumeKeyWatch::Start VolumeKeyWatch::lock(std::chrono::milliseconds patience) {

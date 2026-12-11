@@ -27,6 +27,37 @@ private slots:
         QVERIFY(look.known());
         QCOMPARE(look.level(), 42);
         QVERIFY(!look.muted());
+        QVERIFY(!look.silent());
+    }
+
+    // No sound comes out at 0%, muted or not, or when the answer cannot be
+    // read: the speaker then draws no waves.
+    void silentIsWhenNoSoundComesOut_data() {
+        QTest::addColumn<QByteArray>("answer");
+        QTest::addColumn<bool>("silent");
+        QTest::newRow("on") << QByteArray("Volume: 0.42") << false;
+        QTest::newRow("one step from silent") << QByteArray("Volume: 0.01") << false;
+        QTest::newRow("full") << QByteArray("Volume: 1.00") << false;
+        QTest::newRow("at 0%") << QByteArray("Volume: 0.00") << true;
+        QTest::newRow("muted") << QByteArray("Volume: 0.42 [MUTED]") << true;
+        QTest::newRow("muted at 0%") << QByteArray("Volume: 0.00 [MUTED]") << true;
+        QTest::newRow("not known") << QByteArray() << true;
+    }
+    void silentIsWhenNoSoundComesOut() {
+        QFETCH(const QByteArray, answer);
+        QFETCH(const bool, silent);
+        VolumeLook look;
+        look.show(answer);
+        QCOMPARE(look.silent(), silent);
+    }
+
+    // At 0% the sound is not muted: Mute there would turn it off.
+    void zeroIsNotMuted() {
+        VolumeLook look;
+        look.show("Volume: 0.00");
+        QVERIFY(look.known());
+        QVERIFY(!look.muted());
+        QVERIFY(look.silent());
     }
 
     // Down while muted still shows the level, under the cover.

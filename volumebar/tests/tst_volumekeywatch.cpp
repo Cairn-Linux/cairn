@@ -89,6 +89,23 @@ private slots:
         QCOMPARE(second.start(path, 100ms), VolumeKeyWatch::Start::AnotherBarRuns);
     }
 
+    // The second bar stops watching too, so its window could never show.
+    void aSecondBarHearsNothing() {
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("volume-bar"));
+        VolumeKeyWatch first;
+        QCOMPARE(first.start(path), VolumeKeyWatch::Start::Listening);
+        VolumeKeyWatch second;
+        QCOMPARE(second.start(path, 100ms), VolumeKeyWatch::Start::AnotherBarRuns);
+        const QSignalSpy firstHeard(&first, &VolumeKeyWatch::heard);
+        const QSignalSpy secondHeard(&second, &VolumeKeyWatch::heard);
+        write(path, "Volume: 0.42\n");
+        QTRY_COMPARE(firstHeard.count(), 1);
+        QTest::qWait(quietMilliseconds);
+        QCOMPARE(secondHeard.count(), 0);
+    }
+
     // A helper checking for a bar holds a shared lock for a moment; a bar
     // that starts just then waits it out. Here the system's own flock holds
     // one for 300 ms, as a stand-in for the helper's.
@@ -122,6 +139,30 @@ private slots:
         write(path, "Volume: 0.42\n");
         QTRY_COMPARE(heard.count(), 1);
         QCOMPARE(heard.first().first().toByteArray(), QByteArray("Volume: 0.42"));
+    }
+
+    // Up held at 100% writes the same line at every press, and so does Down
+    // at 0%; each is a press the bar shows (#171).
+    void theSameLineAgainIsHeardAgain_data() {
+        QTest::addColumn<QByteArray>("line");
+        QTest::newRow("full") << QByteArray("Volume: 1.00\n");
+        QTest::newRow("silent") << QByteArray("Volume: 0.00\n");
+    }
+    void theSameLineAgainIsHeardAgain() {
+        QFETCH(const QByteArray, line);
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("volume-bar"));
+        VolumeKeyWatch watch;
+        QCOMPARE(watch.start(path), VolumeKeyWatch::Start::Listening);
+        const QSignalSpy heard(&watch, &VolumeKeyWatch::heard);
+        write(path, line);
+        QTRY_VERIFY(heard.count() >= 1);
+        const qsizetype afterTheFirst = heard.count();
+        QTest::qWait(quietMilliseconds);
+        write(path, line);
+        QTRY_VERIFY(heard.count() > afterTheFirst);
+        QCOMPARE(heard.last().first().toByteArray(), line.chopped(1));
     }
 
     // wpctl gave nothing, and the helper wrote an empty line: still a press.

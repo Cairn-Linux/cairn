@@ -19,7 +19,8 @@ TestCase {
     height: Tokens.headingSize * 10
 
     readonly property string offWords: "The sound is off."
-    readonly property string notWorkingWords: "The sound is not working. Ask a grown-up."
+    readonly property string notWorkingWords: "The sound is not working."
+    readonly property string askWords: "Ask a grown-up."
     // The bar's windows, made with their look, as main.cpp makes the real one.
     property var windows: []
 
@@ -51,11 +52,14 @@ TestCase {
         Main {}
     }
 
-    function makeBar(level, muted, known) {
+    // What VolumeLook gives for one answer: silent is true at 0%, muted, or
+    // not known (tst_volumelook).
+    function makeBar(level, muted, known, silent) {
         const bar = createTemporaryObject(barComponent, stage.contentItem, {
             "level": level,
             "muted": muted,
-            "known": known
+            "known": known,
+            "silent": silent
         });
         verify(bar !== null);
         return bar;
@@ -99,39 +103,46 @@ TestCase {
         return found;
     }
 
+    // At 0% no sound comes out, so the speaker has no waves; it has no
+    // cross either, since the sound is not turned off, and Mute there would
+    // turn it off.
     function test_theFillFollowsTheLevel_data() {
         return [
             {
                 tag: "silent",
-                level: 0
+                level: 0,
+                silent: true
             },
             {
                 tag: "partway",
-                level: 42
+                level: 42,
+                silent: false
             },
             {
                 tag: "full",
-                level: 100
+                level: 100,
+                silent: false
             }
         ];
     }
 
     function test_theFillFollowsTheLevel(data) {
-        const bar = makeBar(data.level, false, true);
+        const bar = makeBar(data.level, false, true, data.silent);
         const fill = findChild(bar, "volumeFill");
         fuzzyCompare(fill.width, fill.room * data.level / 100, 0.01);
         compare(fill.opacity, 1);
         compare(findChild(bar, "volumeTrack").visible, true);
-        compare(findChild(bar, "speakerWaves").visible, true);
+        compare(findChild(bar, "speakerWaves").visible, !data.silent);
         compare(findChild(bar, "speakerCross").visible, false);
         compare(findChild(bar, "volumeWords").visible, false);
+        compare(findChild(bar, "volumeAskAGrownUp").visible, false);
         compare(bar.Accessible.role, Accessible.Indicator);
         compare(bar.Accessible.name, "Volume, " + data.level + " percent");
     }
 
     // The fill fills the track's inside at 100%, and stays inside it.
     function test_aFullFillStaysInsideTheTrack() {
-        const bar = makeBar(100, false, true);
+        const bar = makeBar(100, false, true, false);
         const track = findChild(bar, "volumeTrack");
         const fill = findChild(bar, "volumeFill");
         verify(fill.width > 0);
@@ -139,13 +150,14 @@ TestCase {
         compare(fill.y * 2 + fill.height, track.height);
     }
 
-    // Down while muted still moves the fill, under a cover, and the cross
-    // takes the waves' place.
+    // Down while muted still moves the fill, faded and still 3:1 on the
+    // card (Tokens.fillOffOpacity), and the cross takes the waves' place.
     function test_mutedSaysTheSoundIsOff() {
-        const bar = makeBar(35, true, true);
+        const bar = makeBar(35, true, true, true);
         const fill = findChild(bar, "volumeFill");
         fuzzyCompare(fill.width, fill.room * 0.35, 0.01);
-        compare(fill.opacity, Tokens.coveredOpacity);
+        compare(fill.opacity, Tokens.fillOffOpacity);
+        verify(fill.opacity > Tokens.coveredOpacity);
         compare(findChild(bar, "volumeTrack").visible, true);
         compare(findChild(bar, "speakerCross").visible, true);
         compare(findChild(bar, "speakerWaves").visible, false);
@@ -154,13 +166,14 @@ TestCase {
         compare(words.text, testCase.offWords);
         compare(words.Accessible.role, Accessible.StaticText);
         compare(words.Accessible.name, testCase.offWords);
+        compare(findChild(bar, "volumeAskAGrownUp").visible, false);
         compare(bar.Accessible.name, "Volume, sound off");
     }
 
     // An answer that could not be read: no level to show, and words that
     // send the child to a grown-up.
     function test_notWorkingSaysSo() {
-        const bar = makeBar(0, false, false);
+        const bar = makeBar(0, false, false, true);
         compare(findChild(bar, "volumeTrack").visible, false);
         compare(findChild(bar, "speakerCross").visible, true);
         compare(findChild(bar, "speakerWaves").visible, false);
@@ -168,59 +181,73 @@ TestCase {
         compare(words.visible, true);
         compare(words.text, testCase.notWorkingWords);
         compare(words.Accessible.name, testCase.notWorkingWords);
+        const ask = findChild(bar, "volumeAskAGrownUp");
+        compare(ask.visible, true);
+        compare(ask.text, testCase.askWords);
+        compare(ask.Accessible.role, Accessible.StaticText);
+        compare(ask.Accessible.name, testCase.askWords);
         compare(bar.Accessible.name, "Volume, the sound is not working");
     }
 
-    // The card grows to hold the words, and is no taller than it needs to
-    // be without them.
+    // The card grows to hold the words, each sentence under the last, and
+    // is no taller than it needs to be without them.
     function test_theCardHoldsItsWords() {
-        const on = makeBar(42, false, true);
-        const off = makeBar(42, true, true);
-        const words = findChild(off, "volumeWords");
+        const on = makeBar(42, false, true, false);
+        const off = makeBar(42, true, true, true);
+        const notWorking = makeBar(0, false, false, true);
+        const offWords = findChild(off, "volumeWords");
         verify(off.implicitHeight > on.implicitHeight);
-        verify(words.y + words.height <= off.implicitHeight);
-        verify(words.x >= 0 && words.x + words.width <= off.implicitWidth);
+        fuzzyCompare(offWords.y + offWords.height + off.padding, off.implicitHeight, 1);
+        verify(offWords.x >= 0 && offWords.x + offWords.width <= off.implicitWidth);
+        const why = findChild(notWorking, "volumeWords");
+        const ask = findChild(notWorking, "volumeAskAGrownUp");
+        verify(notWorking.implicitHeight > off.implicitHeight);
+        compare(ask.y, why.y + why.height);
+        fuzzyCompare(ask.y + ask.height + notWorking.padding, notWorking.implicitHeight, 1);
         const speaker = findChild(on, "speaker");
         verify(speaker.y + speaker.height <= on.implicitHeight);
     }
 
-    // A child's smallest text is 18 px (CLAUDE.md), even when the words are
-    // made smaller to fit.
-    function test_noWordsAreSmallerThanAChildsSmallest_data() {
+    // Every sentence is at a heading's size, in both states that have
+    // words: nothing is made smaller to fit, so no word is ever below a
+    // child's smallest text, 18 px (CLAUDE.md), and the two states read
+    // alike.
+    function test_theWordsAreAtAHeadingsSize_data() {
         return [
             {
                 tag: "muted",
                 muted: true,
-                known: true
+                known: true,
+                sentences: 1
             },
             {
                 tag: "not working",
                 muted: false,
-                known: false
+                known: false,
+                sentences: 2
             }
         ];
     }
 
-    function test_noWordsAreSmallerThanAChildsSmallest(data) {
-        const bar = makeBar(42, data.muted, data.known);
+    function test_theWordsAreAtAHeadingsSize(data) {
+        const bar = makeBar(42, data.muted, data.known, true);
         let texts = 0;
         for (const item of everything(bar)) {
             if (item instanceof Text && item.visible) {
                 ++texts;
-                verify(item.font.pixelSize >= Tokens.minChild, item.objectName);
-                verify(item.minimumPixelSize >= Tokens.minChild, item.objectName);
+                compare(item.font.pixelSize, Tokens.headingSize, item.objectName);
+                compare(item.fontInfo.pixelSize, Math.round(Tokens.headingSize), item.objectName);
                 verify(item.fontInfo.pixelSize >= Tokens.minChild, item.objectName);
-                verify(item.lineCount <= 2, item.objectName);
                 compare(item.truncated, false);
             }
         }
-        compare(texts, 1);
+        compare(texts, data.sentences);
     }
 
     // There is nothing to press, and nothing takes the focus.
     function test_nothingTakesAKeyOrATap() {
-        for (const state of [[42, false, true], [42, true, true], [0, false, false]]) {
-            const bar = makeBar(state[0], state[1], state[2]);
+        for (const state of [[42, false, true, false], [42, true, true, true], [0, false, false, true]]) {
+            const bar = makeBar(state[0], state[1], state[2], state[3]);
             for (const thing of everything(bar)) {
                 verify(!(thing instanceof MouseArea));
                 verify(!(thing instanceof TapHandler));
@@ -251,6 +278,9 @@ TestCase {
         verify((window.flags & Qt.FramelessWindowHint) !== 0);
         // Only the card is drawn.
         compare(window.color.a, 0);
+        // What a screen reader would call it; the surface never has the
+        // focus, so nothing reads it out yet (ADR-0064).
+        compare(window.title, "Volume");
     }
 
     // Nothing shows at login; each press shows the bar, sized to it, for
@@ -265,9 +295,42 @@ TestCase {
         compare(bar.level, 42);
         compare(bar.muted, true);
         compare(bar.known, true);
+        compare(bar.silent, true);
         compare(window.width, bar.implicitWidth);
         compare(window.height, bar.implicitHeight);
         compare(findChild(bar, "volumeWords").text, testCase.offWords);
+        tryCompare(window, "visible", false);
+    }
+
+    // Up at 100% and Down at 0% still show the bar, so the child sees the
+    // key worked (#171); at 0% the speaker has no waves.
+    function test_theWindowShowsAtFullAndAtSilent_data() {
+        return [
+            {
+                tag: "full",
+                answer: "Volume: 1.00",
+                level: 100,
+                waves: true
+            },
+            {
+                tag: "silent",
+                answer: "Volume: 0.00",
+                level: 0,
+                waves: false
+            }
+        ];
+    }
+
+    function test_theWindowShowsAtFullAndAtSilent(data) {
+        const window = makeWindow();
+        window.look.show(data.answer);
+        compare(window.visible, true);
+        const bar = findChild(window.contentItem, "volumeBar");
+        compare(bar.level, data.level);
+        compare(findChild(bar, "speakerWaves").visible, data.waves);
+        compare(findChild(bar, "speakerCross").visible, false);
+        compare(findChild(bar, "volumeWords").visible, false);
+        compare(window.height, bar.implicitHeight);
         tryCompare(window, "visible", false);
     }
 }

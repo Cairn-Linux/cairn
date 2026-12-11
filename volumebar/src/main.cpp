@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include "VolumeBarStart.h"
 #include "VolumeKeyWatch.h"
 #include "VolumeLook.h"
 
@@ -34,8 +35,9 @@ int main(int argc, char* argv[]) {
     QGuiApplication::setQuitOnLastWindowClosed(false);
 
     VolumeKeyWatch watch;
+    VolumeLook look;
     const QString path = VolumeKeyWatch::sessionPath();
-    switch (watch.start(path)) {
+    switch (VolumeBarStart::listen(watch, look, path)) {
     case VolumeKeyWatch::Start::Listening:
         break;
     case VolumeKeyWatch::Start::AnotherBarRuns:
@@ -47,9 +49,6 @@ int main(int argc, char* argv[]) {
             << QStringLiteral("Could not watch %1, so no bar shows the volume.").arg(path);
         return EXIT_FAILURE;
     }
-
-    VolumeLook look;
-    QObject::connect(&watch, &VolumeKeyWatch::heard, &look, &VolumeLook::show);
 
     QQmlApplicationEngine engine;
     engine.setInitialProperties({{QStringLiteral("look"), QVariant::fromValue(&look)}});

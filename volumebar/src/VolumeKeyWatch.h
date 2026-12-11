@@ -29,7 +29,7 @@ public:
     // Makes the file, starts to watch it and takes its lock. A helper that
     // is checking for a bar holds a lock on the file for a moment, so the
     // lock is tried again until patience runs out. Nothing that is already
-    // in the file is heard.
+    // in the file is heard, and nothing at all unless it is Listening.
     Start start(const QString& path, std::chrono::milliseconds patience = std::chrono::seconds(1));
     // $XDG_RUNTIME_DIR/cairn/volume-bar, where cairn-volume writes in a session.
     static QString sessionPath();

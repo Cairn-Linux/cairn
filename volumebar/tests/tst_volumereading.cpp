@@ -24,6 +24,12 @@ private slots:
         QTest::newRow("louder than full") << QByteArray("Volume: 1.50") << 150 << false;
         // 0.07 * 100 is 7.000000000000001 in a double; the level is 7.
         QTest::newRow("a step from silent") << QByteArray("Volume: 0.07") << 7 << false;
+        // 0.29 * 100 is 28.999999999999996, and 0.57 and 0.58 fall just
+        // short the same way: rounded, never cut off. Plasma or another
+        // tool can set such a level.
+        QTest::newRow("just under 29") << QByteArray("Volume: 0.29") << 29 << false;
+        QTest::newRow("just under 57") << QByteArray("Volume: 0.57") << 57 << false;
+        QTest::newRow("just under 58") << QByteArray("Volume: 0.58") << 58 << false;
     }
     void readsWpctlsAnswer() {
         QFETCH(const QByteArray, line);

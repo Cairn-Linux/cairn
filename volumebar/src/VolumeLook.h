@@ -25,6 +25,10 @@ class VolumeLook : public QObject {
     // How loud, from 0 to 100.
     Q_PROPERTY(int level READ level NOTIFY lookChanged)
     Q_PROPERTY(bool muted READ muted NOTIFY lookChanged)
+    // Whether no sound comes out: muted, at 0%, or not known. The speaker
+    // then has no waves, so its drawing never says the sound is on when the
+    // child hears nothing.
+    Q_PROPERTY(bool silent READ silent NOTIFY lookChanged)
     // How long each press shows the bar. Tests make it shorter.
     Q_PROPERTY(int showMilliseconds READ showMilliseconds WRITE setShowMilliseconds NOTIFY
                    showMillisecondsChanged)
@@ -36,6 +40,7 @@ public:
     bool known() const;
     int level() const;
     bool muted() const;
+    bool silent() const;
     int showMilliseconds() const;
     void setShowMilliseconds(int milliseconds);
 

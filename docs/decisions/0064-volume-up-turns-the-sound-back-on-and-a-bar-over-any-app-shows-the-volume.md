@@ -113,14 +113,20 @@ compiles against one could not be built or tested there.
   its own program, not a window of the launcher's.
 
 **What the bar shows.**
-- A drawn speaker, and beside it a track whose fill is the level.
-- Muted: a cross in place of the speaker's waves, the fill faded to the
-  covered opacity, and "The sound is off."
+- A drawn speaker, and beside it a track whose fill is the level. The
+  speaker has its waves only while sound comes out: at 0% it has none,
+  and no cross, since the sound is not turned off.
+- Muted: a cross in place of the speaker's waves, the fill faded to
+  `Tokens.fillOffOpacity` (0.45, 3.58:1 on the Ink card), and "The sound
+  is off."
 - An answer it cannot read, from a PipeWire that is down or has no
-  speaker yet: a cross, no track, and "The sound is not working. Ask a
-  grown-up."
+  speaker yet: a cross, no track, and "The sound is not working." with
+  "Ask a grown-up." on a line of its own.
+- The words are at a heading's size, one sentence to a line; a longer
+  translation wraps and the card grows, and nothing is made smaller.
 - No number on the screen. The accessible name carries it: "Volume, 40
-  percent", "Volume, sound off", "Volume, the sound is not working".
+  percent", "Volume, sound off", "Volume, the sound is not working". The
+  window's title is "Volume".
 - Nothing moves, flashes or changes colour (ADR-0028).
 
 **The new dependency: KDE's LayerShellQt, at run time only.**
@@ -153,6 +159,10 @@ compiles against one could not be built or tested there.
   a held key steps at the speed the computer manages, and a quick second
   tap can be lost. A Mute waits its turn, so two quick taps both count.
 - Mute acts on release, so it answers a moment later than Up and Down.
+- The window's title and the accessible names are groundwork for
+  Phase 3 (ADR-0008). The surface never has the focus, so no screen
+  reader reads them; it would need the bar to announce each change, as
+  Qt's `Accessible.announce()` does.
 - Nothing shows between presses: a speaker muted at login still shows
   nothing until a key is pressed. A sign at the tiles, beside the
   battery, would close that gap. It is a question for the maintainer,

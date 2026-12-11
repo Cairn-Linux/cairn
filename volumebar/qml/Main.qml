@@ -14,6 +14,8 @@ Window {
 
     required property VolumeLook look
 
+    //: The volume bar's window, as a screen reader names it.
+    title: qsTr("Volume")
     width: bar.implicitWidth
     height: bar.implicitHeight
     visible: look.shown
@@ -42,5 +44,6 @@ Window {
         level: window.look.level
         muted: window.look.muted
         known: window.look.known
+        silent: window.look.silent
     }
 }

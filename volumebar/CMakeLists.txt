@@ -21,6 +21,7 @@ set(volumebar_sources
     src/VolumeReading.h src/VolumeReading.cpp
     src/VolumeKeyWatch.h src/VolumeKeyWatch.cpp
     src/VolumeLook.h src/VolumeLook.cpp
+    src/VolumeBarStart.h src/VolumeBarStart.cpp
 )
 set(volumebar_qml_files qml/Main.qml qml/VolumeBar.qml)
 set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
@@ -72,6 +73,13 @@ target_link_libraries(tst_volumelook PRIVATE Qt6::Qml Qt6::Test)
 set_target_properties(tst_volumelook PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
 add_test(NAME volumelook COMMAND tst_volumelook)
 
+# main.cpp's start: the watch, the look and the line that joins them.
+qt_add_executable(tst_volumebarstart tests/tst_volumebarstart.cpp ${volumebar_sources})
+target_include_directories(tst_volumebarstart PRIVATE src)
+target_link_libraries(tst_volumebarstart PRIVATE Qt6::Qml Qt6::Test)
+set_target_properties(tst_volumebarstart PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+add_test(NAME volumebarstart COMMAND tst_volumebarstart)
+
 # Compile the same module into the Quick Test host, the real Main.qml
 # included. The host runs only its own file, tests/tst_volumebar.qml.
 qt_add_executable(tst_volumebar tests/tst_volumebar.cpp)
@@ -96,6 +104,10 @@ add_test(NAME volume_bar_wrapper
         "${CMAKE_CURRENT_BINARY_DIR}/bin/cairn-volume-bar"
 )
 
-set_tests_properties(volumereading volumekeywatch volumelook volumebar volume_bar_wrapper PROPERTIES
+# Several wait on files and locks, so one that never ends fails instead of
+# holding up the whole run.
+set_tests_properties(volumereading volumekeywatch volumelook volumebarstart volumebar
+    volume_bar_wrapper PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_IMPORT_PATH=${QT_QML_OUTPUT_DIRECTORY}"
+    TIMEOUT 120
 )

@@ -18,10 +18,13 @@ bar sees the lock and leaves.
 
 - `src/`: `VolumeKeyWatch` hears each write; `VolumeReading` reads
   wpctl's line; `VolumeLook` decides what shows: how loud, whether the
-  sound is off, or that the sound is not working, for two seconds after
-  each press. `main.cpp` starts them and the window.
-- `qml/`: `VolumeBar.qml` draws the bar: a speaker, a track whose fill is
-  the level, and one sentence when the sound is off or not working.
+  sound is off, whether any sound comes out, or that the sound is not
+  working, for two seconds after each press. `VolumeBarStart` joins the
+  watch to the look, and `main.cpp` runs it, then makes the window.
+- `qml/`: `VolumeBar.qml` draws the bar: a speaker, with waves only while
+  sound comes out and a cross while the sound is off or not working, a
+  track whose fill is the level, faded while the sound is off, and the
+  words when the sound is off or not working, one sentence to a line.
   `Main.qml` puts it on a wlr-layer-shell surface on the overlay layer,
   through KDE's LayerShellQt, which Plasma brings: labwc draws that layer
   above every window. The surface takes no key, click or tap, asks for
@@ -31,8 +34,9 @@ bar sees the lock and leaves.
   notes to the journal: `journalctl -t cairn-volume-bar`.
 - `tests/`: all offscreen. wpctl's lines, the file and its lock (against
   a stand-in for the helper's lock, the system's own `flock`), the look
-  and its two seconds, the drawing and the window's layer-shell settings
-  (a Quick Test of its own, `tst_volumebar.qml`), and the wrapper CMake
+  and its two seconds, main's start, from a line in the file to the look
+  that shows it, the drawing and the window's layer-shell settings (a
+  Quick Test of its own, `tst_volumebar.qml`), and the wrapper CMake
   makes, with stand-ins.
 - `i18n/volumebar_en.ts`: the English catalogue. Refresh it with
   `cmake --build --preset debug --target volumebar_lupdate`.
