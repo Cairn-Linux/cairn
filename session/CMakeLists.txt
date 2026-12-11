@@ -11,6 +11,8 @@ endforeach()
 cairn_install_file(SOURCE bin/cairn-steam-visit DESTINATION "${CAIRN_LIBEXECDIR}" MODE 755)
 cairn_install_file(SOURCE labwc/rc.xml DESTINATION "${CAIRN_DATADIR}/labwc" MODE 644)
 cairn_install_file(SOURCE labwc/environment DESTINATION "${CAIRN_DATADIR}/labwc" MODE 644)
+# Starts the volume bar beside the launcher (ADR-0064). labwc reads it with sh.
+cairn_install_file(SOURCE labwc/autostart DESTINATION "${CAIRN_DATADIR}/labwc" MODE 644)
 # Read by an L3 or L4 child's Plasma only, through the XDG_CONFIG_DIRS
 # cairn-session gives them (ADR-0058). UserFeedback.conf turns KDE's usage
 # reports off there (#36).

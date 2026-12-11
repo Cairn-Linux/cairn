@@ -380,6 +380,8 @@ install_file() {
 install_session_files() {
     install_file 644 "$REPO/session/labwc/rc.xml" "$SHARE/labwc/rc.xml"
     install_file 644 "$REPO/session/labwc/environment" "$SHARE/labwc/environment"
+    # Starts the volume bar beside the launcher (ADR-0064).
+    install_file 644 "$REPO/session/labwc/autostart" "$SHARE/labwc/autostart"
     # What an L3 or L4 child's Plasma hides (ADR-0058), and KDE's usage
     # reports off there (#36).
     install_file 644 "$REPO/session/child-xdg/kdeglobals" "$SHARE/child-xdg/kdeglobals"
@@ -457,6 +459,30 @@ fi
 exec "${launcher[@]}"
 WRAPPER
     install_file 755 "$wrapper" "$PREFIX/bin/cairn-launcher"
+    rm "$wrapper"
+}
+
+# The kiosk's volume bar (ADR-0064), which labwc's autostart runs by name.
+# Like the launcher, it finds the brand's library through its wrapper.
+install_volume_bar() {
+    local build="$REPO/build/release"
+    install_file 755 "$build/launcher/volumebar/cairn-volume-bar" "$PREFIX/libexec/cairn/cairn-volume-bar"
+    local wrapper
+    wrapper="$(mktemp)"
+    cat > "$wrapper" <<'BAR'
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Installed by provision/cairn-provision.sh; not the Phase 1 packaging.
+export LD_LIBRARY_PATH=/usr/local/lib64/cairn
+bar=(/usr/local/libexec/cairn/cairn-volume-bar "$@")
+# The bar's notes for a grown-up go to the journal under its own name:
+# journalctl -t cairn-volume-bar. No journal must never mean no bar.
+if systemd-cat --identifier=cairn-volume-bar true > /dev/null 2>&1; then
+    exec systemd-cat --identifier=cairn-volume-bar "${bar[@]}"
+fi
+exec "${bar[@]}"
+BAR
+    install_file 755 "$wrapper" "$PREFIX/bin/cairn-volume-bar"
     rm "$wrapper"
 }
 
@@ -941,7 +967,7 @@ relabel() {
     if command -v restorecon > /dev/null; then
         restorecon -R "$PREFIX/bin/cairn-launcher" "$PREFIX/bin/cairn-session" \
             "$PREFIX/bin/cairn-give-up" "$PREFIX/bin/cairn-log-out" "$PREFIX/bin/cairn-steam-for" \
-            "$PREFIX/bin/cairn-volume" \
+            "$PREFIX/bin/cairn-volume" "$PREFIX/bin/cairn-volume-bar" \
             "$APPS" \
             "$PREFIX/libexec/cairn" "$PREFIX/lib64/cairn" "$SHARE" \
             /etc/sddm.conf.d /etc/pam.d/sddm /etc/polkit-1/rules.d /etc/systemd/logind.conf.d \
@@ -967,6 +993,7 @@ main() {
     install_flatpaks
     install_session_files
     install_launcher
+    install_volume_bar
     install_display_manager
     install_greeter
     protect_guardians

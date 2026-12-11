@@ -66,6 +66,9 @@ Colours, type, focus rings and radii come from `Cairn.Brand.Tokens`.
   game's picture is the picture step's copy for its app id, in the folder
   `--pictures` names, so a picture copied later reaches every child who
   has the game, and the games file names none (ADR-0047, #205).
+- **Slice 14 (2026-12-11):** the kiosk's volume bar (ADR-0064, #171), a
+  program of its own in `volumebar/`, which labwc's autostart starts
+  beside the launcher. See "The volume bar" below.
 - **Footprint (2026-09-08):** about 145 MB proportional idle in the VM,
   first frame 0.2 s after exec; the table is in
   `../docs/research/launcher-footprint.md`.
@@ -445,6 +448,53 @@ child sees no battery until UPower's next change, which is read in full.
 The bar goes with the tiles, so nothing shows over a game.
 To compare what the launcher shows with UPower's own reading, run
 `upower -i /org/freedesktop/UPower/devices/DisplayDevice`.
+
+## The volume bar
+
+After each volume key a small bar shows the volume for two seconds, over
+any app, a game that fills the screen included (ADR-0064, #171).
+It is a program of its own, `cairn-volume-bar`, not a window of the
+launcher's: labwc ends the session when the launcher ends, so a fault in
+the bar must not take the launcher with it.
+labwc's `autostart` (`../session/labwc/autostart`) starts it once a
+session, just after the launcher.
+
+The volume keys run `../session/bin/cairn-volume`, which changes the
+volume with `wpctl` and then writes wpctl's own answer, such as
+`Volume: 0.42 [MUTED]`, into `$XDG_RUNTIME_DIR/cairn/volume-bar`.
+The bar makes that file at start and holds a lock on it for as long as
+it runs, so the helper writes only to a bar that is there, and a second
+bar sees the lock and leaves.
+`VolumeKeyWatch` hears each write; `VolumeReading` reads wpctl's line;
+`VolumeLook` decides what shows: how loud, whether the sound is off, or
+that the sound is not working, for two seconds after each press;
+`VolumeBar.qml` draws it, a speaker, a track whose fill is the level, and
+one sentence when the sound is off or not working.
+`Main.qml` puts it on a wlr-layer-shell surface on the overlay layer,
+through KDE's LayerShellQt, which Plasma brings: labwc draws that layer
+above every window. The surface takes no key, click or tap, asks for
+nothing when it shows, and is gone while the bar is hidden.
+The bar draws with the CPU, so it opens no GPU, and it runs only under
+Wayland; started anywhere else it says so in one line and stops.
+Its notes go to the journal: `journalctl -t cairn-volume-bar`.
+
+Its tests run offscreen: wpctl's lines, the file and its lock (against a
+stand-in for the helper's lock, the system's own `flock`), the look and
+its two seconds, the drawing and the window's layer-shell settings (a
+Quick Test of its own, `tests/tst_volumebar.qml`), and the wrapper CMake
+makes, with stand-ins. Refresh its English catalogue with
+`cmake --build --preset debug --target volumebar_lupdate`.
+
+On the dev PC, a nested labwc started as above runs the repository's
+`autostart` too, and finds no `cairn-volume-bar`, so it prints "command
+not found"; the volume keys likewise find no `cairn-volume`, and do
+nothing. To see the bar there, add
+`-s ./build/debug/launcher/volumebar/cairn-volume-bar` to the nested
+command, then, from another terminal, write a line as the helper would:
+
+```sh
+printf 'Volume: 0.42 [MUTED]\n' > "$XDG_RUNTIME_DIR/cairn/volume-bar"
+```
 
 ## Requirements carried from the design
 

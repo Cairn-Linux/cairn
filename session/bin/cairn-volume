@@ -10,6 +10,9 @@
 # up in silence. Down steps down and leaves a muted speaker muted. Mute
 # turns the sound off or on. labwc runs the actions of a key side by side,
 # with no shell, so "turn the sound on, then step up" has to be one program.
+#
+# Then it tells the kiosk's volume bar, cairn-volume-bar, what wpctl says
+# now, so every press shows, at 0% and at 100% too, over any app.
 set -ouex pipefail
 
 # The C locale, so wpctl writes its numbers the one way.
@@ -23,7 +26,8 @@ case "${1:-}" in
         ;;
 esac
 
-lock="${XDG_RUNTIME_DIR:-/nonexistent}/cairn/volume.lock"
+bar="${XDG_RUNTIME_DIR:-/nonexistent}/cairn/volume-bar"
+lock="${bar%/*}/volume.lock"
 
 # One press at a time. A press that comes while another is still at work,
 # as a held key's do, is dropped, so a slow computer steps more slowly and
@@ -48,4 +52,17 @@ case "$key" in
     mute) volume set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
 esac
 
+# What PipeWire says now: wpctl's first line, or an empty line when it gives
+# none, as before WirePlumber has chosen a speaker. The bar says the sound is
+# not working for anything it cannot read.
+answer="$(timeout 2 wpctl get-volume @DEFAULT_AUDIO_SINK@ 9>&-)" || answer=""
+
+# The bar holds a lock on its file for as long as it runs, so a lock that is
+# free means there is no bar to tell. This is still under the press's lock,
+# so the file always ends with the newest state.
+if exec 8< "$bar" && ! flock --nonblock --shared 8; then
+    printf '%s\n' "${answer%%$'\n'*}" > "$bar"
+else
+    echo "No volume bar is running, so nothing shows the change." >&2
+fi
 exit 0

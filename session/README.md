@@ -29,6 +29,10 @@ What is here:
   where the login's `PATH` begins (#244). Steam, which the launcher
   starts as a service, gets the user manager's `PATH` instead. labwc
   would also read an `environment.d` folder here, so there is none.
+  `autostart`: one line, `cairn-volume-bar &`, which labwc runs with `sh`
+  just after it starts the launcher, so the kiosk's volume bar
+  (`../launcher/volumebar/`, ADR-0064) waits out of sight for the whole
+  session. There is no `shutdown` file, which labwc would run as it ends.
   Fullscreen is the compositor's decision, made per session, never a
   launcher option.
 - `bin/cairn-session`: the dispatcher (ADR-0012). Reads the account's
@@ -105,8 +109,13 @@ What is here:
   `$XDG_RUNTIME_DIR/cairn/volume.lock`, and a press that comes while
   another is still at work is dropped, so a held key never piles up
   programs, and a slow computer steps more slowly and stops where the key
-  was let go. No lock and a `wpctl` that fails never stop the volume keys;
-  what failed goes to the journal as `cairn-kiosk`.
+  was let go. Then it asks `wpctl get-volume` and writes the answer's
+  first line, such as `Volume: 0.42 [MUTED]`, or an empty line when wpctl
+  gave none, into `$XDG_RUNTIME_DIR/cairn/volume-bar`, which the volume
+  bar watches. It writes only while the bar holds its lock on that file,
+  so a bar that crashed is not written to in vain. No bar, no lock and a
+  `wpctl` that fails never stop the volume keys; what failed, and a press
+  no bar was there to show, go to the journal as `cairn-kiosk`.
 - `bin/cairn-steam-visit`: a grown-up's way into a child's own Steam from
   their own Plasma login (ADR-0032, proposed). The Guardian runs it through
   `pkexec`, which asks for their password each time (on a fresh install
@@ -211,7 +220,8 @@ stand-ins for `id`, `labwc` and `startplasma-wayland`, and runs
 `cairn-steam-visit` with stand-ins for `id`, `getent`, `loginctl`,
 `pgrep`, `systemd-run` and the rest, and `cairn-volume` with a stand-in
 `wpctl` and the system's own `flock` and `timeout`, so no test changes the
-computer's sound.
+computer's sound, and with the test itself holding the bar's lock, so no
+test starts a real bar.
 Where a systemd user manager is running, it also runs `cairn-give-up` for
 real against a frozen stand-in in a scope of its own, with `pkill` stubbed
 out so no real app is touched; CTest runs all ten.

@@ -1,0 +1,13 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# The volume bar as labwc's autostart starts it in the kiosk, made by CMake
+# from launcher/volumebar/bin/cairn-volume-bar.in (ADR-0038, ADR-0064).
+# Provisioning writes its own.
+set -ouex pipefail
+bar=(@CAIRN_FULL_LIBEXECDIR@/cairn-volume-bar "$@")
+# The bar's notes for a grown-up go to the journal under its own name:
+# journalctl -t cairn-volume-bar. No journal must never mean no bar.
+if systemd-cat --identifier=cairn-volume-bar true > /dev/null 2>&1; then
+    exec systemd-cat --identifier=cairn-volume-bar "${bar[@]}"
+fi
+exec "${bar[@]}"

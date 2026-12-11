@@ -524,10 +524,18 @@ done, and what could sink it. Decisions that change the design get an ADR in
   steps up 5%, never past 100%; down steps down and leaves a muted
   speaker muted; Mute acts when the key comes up, so a held Mute toggles
   once. One press runs at a time, and a repeat that comes while one is
-  at work is dropped, so a held key never piles up programs. The
-  maintainer decided that up turns the sound back on; the other rules
-  are Claude's defaults, for him to confirm. Tested with a stand-in
-  `wpctl`; not yet tried in the VM or on the laptop.
+  at work is dropped, so a held key never piles up programs. After each
+  key a small bar shows the volume for two seconds, over any app, a game
+  that fills the screen included: the level as a fill, and "The sound is
+  off." or "The sound is not working. Ask a grown-up." when it is.
+  `cairn-volume-bar`, one for each kiosk session, started by labwc's
+  `autostart`, draws it on the wlr-layer-shell overlay layer through
+  KDE's LayerShellQt, which Plasma brings, and takes no key, click or
+  tap. The maintainer decided that up turns the sound back on and that
+  the bar shows over any app; the other rules are Claude's defaults, for
+  him to confirm. Tested with a stand-in `wpctl`, in C++ and offscreen
+  in QML, and headless under labwc 0.20.2 with Cairn's own `rc.xml` and
+  `autostart` (ADR-0064, Record); not yet in the VM or on the laptop.
 - **ADR-0058 (2026-11-09, #299, accepted 2026-11-11): a child's language is the
   Guardian's to choose.** Plasma takes the language from
   `plasma-localerc`, not AccountsService, so ADR-0056 left a child free

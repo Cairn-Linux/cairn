@@ -37,6 +37,7 @@ EXPECTED = {
     # The group, cairn-guardian, is set when the image is made.
     "usr/bin/cairn-steam-for": 0o750,
     "usr/bin/cairn-volume": 0o755,
+    "usr/bin/cairn-volume-bar": 0o755,
     "usr/lib/sddm/sddm.conf.d/zz-cairn.conf": 0o644,
     "usr/lib/systemd/logind.conf.d/10-cairn-power.conf": 0o644,
     "usr/lib64/cairn/libCairnBrand.so": 0o755,
@@ -56,9 +57,11 @@ EXPECTED = {
     "usr/libexec/cairn/cairn-share-tools": 0o644,
     "usr/libexec/cairn/cairn-steam-for": 0o750,
     "usr/libexec/cairn/cairn-steam-visit": 0o755,
+    "usr/libexec/cairn/cairn-volume-bar": 0o755,
     "usr/libexec/cairn/kidscan.py": 0o644,
     "usr/share/cairn/child-xdg/KDE/UserFeedback.conf": 0o644,
     "usr/share/cairn/child-xdg/kdeglobals": 0o644,
+    "usr/share/cairn/labwc/autostart": 0o644,
     "usr/share/cairn/labwc/environment": 0o644,
     "usr/share/cairn/labwc/rc.xml": 0o644,
     "usr/share/cairn/manifest.json": 0o644,
@@ -136,6 +139,13 @@ class InstallTree(unittest.TestCase):
         # starts do not inherit a library path.
         self.assertNotIn("LD_LIBRARY_PATH", wrapper)
 
+    def test_volume_bar_wrapper_names_the_image_path(self):
+        # labwc's autostart runs the wrapper by name; the wrapper runs the
+        # bar from Cairn's own programs folder (ADR-0064).
+        wrapper = self.text("usr/bin/cairn-volume-bar")
+        self.assertIn('bar=(/usr/libexec/cairn/cairn-volume-bar "$@")\n', wrapper)
+        self.assertNotIn("LD_LIBRARY_PATH", wrapper)
+
     def test_steam_for_wrapper_names_the_image_path(self):
         wrapper = self.text("usr/bin/cairn-steam-for")
         self.assertIn('window=(/usr/libexec/cairn/cairn-steam-for "$@")\n', wrapper)
@@ -181,7 +191,7 @@ class InstallTree(unittest.TestCase):
 
     def test_programs_find_the_brand_library(self):
         for name in ("usr/libexec/cairn/cairn-launcher", "usr/libexec/cairn/cairn-steam-for",
-                     "usr/libexec/cairn/cairn-guardian"):
+                     "usr/libexec/cairn/cairn-guardian", "usr/libexec/cairn/cairn-volume-bar"):
             with self.subTest(name=name):
                 self.assertTrue(b"/usr/lib64/cairn\0" in (self.root / name).read_bytes())
 
@@ -279,6 +289,8 @@ class InstallTree(unittest.TestCase):
             "usr/share/cairn/child-xdg/kdeglobals": "session/child-xdg/kdeglobals",
             "usr/share/cairn/child-xdg/KDE/UserFeedback.conf":
                 "session/child-xdg/KDE/UserFeedback.conf",
+            "usr/share/cairn/labwc/autostart": "session/labwc/autostart",
+            "usr/bin/cairn-volume": "session/bin/cairn-volume",
         }
         for installed, source in pairs.items():
             with self.subTest(name=installed):

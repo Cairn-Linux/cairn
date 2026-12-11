@@ -347,6 +347,63 @@ class KioskProgramsTest(unittest.TestCase):
         relabelled = [line for line in output.splitlines() if line.startswith("restorecon ")]
         self.assertEqual(len(relabelled), 1)
         self.assertIn(" /usr/local/bin/cairn-volume ", relabelled[0])
+        self.assertIn(" /usr/local/bin/cairn-volume-bar ", relabelled[0])
+
+    def test_the_kiosk_starts_the_volume_bar(self):
+        # labwc runs the autostart file beside rc.xml (ADR-0064).
+        repo = SCRIPT.parent.parent
+        self.assertEqual(session_installs().get("/usr/local/share/cairn/labwc/autostart"),
+                         ("644", f"{repo}/session/labwc/autostart"))
+
+    def test_the_volume_bar_is_installed_after_the_launcher_and_before_the_labels(self):
+        steps = main_steps()
+        self.assertLess(steps.index("install_launcher"), steps.index("install_volume_bar"))
+        self.assertLess(steps.index("install_volume_bar"), steps.index("relabel"))
+
+
+def volume_bar_wrapper():
+    """The wrapper install_volume_bar writes, as the file it installs."""
+    text = SCRIPT.read_text()
+    start = text.index("<<'BAR'\n") + len("<<'BAR'\n")
+    return text[start:text.index("\nBAR\n", start) + 1]
+
+
+class VolumeBarWrapperTest(unittest.TestCase):
+    # The bar's notes for a grown-up go to the journal under its own name,
+    # and it finds the brand's library as the launcher does (ADR-0064).
+    def test_starts_the_bar_under_its_own_journal_name(self):
+        with tempfile.TemporaryDirectory() as work:
+            wrapper = pathlib.Path(work, "cairn-volume-bar")
+            wrapper.write_text(volume_bar_wrapper())
+            stub = pathlib.Path(work, "systemd-cat")
+            stub.write_text('#!/bin/sh\necho "systemd-cat $* $LD_LIBRARY_PATH"\n')
+            stub.chmod(0o755)
+            result = subprocess.run(
+                ["bash", str(wrapper), "--extra"],
+                env={"PATH": f"{work}:/usr/bin:/bin"},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.strip(),
+            "systemd-cat --identifier=cairn-volume-bar /usr/local/libexec/cairn/cairn-volume-bar"
+            " --extra /usr/local/lib64/cairn",
+        )
+
+    def test_no_journal_still_starts_the_bar(self):
+        lines = volume_bar_wrapper().splitlines()
+        self.assertEqual(lines[0], "#!/bin/bash")
+        self.assertEqual(lines[-1], 'exec "${bar[@]}"')
+        self.assertLess(
+            next(i for i, line in enumerate(lines) if "systemd-cat --identifier=cairn-volume-bar true" in line),
+            len(lines) - 1,
+        )
+
+    def test_installs_the_release_bar_beside_the_launcher(self):
+        self.assertIn('install_file 755 "$build/launcher/volumebar/cairn-volume-bar" '
+                      '"$PREFIX/libexec/cairn/cairn-volume-bar"', SCRIPT.read_text())
 
 
 class SteamForEntryTest(unittest.TestCase):

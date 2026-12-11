@@ -66,6 +66,7 @@ What it leaves on the machine:
 | `/usr/local/bin/cairn-give-up`, `/etc/systemd/logind.conf.d/10-cairn-power.conf` | The grown-up's way out of a stuck program and the power button (ADR-0018, #41) |
 | `/usr/local/bin/cairn-log-out` | The child's Log out, which the launcher runs (ADR-0021, #44) |
 | `/usr/local/bin/cairn-volume` | The volume keys' helper, which the kiosk's keys run by name: up turns a muted speaker back on, then steps up, never past 100% (ADR-0064, #171) |
+| `/usr/local/bin/cairn-volume-bar`, `/usr/local/libexec/cairn/cairn-volume-bar`, `/usr/local/share/cairn/labwc/autostart` | The kiosk's volume bar (ADR-0064, #171): the release build's program and a wrapper that finds the brand's library through `LD_LIBRARY_PATH`, as the launcher's does, and writes the bar's notes to the journal under `cairn-volume-bar`; labwc's `autostart` starts it once a session, beside the launcher |
 | sddm, sddm-breeze, sddm-wayland-plasma | Layered; `plasmalogin.service` disabled and `sddm.service` enabled (ADR-0016). `desktop-backgrounds-compat` is layered first from a downloaded RPM with `--force-replacefiles`, because the image carries its two wallpaper paths as symlinks no package owns |
 | `/etc/polkit-1/rules.d/10-cairn-levels.rules` | What a child's session may ask the system to do, keyed off the level groups (`../session/polkit/`, #35) |
 | `/etc/sddm.conf.d/`, `/etc/pam.d/sddm` | Only Cairn's session directory offered, the Cairn theme, no autologin, the greeter-only passwordless rule for L1 and L2, and the refusal of a child whose Steam a grown-up has open (ADR-0032). A `20-cairn-guardians.conf` from an earlier run, which hid the Guardians, is removed (ADR-0020) |
@@ -85,7 +86,8 @@ across logins. From the Guardian's account, no sudo needed:
 
 ```sh
 journalctl -t cairn-launcher --since today   # what the launcher noticed
-journalctl -t cairn-kiosk --since today      # the kiosk, give-up and Log out
+journalctl -t cairn-kiosk --since today      # the kiosk, give-up, Log out and the volume keys
+journalctl -t cairn-volume-bar --since today # the volume bar
 journalctl -t cairn-steam-for --since today  # a child's Steam opened from your login
 ```
 

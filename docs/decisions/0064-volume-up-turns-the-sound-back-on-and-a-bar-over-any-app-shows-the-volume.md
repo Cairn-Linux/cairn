@@ -135,10 +135,10 @@ compiles against one could not be built or tested there.
 - The keys work without the bar: a bar that is missing or broken never
   stops the volume from changing.
 - The logic is tested C++ and a short script tested with stand-ins.
-- A second resident Qt program in every kiosk session. A prototype
-  measured about 11 MB proportional on the dev PC, with software
-  drawing; most of the rest of its memory is Qt, shared with the
-  launcher. It uses no CPU between presses.
+- A second resident Qt program in every kiosk session: 15 MB
+  proportional in the headless check below, 12 MB of it the bar's own,
+  with only a test game sharing Qt with it; in the kiosk the launcher
+  shares Qt too. It uses no CPU between presses.
 - A bar that crashes stays gone until the next login, and each press
   then says so in the journal (`journalctl -t cairn-kiosk`).
 - Repeats that come while a change runs are dropped, so a held key
@@ -163,8 +163,9 @@ compiles against one could not be built or tested there.
 1. Over a full-screen Proton game, a ScummVM game and the tiles, each
    key shows the bar for about two seconds. The game keeps the keys:
    type straight after a press.
-2. A click and a tap on the bar reach the game. Never tried: headless
-   labwc has no pointer.
+2. A click and a tap on the bar reach the game. A click from a virtual
+   pointer did in the headless check; a tap on a touch screen was never
+   tried.
 3. Muted: the bar says "The sound is off." Down keeps it muted. Up
    turns the sound back on and steps up.
 4. Up held from 0% stops at 100%, and the bar stays up while the key is
@@ -181,6 +182,48 @@ compiles against one could not be built or tested there.
 10. Headphones, HDMI and Bluetooth: the keys follow the default speaker.
 11. `journalctl -b -t cairn-volume-bar` has nothing in it but the bar's
     own start.
+
+## Record
+
+2026-12-11, the dev PC, before any of this ran on the laptop: headless
+labwc 0.20.2 with the pixman renderer, in a user namespace whose
+`/dev/dri` was empty and whose NVIDIA device files were `/dev/null`.
+The dev PC's NVIDIA GPU had hung earlier that day, and any program that
+opened it hung too.
+labwc read Cairn's `rc.xml` and `autostart` as they are, and its
+`environment` with one folder put first on `PATH`.
+That folder held the branch's `cairn-volume`, a `cairn-volume-bar` that
+ran the release build's bar, and a stand-in `wpctl` with a made-up
+speaker.
+The game was a Qt window that filled the screen: red, blue after the key
+"a", yellow after a click.
+Keys came from `wtype`, the click from a virtual pointer, the pictures
+from `grim`, and 30 checks of their pixels passed.
+In this set-up the first key a window gets from a new virtual device is
+sometimes lost, bar or no bar, so a key that does nothing went first.
+1. Up showed the bar at the bottom of the screen, over the game, within
+   half a second. Its corners showed the game.
+2. "a" typed while the bar showed reached the game, and a click in the
+   middle of the bar reached the game under it.
+3. The bar was gone 2.6 s after the key, and the game still had the
+   keys.
+4. Mute showed "The sound is off.", the cross and the faded fill. Down
+   while muted stayed muted, one step shorter. Up turned the sound back
+   on and stepped up.
+5. Up held for 3 s went from 45% to 100% and stopped there: 60 presses,
+   each shown. Down held for 4 s went to 0%. Up at 100% and Down at 0%
+   still showed the bar.
+6. Mute held for 1.5 s did nothing until it came up, then toggled once.
+7. Over an X11 game under Xwayland the bar showed and went the same
+   way. `wtype`'s keys never reached an X11 window in this set-up, bar
+   or no bar, so the X11 game's keys were not checked.
+8. With the bar killed, Up still changed the volume, and the helper
+   wrote "No volume bar is running, so nothing shows the change." to
+   labwc's output.
+9. labwc logged each of the bar's surfaces as asking for no keyboard,
+   and made a new one at each show.
+10. The bar used 15 MB proportional, 12 MB of it its own, and 71 MB
+    resident.
 
 ## Alternatives considered
 

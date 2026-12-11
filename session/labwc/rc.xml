@@ -68,7 +68,9 @@
       Down steps down and leaves a muted speaker muted. A held Up or Down
       steps on, as it does anywhere else. Mute acts when the key comes
       up: labwc repeats a held binding 25 times a second, and a held Mute
-      would turn the sound off and on over and over.
+      would turn the sound off and on over and over. After each key a small
+      bar shows the volume for two seconds, over any app, a game that fills
+      the screen included; the `autostart` file beside this one starts it.
     -->
     <keybind key="XF86_AudioRaiseVolume">
       <action name="Execute" command="cairn-volume up" />

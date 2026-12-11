@@ -8,12 +8,14 @@ those checks found is in docs/research/kiosk-containment.md.
 """
 
 import pathlib
+import subprocess
 import unittest
 import xml.etree.ElementTree as ET
 
 LABWC_DIR = pathlib.Path(__file__).resolve().parent.parent / "labwc"
 CONFIG = LABWC_DIR / "rc.xml"
 ENVIRONMENT = LABWC_DIR / "environment"
+AUTOSTART = LABWC_DIR / "autostart"
 
 # The action of a binding that is there only to keep a key from the window
 # in front (#215). labwc throws away a binding whose only action is None,
@@ -234,6 +236,22 @@ class LabwcConfigTest(unittest.TestCase):
         # program could take the place of one of Cairn's. labwc sets this PATH
         # before it starts anything, and the programs it starts keep it.
         self.assertEqual(environment().get("PATH"), "/usr/local/bin:/usr/bin:/bin")
+
+    def test_the_kiosk_starts_the_volume_bar_and_nothing_else(self):
+        # ADR-0064: labwc runs this file with sh just after the launcher.
+        # The bar is named, found through the kiosk's PATH (#244), and runs
+        # in the background, so the file ends at once.
+        text = AUTOSTART.read_text()
+        self.assertTrue(text.startswith("# SPDX-License-Identifier: Apache-2.0\n"))
+        commands = [line for line in text.splitlines() if line.strip() and not line.startswith("#")]
+        self.assertEqual(commands, ["cairn-volume-bar &"])
+        subprocess.run(["sh", "-n", str(AUTOSTART)], check=True)
+
+    def test_nothing_runs_when_the_kiosk_ends(self):
+        # labwc runs a file called shutdown in this folder as it ends; the
+        # bar ends with the session on its own, and nothing else needs to
+        # run then.
+        self.assertFalse((LABWC_DIR / "shutdown").exists())
 
     def test_no_other_file_can_replace_the_kiosks_environment(self):
         # After the file, labwc reads each *.env file in an environment.d
