@@ -172,14 +172,17 @@ Rectangle {
 
     // In the middle, unless that would run it into the buttons along the
     // bottom: with the password row and a long sentence open, a screen
-    // 768 px tall had 5 px between them. Hidden after a yes to Restart or
-    // Power off, so nothing is left to press while the computer goes.
+    // 768 px tall had 7 px between them. Hidden and turned off after a yes
+    // to Restart or Power off, so nothing is left to press while the
+    // computer goes: a screen reader can press a hidden item, but not one
+    // that is turned off.
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(0, Math.min((root.height - height) / 2, root.height - height - power.keptClear))
         width: parent.width - Tokens.headingSize * 2
         spacing: Tokens.headingSize
         visible: power.going === ""
+        enabled: power.going === ""
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

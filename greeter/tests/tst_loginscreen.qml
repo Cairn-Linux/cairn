@@ -500,7 +500,7 @@ TestCase {
 
     // The rows along the bottom keep clear of the password row and of the
     // longest words under it, on the smallest screens the design targets
-    // and the kids' laptop's. Without the clear band, 768 px left 5 px.
+    // and the kids' laptop's. Without the clear band, 768 px left 7 px.
     // The question keeps to the left of the buttons that opened it, so a
     // double tap never reaches it.
     function test_theBottomRowsKeepClear_data() {
@@ -1011,5 +1011,27 @@ TestCase {
         const back = powerItem("powerBackButton");
         verify(back.border.width > 0);
         compare(back.border.color, Tokens.focusOnInk);
+    }
+
+    // After the yes the tiles are hidden, and turned off too: a screen
+    // reader can press a hidden tile, and a child at level 1 or 2 needs no
+    // password, so the press would start a login behind "Powering off.".
+    function test_afterTheYesAScreenReaderCannotPressAHiddenTile() {
+        mouseClick(powerItem("powerOffButton"));
+        mouseClick(powerItem("powerConfirmButton"));
+        verify(!tiles.visible);
+        tiles.itemAtIndex(0).Accessible.pressAction();
+        compare(logins.count, 0, "a login started behind Powering off.");
+    }
+
+    // The password row's Back is hidden after the yes too. Pressed by a
+    // screen reader, it must not hand the focus to a hidden tile that the
+    // next Enter would log in.
+    function test_afterTheYesTheHiddenBackLeavesNothingToLogIn() {
+        mouseClick(powerItem("powerOffButton"));
+        mouseClick(powerItem("powerConfirmButton"));
+        findChild(passwordRow, "backButton").Accessible.pressAction();
+        keyClick(Qt.Key_Return);
+        compare(logins.count, 0, "a login started behind Powering off.");
     }
 }
