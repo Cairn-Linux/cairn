@@ -2,7 +2,7 @@
 import QtQuick
 import Cairn.Brand
 
-// Restart and Power off along the bottom of the login screen (ADR-0061).
+// Restart and Power off along the bottom of the login screen (ADR-0063).
 // Anyone may press them, so each asks once before it acts, and the
 // question starts on Back: a stray tap or key does nothing.
 Item {

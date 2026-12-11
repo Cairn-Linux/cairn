@@ -452,7 +452,7 @@ TestCase {
         compare(message.text, "");
     }
 
-    // Restart and Power off (ADR-0061). Anyone may press them; each asks
+    // Restart and Power off (ADR-0063). Anyone may press them; each asks
     // once, starting on Back, before it acts.
 
     function test_powerButtonsShowWhatSddmOffers() {

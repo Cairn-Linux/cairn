@@ -8,7 +8,7 @@ theme and the small C++ module the theme imports.
   brand tokens; `FamilyTile.qml` is one round tile, `PasswordRow.qml` the
   password field under a tile that needs one, `TextButton.qml` a plain
   button, `PowerButtons.qml` Restart and Power off along the bottom
-  (ADR-0061). Anyone may press them. Each shows only when SDDM offers
+  (ADR-0063). Anyone may press them. Each shows only when SDDM offers
   it, and both are off while a login is under way. Each asks once,
   "Restart the computer?" or "Power off the computer?", with the focus
   on Back; Escape is Back too. The question sits away from the buttons,
@@ -78,4 +78,4 @@ The same settings file, installed as
 ## Not here yet
 
 A picture a child chooses for their tile (ADR-0020 leaves it for later),
-Sleep (ADR-0061), and a translation beyond English.
+Sleep (ADR-0063), and a translation beyond English.

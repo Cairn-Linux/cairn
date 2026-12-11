@@ -1,4 +1,4 @@
-# ADR-0061: Anyone can restart or power off from the login screen
+# ADR-0063: Anyone can restart or power off from the login screen
 
 **Status:** accepted. The maintainer decided on 2026-12-11.
 The checks under "Checks in the VM" are still to run.
