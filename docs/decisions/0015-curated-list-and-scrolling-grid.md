@@ -103,6 +103,15 @@ notch add up to one.
 The direction is the system's: with natural scrolling on, the tiles move
 with the fingers.
 
+The wheel and the fingers scroll wherever the pointer is on the screen,
+the bar above the tiles and the margins included.
+A child on a touchpad is not pointing at anything, and the pointer stays
+wherever it was last left.
+Scrolling moves the focus to the tile it lands on, so from Log out it
+brings the focus back to the tiles, as Down does.
+While another screen is up, such as the Terminal or the question before
+logging out, the wheel and the fingers move nothing behind it.
+
 This keeps the point of the decision above.
 A touchpad is not the screen: the fingers move on the pad, and the tiles
 still move by whole rows, as they do for the wheel.

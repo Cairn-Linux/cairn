@@ -28,7 +28,8 @@ Colours, type, focus rings and radii come from `Cairn.Brand.Tokens`.
   `WheelRows` adds the scrolling up into rows. Before, the grid took no
   wheel event at all under labwc, a mouse wheel's included (seen
   headless): Qt on Wayland says each one comes from a touchpad, and the
-  grid listened only to a mouse.
+  grid listened only to a mouse. The wheel and the fingers now scroll
+  wherever the pointer is on the screen, not only over the tiles.
 - **Slice 8 (2026-09-08):** the launcher tracks a launched app by its
   window, not its process (#42). `flatpak run` and `steam -applaunch`
   return within a second while the app runs on, so `AppLauncher` waits for
@@ -151,6 +152,10 @@ come as a pixel back.
 A high-resolution wheel's parts of a notch add up the same way.
 A flick moves the focus only as far as the fingers went: the scrolling
 some platforms carry on after the fingers lift moves nothing.
+The pointer can be anywhere on the screen, even on the bar above the
+tiles.
+Scrolling moves the focus to the tile it lands on.
+From Log out it brings the focus back to the tiles, as Down does.
 The direction follows the system's natural scrolling setting.
 Add `--games launcher/tests/fixtures/games.json` for three made-up games,
 with no pictures, after the manifest's tiles.
