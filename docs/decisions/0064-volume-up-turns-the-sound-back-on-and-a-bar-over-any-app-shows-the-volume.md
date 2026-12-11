@@ -109,8 +109,9 @@ compiles against one could not be built or tested there.
 - It draws with the CPU (Qt Quick's software renderer), and while it is
   hidden it has no surface at all.
 - `VolumeKeyWatch` hears the file, `VolumeLook` decides what to show,
-  `VolumeBar.qml` draws it (ADR-0002). It lives in `volumebar/` and is
-  its own program, not a window of the launcher's.
+  `VolumeBarStart` joins the two, and `VolumeBar.qml` draws it
+  (ADR-0002). It lives in `volumebar/` and is its own program, not a
+  window of the launcher's.
 
 **What the bar shows.**
 - A drawn speaker, and beside it a track whose fill is the level. The
@@ -131,7 +132,10 @@ compiles against one could not be built or tested there.
 
 **The new dependency: KDE's LayerShellQt, at run time only.**
 - The bar uses its QML module, `org.kde.layershell`, and nothing else
-  of it. Nothing is compiled against it, so no -devel is needed.
+  of it. Nothing is compiled against it, so no -devel is needed. The
+  bar's QML modules skip Qt's import scan (`NO_IMPORT_SCAN`), which
+  would look for a CMake target LayerShellQt does not ship and warn at
+  every configure; with Fedora's shared Qt it links nothing anyway.
 - Its licence is LGPL-2.1-only OR LGPL-3.0-only OR
   LicenseRef-KDE-Accepted-LGPL (`src/interfaces/window.cpp`).
 - It is in the base because Plasma needs it: 6.8.3 on the kids' laptop,
@@ -159,6 +163,12 @@ compiles against one could not be built or tested there.
   a held key steps at the speed the computer manages, and a quick second
   tap can be lost. A Mute waits its turn, so two quick taps both count.
 - Mute acts on release, so it answers a moment later than Up and Down.
+- Two seconds is #171's figure, and it suits a bar with no words. A
+  beginning reader takes longer than that over "The sound is off.", and
+  longer still over the words for a sound that is not working, the
+  last of them the thing to do. Whether the bar should stay up longer
+  when it has words is for child test 2 (entry 14) to show and for the
+  maintainer to decide.
 - The window's title and the accessible names are groundwork for
   Phase 3 (ADR-0008). The surface never has the focus, so no screen
   reader reads them; it would need the bar to announce each change, as
@@ -172,7 +182,16 @@ compiles against one could not be built or tested there.
 - While the bar shows over a game, the game loses direct scan-out for
   those two seconds.
 - With the helper's trace on, as every Cairn script has it, a held key
-  writes about 150 lines a second to `journalctl -t cairn-kiosk`.
+  writes about 300 to 400 lines a second to `journalctl -t cairn-kiosk`,
+  most of them from presses that are dropped: measured with a stand-in
+  `wpctl` that takes 50 ms a call, as the real one takes 40 to 80 ms on
+  the dev PC. journald drops a unit's lines past 10,000 in 30 s, a limit
+  it multiplies by 5 or 6 on a disk with 4 GB to 1 TB free, so a held
+  key stays well under it there.
+- Large text (ADR-0008) is to come through `Tokens.textScale`, which
+  each program sets in its own QML engine. The bar is a program of its
+  own, so when large text is built, the bar must read the child's text
+  scale itself, as the launcher will.
 - Later uses: the brightness keys (#43) can write their own line to the
   same kind of file, and ADR-0034's warning over a game can use the
   same kind of surface.
@@ -189,8 +208,9 @@ compiles against one could not be built or tested there.
    turns the sound back on and steps up.
 4. Up held from 0% stops at 100%, and the bar stays up while the key is
    held. Down held goes to 0%. Up at 100% and Down at 0% still show the
-   bar.
-5. Mute held: one toggle, when the key comes up.
+   bar; at 0% the speaker has no waves.
+5. Mute held: one toggle, when the key comes up. Two quick taps of
+   Mute: the sound goes off and comes back on.
 6. Ctrl-Alt-Home leaves the bar running. Log out ends it
    (`pgrep -a cairn-volume`).
 7. Memory: `grep -E 'Pss|Private' /proc/$(pgrep -x cairn-volume-ba)/smaps_rollup`.
@@ -199,8 +219,26 @@ compiles against one could not be built or tested there.
    `journalctl -t cairn-kiosk` says no bar is running.
 9. The bar's corners show the game behind them.
 10. Headphones, HDMI and Bluetooth: the keys follow the default speaker.
-11. `journalctl -b -t cairn-volume-bar` has nothing in it but the bar's
-    own start.
+11. `journalctl -b -t cairn-volume-bar` has only these lines, and no
+    other. Qt writes them under the bar's name itself.
+    - At each start, where xdg-desktop-portal is on the session bus:
+      "Failed to register with host portal QDBusError(...)". Qt asks the
+      portal to register the program by its desktop file, and the bar
+      has none; nothing else depends on it. Seen in review on the dev
+      PC with its own portal: "Could not register app ID: App info not
+      found for ''".
+    - At each log out, as labwc goes before the bar: "The Wayland
+      connection broke. Did the Wayland compositor die?" The bar then
+      ends, as it should.
+    - Only if a second bar ever starts: "Another volume bar is already
+      running in this session, so this one stops."
+12. The words in the laptop's own font, Atkinson Hyperlegible Next, at
+    its resolution: "The sound is off.", and "The sound is not working."
+    over "Ask a grown-up.", each whole on one line at full size, inside
+    the card. The dev PC has no copy of the font installed. To see the
+    second, write an empty line as the helper does when wpctl gives no
+    answer, from a root shell while the child's session runs:
+    `printf '\n' > /run/user/<the child's uid>/cairn/volume-bar`.
 
 ## Record
 
@@ -209,6 +247,8 @@ labwc 0.20.2 with the pixman renderer, in a user namespace whose
 `/dev/dri` was empty and whose NVIDIA device files were `/dev/null`.
 The dev PC's NVIDIA GPU had hung earlier that day, and any program that
 opened it hung too.
+The dev PC has no Atkinson Hyperlegible Next, so this run drew the
+words in its fallback font, Noto Sans.
 labwc read Cairn's `rc.xml` and `autostart` as they are, and its
 `environment` with one folder put first on `PATH`.
 That folder held the branch's `cairn-volume`, a `cairn-volume-bar` that
@@ -230,12 +270,14 @@ sometimes lost, bar or no bar, so a key that does nothing went first.
    while muted stayed muted, one step shorter. Up turned the sound back
    on and stepped up.
 5. Up held for 3 s went from 45% to 100% and stopped there: 60 presses,
-   each shown. Down held for 4 s went to 0%. Up at 100% and Down at 0%
-   still showed the bar.
+   each shown. That stand-in answered at once, so no press was dropped.
+   Down held for 4 s went to 0%. Up at 100% and Down at 0% still showed
+   the bar.
 6. Mute held for 1.5 s did nothing until it came up, then toggled once.
 7. Over an X11 game under Xwayland the bar showed and went the same
    way. `wtype`'s keys never reached an X11 window in this set-up, bar
-   or no bar, so the X11 game's keys were not checked.
+   or no bar, so the X11 game's keys were not checked then; the run
+   after review below checked them.
 8. With the bar killed, Up still changed the volume, and the helper
    wrote "No volume bar is running, so nothing shows the change." to
    labwc's output.
@@ -243,6 +285,51 @@ sometimes lost, bar or no bar, so a key that does nothing went first.
    and made a new one at each show.
 10. The bar used 15 MB proportional, 12 MB of it its own, and 71 MB
     resident.
+
+2026-12-11, after review, again on the dev PC and in the same kind of
+namespace, also with no network: the branch's `cairn-volume` and the
+release build of the bar as changed after review. labwc read Cairn's
+`rc.xml` and `autostart` as they are, and `environment` with one folder
+put first on `PATH`; it ran with an environment as clean as the
+kiosk's, `XDG_CURRENT_DESKTOP=KDE` as `cairn.desktop` sets it, and a
+session bus of its own with no services on it. The bar drew its words
+in Atkinson Hyperlegible Next, from a copy of the image's font in a
+local image layer. Keys came from one virtual keyboard with a `us`
+keymap that stayed for the whole run, as a laptop's own does; `wtype`
+makes a new virtual keyboard and keymap for each call, and that is why
+a window could lose the first key from it. The stand-in `wpctl` took
+50 ms a call, and 0.3 s for the Mute taps in 3. 45 checks of the
+pictures and the logs passed.
+1. Over a full-screen Wayland game and an X11 game under Xwayland,
+   every key typed before, while and after the bar showed reached the
+   game, the first one included, and a click on the bar reached the game
+   under it. Neither game ever lost activation. labwc logged all 14 of
+   the bar's surfaces as asking for no keyboard.
+2. The card was 56 px tall, 115 px with "The sound is off." and 159 px
+   with "The sound is not working." over "Ask a grown-up.", 48 px above
+   the bottom edge, its corners showing the game.
+3. Two Mute taps about 0.1 s apart toggled twice, and the sound ended
+   as it began. A held Mute did nothing until it came up, then toggled
+   once.
+4. Up held for 3 s went from 45% to 100%: 60 presses, 16 of them run,
+   the rest dropped. Down held for 6 s went from 100% to 0%: 133
+   presses, 45 run. The helper's trace wrote about 300 to 400 lines a
+   second meanwhile. At 0% the speaker had no waves.
+5. With no answer from `wpctl`, the bar said "The sound is not working."
+   and "Ask a grown-up." on lines of their own.
+6. A second bar exited 0 within a second, with its one line. With the
+   bar killed, Up still changed the volume, and the helper said no bar
+   was running. A bar started again showed again, and ended with the
+   session, with no bar left over.
+7. The bar used 14 to 15 MB proportional, 12 MB of it its own, and 69
+   to 72 MB resident, about the same after 73 presses as at the start.
+
+Also after review, offscreen with that font: each sentence came out
+whole on one line at 28 px, "The sound is not working." 313 px and "Ask
+a grown-up." 196 px wide of the 364 px there is, and at a text scale of
+1.5 at 42 px, 470 px and 294 px of 546 px. Before review the bar set
+"The sound is not working. Ask a grown-up." at 23 px, on two lines that
+split "Ask a" from "grown-up.".
 
 ## Alternatives considered
 
