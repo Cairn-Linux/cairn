@@ -4,7 +4,9 @@
 #include <algorithm>
 #include <cstdlib>
 
-GridScroller::GridScroller(QObject* parent) : QObject(parent) {}
+GridScroller::GridScroller(QObject* parent) : QObject(parent) {
+    m_clock.start();
+}
 
 int GridScroller::columns() const {
     return m_columns;
@@ -77,14 +79,7 @@ bool GridScroller::scrolls() const {
 }
 
 int GridScroller::indexAfterWheel(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase) {
-    // The first event has none before it, so it counts as after a pause.
-    qint64 sinceLast = WheelRows::pauseMilliseconds + 1;
-    if (m_sinceWheel.isValid()) {
-        sinceLast = m_sinceWheel.restart();
-    } else {
-        m_sinceWheel.start();
-    }
-    const int rows = m_wheelRows.add(angleDeltaY, pixelDeltaY, phase, sinceLast);
+    const int rows = m_wheelRows.add(angleDeltaY, pixelDeltaY, phase, m_clock.elapsed());
     int index = m_currentIndex;
     for (int step = 0; step < std::abs(rows); ++step) {
         index = indexOneRowFrom(index, rows > 0);

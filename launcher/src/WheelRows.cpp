@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "WheelRows.h"
 
-int WheelRows::add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint64 sinceLast) {
+int WheelRows::add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint64 now) {
+    const bool paused = now - m_lastAt > pauseMilliseconds;
+    m_lastAt = now;
     // The fingers have left the touchpad and the platform carries the scroll
     // on by itself. Only what the fingers did counts, so a flick stops where
     // the fingers stopped.
@@ -15,7 +17,7 @@ int WheelRows::add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint
     const int delta = fingers ? pixelDeltaY : angleDeltaY;
     const bool turnedBack = (delta > 0 && m_left < 0) || (delta < 0 && m_left > 0);
     const bool startAgain = fingers != m_fingers || phase == Qt::ScrollBegin ||
-                            phase == Qt::ScrollEnd || turnedBack || sinceLast > pauseMilliseconds;
+                            phase == Qt::ScrollEnd || turnedBack || paused;
     if (startAgain) {
         m_left = 0;
     }

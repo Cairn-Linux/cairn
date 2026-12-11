@@ -179,6 +179,21 @@ private slots:
         QCOMPARE(scroller->currentIndex(), 3);
     }
 
+    // More than half a second between two moves starts the count afresh,
+    // each time. This case waits on the scroller's own clock.
+    void aPauseStartsAfreshEachTime() {
+        GridScroller* scroller = manyTiles(this);
+        moveFingers(scroller, -90);
+        QTest::qWait(WheelRows::pauseMilliseconds + 100);
+        moveFingers(scroller, -90);
+        QTest::qWait(WheelRows::pauseMilliseconds + 100);
+        moveFingers(scroller, -10);
+        QCOMPARE(scroller->currentIndex(), 0);
+        // With no pause, the moves add up again.
+        moveFingers(scroller, -90);
+        QCOMPARE(scroller->currentIndex(), 3);
+    }
+
     // Some platforms carry a flick on after the fingers lift. Only what the
     // fingers did moves the focus.
     void coastingAfterTheFingersLiftMovesNothing() {

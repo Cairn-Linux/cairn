@@ -15,20 +15,24 @@ public:
     // One notch of an ordinary wheel, in Qt's eighths of a degree.
     static constexpr int notch = 120;
     // How far two fingers move on a touchpad for one row. By libinput's own
-    // figures about ten of these are a millimetre of the fingers, so a row is
-    // about a centimetre, and one short swipe moves the focus.
+    // figures about ten of these are a millimetre of finger movement, so a
+    // row is about a centimetre, and one short swipe moves the focus.
     static constexpr int rowPixels = 100;
     // A longer pause between two events starts the count again.
     static constexpr qint64 pauseMilliseconds = 500;
 
     // The whole rows one wheel event completes, from what WheelHandler
     // gives: positive is down, negative up, 0 while a row is not complete.
-    // `sinceLast` is the time since the event before, in milliseconds.
-    int add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint64 sinceLast);
+    // `now` is when the event came, in milliseconds, on a clock that only
+    // goes forward.
+    int add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint64 now);
 
 private:
     // Scrolled toward the next row: in angle after a wheel, in pixels after
     // fingers. Its sign is the direction.
     int m_left = 0;
     bool m_fingers = false;
+    // When the event before came. Before the first event nothing is left
+    // over, so whether it counts as after a pause makes no difference.
+    qint64 m_lastAt = 0;
 };

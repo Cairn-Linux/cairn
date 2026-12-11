@@ -7,15 +7,17 @@ namespace {
 
 static_assert(WheelRows::rowPixels == 100, "the cases below are written for a row of 100 px");
 
-// A wheel turned by `angle`: a notch is 120, down is negative.
-int turn(WheelRows& rows, int angle, qint64 sinceLast = 0) {
-    return rows.add(angle, 0, Qt::NoScrollPhase, sinceLast);
+// A wheel turned by `angle` at `now` milliseconds: a notch is 120, down is
+// negative.
+int turn(WheelRows& rows, int angle, qint64 now = 0) {
+    return rows.add(angle, 0, Qt::NoScrollPhase, now);
 }
 
-// Two fingers moved `pixels` on a touchpad in one event, as Qt on Wayland
-// sends it: the angle is twelve times the pixels. Down is negative.
-int move(WheelRows& rows, int pixels, qint64 sinceLast = 0) {
-    return rows.add(pixels * 12, pixels, Qt::ScrollUpdate, sinceLast);
+// Two fingers moved `pixels` on a touchpad in one event at `now`
+// milliseconds, as Qt on Wayland sends it: the angle is twelve times the
+// pixels. Down is negative.
+int move(WheelRows& rows, int pixels, qint64 now = 0) {
+    return rows.add(pixels * 12, pixels, Qt::ScrollUpdate, now);
 }
 
 // The fingers lift: no distance, and the gesture's end.
@@ -79,17 +81,25 @@ private slots:
     }
 
     void turningTheWheelBackStartsAfresh() {
-        WheelRows rows;
-        QCOMPARE(turn(rows, -90), 0);
-        QCOMPARE(turn(rows, 60), 0);
-        QCOMPARE(turn(rows, 60), -1);
+        WheelRows down;
+        QCOMPARE(turn(down, -90), 0);
+        QCOMPARE(turn(down, 60), 0);
+        QCOMPARE(turn(down, 60), -1);
+        WheelRows up;
+        QCOMPARE(turn(up, 90), 0);
+        QCOMPARE(turn(up, -60), 0);
+        QCOMPARE(turn(up, -60), 1);
     }
 
     void movingTheFingersBackStartsAfresh() {
-        WheelRows rows;
-        QCOMPARE(move(rows, -80), 0);
-        QCOMPARE(move(rows, 50), 0);
-        QCOMPARE(move(rows, 50), -1);
+        WheelRows down;
+        QCOMPARE(move(down, -80), 0);
+        QCOMPARE(move(down, 50), 0);
+        QCOMPARE(move(down, 50), -1);
+        WheelRows up;
+        QCOMPARE(move(up, 80), 0);
+        QCOMPARE(move(up, -50), 0);
+        QCOMPARE(move(up, -50), 1);
     }
 
     void liftingTheFingersStartsAfresh() {
@@ -110,16 +120,36 @@ private slots:
     }
 
     void aPauseStartsAfresh() {
+        constexpr qint64 later = WheelRows::pauseMilliseconds + 1;
         WheelRows rows;
-        QCOMPARE(move(rows, -90), 0);
-        QCOMPARE(move(rows, -10, WheelRows::pauseMilliseconds + 1), 0);
-        QCOMPARE(move(rows, -90), 1);
+        QCOMPARE(move(rows, -90, 0), 0);
+        QCOMPARE(move(rows, -10, later), 0);
+        QCOMPARE(move(rows, -90, later), 1);
+        // A second pause starts afresh too.
+        QCOMPARE(move(rows, -90, later), 0);
+        QCOMPARE(move(rows, -10, 2 * later), 0);
+        QCOMPARE(move(rows, -90, 2 * later), 1);
     }
 
     void aShortPauseKeepsWhatIsLeft() {
         WheelRows rows;
-        QCOMPARE(turn(rows, -90), 0);
+        QCOMPARE(turn(rows, -90, 0), 0);
         QCOMPARE(turn(rows, -30, WheelRows::pauseMilliseconds), 1);
+    }
+
+    // The pause is the time since the event before, not since the first:
+    // a slow swipe goes on adding up for longer than half a second.
+    void shortPausesAddUpPastHalfASecond() {
+        WheelRows wheel;
+        QCOMPARE(turn(wheel, -30, 0), 0);
+        QCOMPARE(turn(wheel, -30, 300), 0);
+        QCOMPARE(turn(wheel, -30, 600), 0);
+        QCOMPARE(turn(wheel, -30, 900), 1);
+        WheelRows fingers;
+        QCOMPARE(move(fingers, -25, 1000), 0);
+        QCOMPARE(move(fingers, -25, 1400), 0);
+        QCOMPARE(move(fingers, -25, 1800), 0);
+        QCOMPARE(move(fingers, -25, 2200), 1);
     }
 
     // After the fingers lift, some platforms carry the scroll on by

@@ -66,5 +66,6 @@ private:
     int m_currentIndex = 0;
     int m_firstRow = 0;
     WheelRows m_wheelRows;
-    QElapsedTimer m_sinceWheel;
+    // Started with the scroller: tells WheelRows when each wheel event came.
+    QElapsedTimer m_clock;
 };
