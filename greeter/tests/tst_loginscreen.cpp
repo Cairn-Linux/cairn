@@ -3,6 +3,8 @@
 #include "StandInFaillock.h"
 #include "StandInSddm.h"
 
+#include <QCoreApplication>
+#include <QKeyEvent>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QStandardItemModel>
@@ -29,7 +31,9 @@ std::optional<Account> family(const QString& name) {
 
 // Gives the theme what SDDM would: `sddm`, `userModel` and `sessionModel`,
 // a family model over a table of accounts instead of the system's, and a
-// folder of faillock records in place of /var/lib/faillock.
+// folder of faillock records in place of /var/lib/faillock. And, as
+// `heldKey`, the keyboard's own repeat of a held key, which a child holding
+// a key down sends and TestCase.keyPress cannot mark.
 class Setup : public QObject {
     Q_OBJECT
 
@@ -55,6 +59,13 @@ public slots:
         context->setContextProperty("testFamily", familyModel);
         context->setContextProperty("faillock",
                                     new StandInFaillock("deny = 3\nunlock_time = 600\n", engine));
+        context->setContextProperty("heldKey", this);
+    }
+
+    // One repeat of `key`, delivered to whatever has the focus in `window`.
+    void repeat(QObject* window, int key) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, QString(), true);
+        QCoreApplication::sendEvent(window, &event);
     }
 };
 

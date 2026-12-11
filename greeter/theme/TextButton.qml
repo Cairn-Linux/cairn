@@ -7,8 +7,18 @@ Rectangle {
     id: button
 
     property alias text: label.text
+    // What a screen reader says: the word on the button, unless another
+    // button on the screen has the same word.
+    property string accessibleName: label.text
 
     signal activated
+
+    // A held key repeats. Only the first press counts, so a held key
+    // presses one button once, never the next button the focus moves to.
+    function keyPressed(event) {
+        if (!event.isAutoRepeat)
+            button.activated();
+    }
 
     width: label.implicitWidth + Tokens.headingSize * 2
     height: Tokens.headingSize * 2
@@ -19,12 +29,16 @@ Rectangle {
     activeFocusOnTab: true
 
     Accessible.role: Accessible.Button
-    Accessible.name: label.text
-    Accessible.onPressAction: button.activated()
+    Accessible.name: button.accessibleName
+    // A screen reader's press does not check `enabled` by itself.
+    Accessible.onPressAction: {
+        if (button.enabled)
+            button.activated();
+    }
 
-    Keys.onReturnPressed: button.activated()
-    Keys.onEnterPressed: button.activated()
-    Keys.onSpacePressed: button.activated()
+    Keys.onReturnPressed: event => button.keyPressed(event)
+    Keys.onEnterPressed: event => button.keyPressed(event)
+    Keys.onSpacePressed: event => button.keyPressed(event)
 
     Text {
         id: label

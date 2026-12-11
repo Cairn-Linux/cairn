@@ -39,6 +39,15 @@ TestCase {
         signalName: "loggedIn"
     }
 
+    // A family with no one in it.
+    Component {
+        id: emptyFamily
+
+        FamilyModel {
+            sourceModel: ListModel {}
+        }
+    }
+
     function init() {
         const component = Qt.createComponent(Qt.resolvedUrl("../theme/Main.qml"));
         compare(component.status, Component.Ready, component.errorString());
@@ -79,6 +88,15 @@ TestCase {
         const item = findChild(power, name);
         verify(item !== null, name);
         return item;
+    }
+
+    // Whether two items come within half the screen's spacing of each
+    // other.
+    function crowd(a, b) {
+        const gap = Tokens.headingSize / 2;
+        const p = a.mapToItem(screen, 0, 0);
+        const q = b.mapToItem(screen, 0, 0);
+        return p.x < q.x + b.width + gap && q.x < p.x + a.width + gap && p.y < q.y + b.height + gap && q.y < p.y + a.height + gap;
     }
 
     function wrongTries(loginName, count, time) {
@@ -480,6 +498,59 @@ TestCase {
         compare(tiles.mapToItem(screen, 0, 0).y, before);
     }
 
+    // The rows along the bottom keep clear of the password row and of the
+    // longest words under it, on the smallest screens the design targets
+    // and the kids' laptop's. Without the clear band, 768 px left 5 px.
+    // The question keeps to the left of the buttons that opened it, so a
+    // double tap never reaches it.
+    function test_theBottomRowsKeepClear_data() {
+        return [
+            {
+                tag: "1024x768",
+                width: 1024,
+                height: 768
+            },
+            {
+                tag: "1280x800",
+                width: 1280,
+                height: 800
+            },
+            {
+                tag: "1366x768",
+                width: 1366,
+                height: 768
+            }
+        ];
+    }
+
+    function test_theBottomRowsKeepClear(data) {
+        const before = Qt.size(host.width, host.height);
+        try {
+            host.width = data.width;
+            host.height = data.height;
+            screen.width = data.width;
+            screen.height = data.height;
+            faillock.setSettings("admin_group = wheel\n");
+            tryAPassword();
+            sddm.fail();
+            compare(message.text, "That password did not work. After a few wrong tries, the account waits a few minutes before it lets anyone try again.");
+            waitForRendering(screen);
+            const buttons = powerItem("powerButtons");
+            verify(!crowd(buttons, message), "the buttons and the words");
+            verify(!crowd(buttons, passwordRow), "the buttons and the password row");
+            mouseClick(powerItem("powerOffButton"));
+            waitForRendering(screen);
+            const question = powerItem("powerQuestion");
+            verify(question.visible);
+            verify(!crowd(question, message), "the question and the words");
+            verify(!crowd(question, passwordRow), "the question and the password row");
+            verify(question.mapToItem(screen, question.width, 0).x < buttons.mapToItem(screen, 0, 0).x);
+        } finally {
+            host.width = before.width;
+            host.height = before.height;
+        }
+    }
+
     function test_powerOffAsksFirst() {
         mouseClick(powerItem("powerOffButton"));
         compare(sddm.powerOffs, 0);
@@ -495,21 +566,44 @@ TestCase {
         compare(sddm.reboots, 0);
         compare(powerItem("powerQuestionText").text, "Restart the computer?");
         compare(powerItem("powerConfirmButton").text, "Restart");
+        // A screen reader's press on the hidden Power off asks nothing new,
+        // and Back still gives the focus back to the tiles.
+        powerItem("powerOffButton").Accessible.pressAction();
+        compare(powerItem("powerQuestionText").text, "Restart the computer?");
+        mouseClick(powerItem("powerBackButton"));
+        verify(tiles.activeFocus);
     }
 
+    // A stray Enter or Space answers Back. The focus goes back where it
+    // was: to the tiles after a tap, to the button after a key.
     function test_theQuestionStartsOnBack() {
         mouseClick(powerItem("powerOffButton"));
         verify(powerItem("powerBackButton").activeFocus);
-        // A stray Enter or Space answers Back.
         keyClick(Qt.Key_Return);
         compare(sddm.powerOffs, 0);
         verify(!powerItem("powerQuestion").visible);
-        verify(powerItem("powerOffButton").activeFocus);
-        mouseClick(powerItem("restartButton"));
+        verify(tiles.activeFocus);
+        powerItem("restartButton").forceActiveFocus();
+        keyClick(Qt.Key_Return);
         verify(powerItem("powerBackButton").activeFocus);
         keyClick(Qt.Key_Space);
         compare(sddm.reboots, 0);
+        verify(!powerItem("powerQuestion").visible);
         verify(powerItem("restartButton").activeFocus);
+    }
+
+    // A tap on Power off leaves the focus where it was, so after Back the
+    // next letter typed goes into the password field.
+    function test_backGivesThePasswordFieldItsFocusBack() {
+        mouseClick(tiles.itemAtIndex(2));
+        const field = findChild(passwordRow, "passwordField");
+        mouseClick(powerItem("powerOffButton"));
+        verify(powerItem("powerBackButton").activeFocus);
+        mouseClick(powerItem("powerBackButton"));
+        verify(field.activeFocus);
+        keyClick(Qt.Key_S);
+        compare(field.text, "s");
+        compare(sddm.powerOffs, 0);
     }
 
     function test_confirmingPowersOffOnce() {
@@ -544,7 +638,7 @@ TestCase {
         keyClick(Qt.Key_Escape);
         compare(sddm.reboots, 0);
         verify(!powerItem("powerQuestion").visible);
-        verify(powerItem("restartButton").activeFocus);
+        verify(tiles.activeFocus);
     }
 
     // Escape on the confirm button cancels too.
@@ -556,13 +650,261 @@ TestCase {
         verify(!powerItem("powerQuestion").visible);
     }
 
-    // A held Enter on the action button repeats: the first press acts,
-    // and the rest only ask again and go back.
+    // The question closes once the focus goes elsewhere, so it never waits
+    // beside the tiles. Its action then calls nothing.
+    function test_tabOutOfTheQuestionClosesIt() {
+        powerItem("powerOffButton").forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Tab);
+        verify(powerItem("powerConfirmButton").activeFocus);
+        verify(powerItem("powerQuestion").visible);
+        keyClick(Qt.Key_Tab);
+        verify(tiles.activeFocus);
+        verify(!powerItem("powerQuestion").visible);
+        verify(powerItem("powerButtons").visible);
+        powerItem("powerConfirmButton").Accessible.pressAction();
+        powerItem("restartButton").forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Backtab);
+        verify(tiles.activeFocus);
+        verify(!powerItem("powerQuestion").visible);
+        compare(sddm.powerOffs, 0);
+        compare(sddm.reboots, 0);
+    }
+
+    // A tap on a tile closes the question, and the tile does what it
+    // always does.
+    function test_aTapOnATileClosesTheQuestion() {
+        mouseClick(powerItem("powerOffButton"));
+        mouseClick(tiles.itemAtIndex(2));
+        verify(!powerItem("powerQuestion").visible);
+        verify(passwordRow.visible);
+        verify(findChild(passwordRow, "passwordField").activeFocus);
+        keyClick(Qt.Key_Escape);
+        waitForRendering(screen);
+        mouseClick(powerItem("restartButton"));
+        mouseClick(tiles.itemAtIndex(0));
+        verify(!powerItem("powerQuestion").visible);
+        compare(logins.count, 1);
+        compare(sddm.lastUser, "ada");
+        powerItem("powerConfirmButton").Accessible.pressAction();
+        compare(sddm.reboots, 0);
+        compare(sddm.powerOffs, 0);
+    }
+
+    // Log in takes no focus when tapped, so the start of a login closes
+    // the question itself.
+    function test_aLoginClosesTheQuestion() {
+        mouseClick(tiles.itemAtIndex(2));
+        keyClick(Qt.Key_X);
+        // The column lays itself out again before a frame; until then a
+        // tap at Log in would land where it was.
+        waitForRendering(screen);
+        mouseClick(powerItem("powerOffButton"));
+        verify(powerItem("powerQuestion").visible);
+        mouseClick(findChild(passwordRow, "logInButton"));
+        compare(logins.count, 1);
+        verify(screen.busy);
+        verify(!powerItem("powerQuestion").visible);
+        sddm.fail();
+        verify(message.text.indexOf("did not work") >= 0);
+        verify(!powerItem("powerQuestion").visible);
+        compare(sddm.powerOffs, 0);
+    }
+
+    // A screen reader's press does not check `enabled`, so the buttons and
+    // tiles check it themselves.
+    function test_aScreenReaderPressDoesWhatAClickWould() {
+        mouseClick(tiles.itemAtIndex(2));
+        tiles.itemAtIndex(0).Accessible.pressAction();
+        compare(logins.count, 0);
+        keyClick(Qt.Key_X);
+        keyClick(Qt.Key_Return);
+        verify(screen.busy);
+        powerItem("powerOffButton").Accessible.pressAction();
+        verify(!powerItem("powerQuestion").visible);
+        powerItem("powerConfirmButton").Accessible.pressAction();
+        findChild(passwordRow, "logInButton").Accessible.pressAction();
+        compare(sddm.powerOffs, 0);
+        compare(sddm.reboots, 0);
+        compare(logins.count, 1);
+    }
+
+    // After the yes the screen says so and has nothing left to press: a
+    // screen that stays the same reads as a press that did nothing (#155).
+    function test_afterTheYesNothingIsLeftToPress_data() {
+        return [
+            {
+                tag: "restart",
+                button: "restartButton",
+                words: "Restarting.",
+                restart: true
+            },
+            {
+                tag: "powerOff",
+                button: "powerOffButton",
+                words: "Powering off.",
+                restart: false
+            }
+        ];
+    }
+
+    function test_afterTheYesNothingIsLeftToPress(data) {
+        const button = powerItem(data.button);
+        const buttonAt = button.mapToItem(screen, button.width / 2, button.height / 2);
+        const tile = tiles.itemAtIndex(0);
+        const tileAt = tile.mapToItem(screen, tile.width / 2, tile.height / 2);
+        mouseClick(button);
+        const action = powerItem("powerConfirmButton");
+        const actionAt = action.mapToItem(screen, action.width / 2, action.height / 2);
+        mouseClick(action);
+        compare(sddm.reboots, data.restart ? 1 : 0);
+        compare(sddm.powerOffs, data.restart ? 0 : 1);
+        const going = powerItem("powerGoing");
+        verify(going.visible);
+        compare(going.text, data.words);
+        compare(going.Accessible.name, data.words);
+        verify(going.font.pixelSize >= Tokens.minChild);
+        verify(going.activeFocus);
+        verify(!tiles.visible);
+        verify(!powerItem("powerButtons").visible);
+        verify(!powerItem("powerQuestion").visible);
+        for (const key of [Qt.Key_Return, Qt.Key_Space, Qt.Key_Escape, Qt.Key_Tab])
+            keyClick(key);
+        mouseClick(screen, buttonAt.x, buttonAt.y);
+        mouseClick(screen, actionAt.x, actionAt.y);
+        mouseClick(screen, tileAt.x, tileAt.y);
+        // Nor does a screen reader's press on a hidden button.
+        button.Accessible.pressAction();
+        action.Accessible.pressAction();
+        verify(!powerItem("powerQuestion").visible);
+        compare(sddm.reboots + sddm.powerOffs, 1);
+        compare(logins.count, 0);
+        verify(going.visible);
+        verify(going.activeFocus);
+    }
+
+    // SDDM sends no answer. If the screen is still here when the wait runs
+    // out, the computer did not go: the tiles come back, with what to do
+    // next. A password typed before the yes is gone.
+    function test_whenTheComputerDoesNotGoTheTilesComeBack_data() {
+        return [
+            {
+                tag: "restart",
+                button: "restartButton",
+                words: "Restart did not finish. Try again, or ask a grown-up."
+            },
+            {
+                tag: "powerOff",
+                button: "powerOffButton",
+                words: "Power off did not finish. Try again, or ask a grown-up."
+            }
+        ];
+    }
+
+    function test_whenTheComputerDoesNotGoTheTilesComeBack(data) {
+        power.waitMilliseconds = 50;
+        mouseClick(tiles.itemAtIndex(2));
+        keyClick(Qt.Key_X);
+        mouseClick(powerItem(data.button));
+        mouseClick(powerItem("powerConfirmButton"));
+        verify(!tiles.visible);
+        tryVerify(() => tiles.visible);
+        verify(!powerItem("powerGoing").visible);
+        compare(message.text, data.words);
+        compare(message.Accessible.name, data.words);
+        verify(!passwordRow.visible);
+        compare(findChild(passwordRow, "passwordField").text, "");
+        compare(screen.accountLock.loginName, "");
+        verify(tiles.activeFocus);
+        verify(powerItem("powerButtons").visible);
+        // It can be tried again.
+        mouseClick(powerItem(data.button));
+        mouseClick(powerItem("powerConfirmButton"));
+        compare(sddm.reboots + sddm.powerOffs, 2);
+    }
+
+    // By the time SDDM is called the screen has nothing left to press, so
+    // this holds even if the call one day takes a while.
+    function test_sddmIsCalledWithNothingLeftToPress() {
+        let seen = null;
+        const look = () => {
+            seen = {
+                question: findChild(power, "powerQuestion").visible,
+                buttons: findChild(power, "powerButtons").visible,
+                tiles: tiles.visible,
+                going: findChild(power, "powerGoing").visible
+            };
+        };
+        sddm.poweredOff.connect(look);
+        try {
+            mouseClick(powerItem("powerOffButton"));
+            mouseClick(powerItem("powerConfirmButton"));
+        } finally {
+            sddm.poweredOff.disconnect(look);
+        }
+        verify(seen !== null);
+        verify(!seen.question);
+        verify(!seen.buttons);
+        verify(!seen.tiles);
+        verify(seen.going);
+    }
+
+    // A held key repeats. Only the first press counts, so a held Enter or
+    // Space asks once and stays on Back, rather than swapping the question
+    // and the buttons many times a second.
+    function test_aHeldKeyAsksOnce_data() {
+        return [
+            {
+                tag: "return",
+                key: Qt.Key_Return
+            },
+            {
+                tag: "enter",
+                key: Qt.Key_Enter
+            },
+            {
+                tag: "space",
+                key: Qt.Key_Space
+            }
+        ];
+    }
+
+    function test_aHeldKeyAsksOnce(data) {
+        powerItem("powerOffButton").forceActiveFocus();
+        keyPress(data.key);
+        for (let i = 0; i < 5; ++i) {
+            verify(powerItem("powerQuestion").visible, "repeat " + i);
+            verify(powerItem("powerBackButton").activeFocus, "repeat " + i);
+            heldKey.repeat(host, data.key);
+        }
+        keyRelease(data.key);
+        verify(powerItem("powerQuestion").visible);
+        verify(powerItem("powerBackButton").activeFocus);
+        compare(sddm.powerOffs, 0);
+    }
+
+    // Back gives the focus back to the tile that had it, and a key held on
+    // Back does not go on to log that child in.
+    function test_aKeyHeldOnBackLogsNoOneIn() {
+        mouseClick(powerItem("powerOffButton"));
+        keyPress(Qt.Key_Return);
+        verify(!powerItem("powerQuestion").visible);
+        verify(tiles.activeFocus);
+        for (let i = 0; i < 5; ++i)
+            heldKey.repeat(host, Qt.Key_Return);
+        keyRelease(Qt.Key_Return);
+        compare(logins.count, 0);
+        verify(powerItem("powerButtons").visible);
+    }
+
+    // A held Enter on the action button acts once.
     function test_aHeldKeyActsOnce() {
         mouseClick(powerItem("powerOffButton"));
         powerItem("powerConfirmButton").forceActiveFocus();
-        for (let i = 0; i < 6; ++i)
-            keyPress(Qt.Key_Return, Qt.NoModifier, -1);
+        keyPress(Qt.Key_Return);
+        for (let i = 0; i < 5; ++i)
+            heldKey.repeat(host, Qt.Key_Return);
         keyRelease(Qt.Key_Return);
         compare(sddm.powerOffs, 1);
     }
@@ -609,11 +951,16 @@ TestCase {
         compare(powerItem("restartButton").Accessible.role, Accessible.Button);
         compare(powerItem("powerOffButton").Accessible.name, "Power off");
         mouseClick(powerItem("powerOffButton"));
+        compare(powerItem("powerQuestion").Accessible.role, Accessible.Dialog);
         compare(powerItem("powerQuestion").Accessible.name, "Power off the computer?");
         compare(powerItem("powerQuestionText").Accessible.name, "Power off the computer?");
-        compare(powerItem("powerBackButton").Accessible.name, "Back");
+        // Not just "Back", which the password row has too.
+        compare(powerItem("powerBackButton").Accessible.name, "Back, do not power off");
         compare(powerItem("powerConfirmButton").Accessible.name, "Power off");
         verify(powerItem("powerQuestionText").font.pixelSize >= Tokens.minChild);
+        keyClick(Qt.Key_Escape);
+        mouseClick(powerItem("restartButton"));
+        compare(powerItem("powerBackButton").Accessible.name, "Back, do not restart");
     }
 
     // Tab goes from the tiles to Restart, Power off, and round again.
@@ -627,6 +974,32 @@ TestCase {
         verify(tiles.activeFocus);
         keyClick(Qt.Key_Backtab);
         verify(powerItem("powerOffButton").activeFocus);
+    }
+
+    // With the password row open, Tab goes round the field, its two
+    // buttons, Restart and Power off.
+    function test_tabGoesRoundThePasswordRow() {
+        mouseClick(tiles.itemAtIndex(2));
+        const field = findChild(passwordRow, "passwordField");
+        verify(field.activeFocus);
+        for (const item of [findChild(passwordRow, "backButton"), findChild(passwordRow, "logInButton"), powerItem("restartButton"), powerItem("powerOffButton"), field]) {
+            keyClick(Qt.Key_Tab);
+            verify(item.activeFocus, item.objectName);
+        }
+        keyClick(Qt.Key_Backtab);
+        verify(powerItem("powerOffButton").activeFocus);
+    }
+
+    // An empty list has nothing to show the focus on, so Tab passes it by.
+    // The focus moves first: Qt keeps the item that has it in the Tab order.
+    function test_anEmptyListIsNotInTheTabOrder() {
+        powerItem("restartButton").forceActiveFocus();
+        screen.family = createTemporaryObject(emptyFamily, testCase);
+        compare(tiles.count, 0);
+        keyClick(Qt.Key_Tab);
+        verify(powerItem("powerOffButton").activeFocus);
+        keyClick(Qt.Key_Tab);
+        verify(powerItem("restartButton").activeFocus);
     }
 
     function test_powerRingsAreTheOnesForInk() {

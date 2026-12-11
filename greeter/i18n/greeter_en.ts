@@ -60,13 +60,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../theme/Main.qml" line="302"/>
+        <source>Restart did not finish. Try again, or ask a grown-up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/Main.qml" line="302"/>
+        <source>Power off did not finish. Try again, or ask a grown-up.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../theme/Main.qml" line="56"/>
         <location filename="../theme/Main.qml" line="119"/>
         <source>You can try again now.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/Main.qml" line="200"/>
+        <location filename="../theme/Main.qml" line="213"/>
         <source>Who&apos;s playing today?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -75,18 +85,18 @@
     <name>PasswordRow</name>
     <message>
         <location filename="../theme/PasswordRow.qml" line="18"/>
-        <location filename="../theme/PasswordRow.qml" line="60"/>
-        <location filename="../theme/PasswordRow.qml" line="74"/>
+        <location filename="../theme/PasswordRow.qml" line="61"/>
+        <location filename="../theme/PasswordRow.qml" line="75"/>
         <source>Password for %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PasswordRow.qml" line="88"/>
+        <location filename="../theme/PasswordRow.qml" line="89"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PasswordRow.qml" line="94"/>
+        <location filename="../theme/PasswordRow.qml" line="95"/>
         <source>Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -94,30 +104,50 @@
 <context>
     <name>PowerButtons</name>
     <message>
-        <location filename="../theme/PowerButtons.qml" line="59"/>
-        <location filename="../theme/PowerButtons.qml" line="112"/>
+        <location filename="../theme/PowerButtons.qml" line="105"/>
+        <location filename="../theme/PowerButtons.qml" line="176"/>
         <source>Restart</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PowerButtons.qml" line="68"/>
-        <location filename="../theme/PowerButtons.qml" line="112"/>
+        <location filename="../theme/PowerButtons.qml" line="114"/>
+        <location filename="../theme/PowerButtons.qml" line="176"/>
         <source>Power off</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PowerButtons.qml" line="94"/>
+        <location filename="../theme/PowerButtons.qml" line="156"/>
         <source>Restart the computer?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PowerButtons.qml" line="94"/>
+        <location filename="../theme/PowerButtons.qml" line="156"/>
         <source>Power off the computer?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PowerButtons.qml" line="106"/>
+        <location filename="../theme/PowerButtons.qml" line="169"/>
         <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="170"/>
+        <source>Back, do not restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="170"/>
+        <source>Back, do not power off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="193"/>
+        <source>Restarting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="193"/>
+        <source>Powering off.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
