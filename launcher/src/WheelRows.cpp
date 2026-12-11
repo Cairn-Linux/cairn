@@ -40,8 +40,8 @@ int WheelRows::add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint
         m_left += m_back + delta;
         m_back = 0;
         // Wobbles taken off can leave the count a little the other way,
-        // which is not a turn. A wobble or more that way is fingers that came
-        // back slowly, trembling as they went.
+        // which is not a turn. More than a wobble that way is fingers that
+        // came back slowly, trembling as they went.
         if (m_way == 0 || std::abs(m_left) >= wobblePixels) {
             m_way = m_left;
         }

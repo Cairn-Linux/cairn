@@ -170,6 +170,32 @@ private slots:
         QCOMPARE(move(afresh, -85), 1);
     }
 
+    // Wobbles taken off just after a row can leave the count a little the
+    // other way. Less than 5 px that way keeps the way. 5 px or more is
+    // fingers that came back slowly, and the way turns with them.
+    void fourPixelsTheOtherWayKeepTheWayAndFiveTurnIt() {
+        WheelRows kept;
+        QCOMPARE(move(kept, -100), 1);
+        QCOMPARE(move(kept, 4), 0);
+        QCOMPARE(move(kept, -1), 0);
+        QCOMPARE(move(kept, 2), 0);
+        QCOMPARE(move(kept, -1), 0); // 4 px up from the row
+        for (int pixel = 0; pixel < 103; ++pixel) {
+            QCOMPARE(move(kept, -1), 0);
+        }
+        QCOMPARE(move(kept, -1), 1); // 100 px down from the row
+        WheelRows turned;
+        QCOMPARE(move(turned, -100), 1);
+        QCOMPARE(move(turned, 4), 0);
+        QCOMPARE(move(turned, -1), 0);
+        QCOMPARE(move(turned, 3), 0);
+        QCOMPARE(move(turned, -1), 0); // 5 px up from the row: a turn
+        for (int pixel = 0; pixel < 99; ++pixel) {
+            QCOMPARE(move(turned, -1), 0);
+        }
+        QCOMPARE(move(turned, -1), 1); // 100 px down from the turn
+    }
+
     // A slow turn comes a pixel at a time, with moves of nothing between.
     // The pixels back still add up to a turn, and count toward the next row.
     void aSlowTurnAddsUpAPixelAtATime() {
@@ -227,6 +253,11 @@ private slots:
         QCOMPARE(move(rows, -90), 0);
         QCOMPARE(rows.add(-240, -20, Qt::ScrollBegin, 0), 0);
         QCOMPARE(move(rows, -80), 1);
+        // The way the fingers went is forgotten too: 3 px up are the way
+        // now, not a wobble, and 100 px down from there make a row.
+        QCOMPARE(rows.add(0, 0, Qt::ScrollBegin, 0), 0);
+        QCOMPARE(move(rows, 3), 0);
+        QCOMPARE(move(rows, -100), 1);
     }
 
     void aPauseStartsAfresh() {
@@ -239,6 +270,9 @@ private slots:
         QCOMPARE(move(rows, -90, later), 0);
         QCOMPARE(move(rows, -10, 2 * later), 0);
         QCOMPARE(move(rows, -90, 2 * later), 1);
+        // The way the fingers went is forgotten too.
+        QCOMPARE(move(rows, 3, 3 * later), 0);
+        QCOMPARE(move(rows, -100, 3 * later), 1);
     }
 
     void aShortPauseKeepsWhatIsLeft() {
@@ -278,6 +312,11 @@ private slots:
         QCOMPARE(turn(rows, -90), 0);
         QCOMPARE(move(rows, -90), 0);
         QCOMPARE(move(rows, -10), 1);
+        // So is the way: the wheel's way down does not make 3 px of the
+        // fingers up a wobble.
+        QCOMPARE(turn(rows, -WheelRows::notch), 1);
+        QCOMPARE(move(rows, 3), 0);
+        QCOMPARE(move(rows, -100), 1);
     }
 
     void nothingScrolledIsNoRow() {

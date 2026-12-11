@@ -32,7 +32,8 @@ public:
 
 private:
     // Scrolled toward the next row: in angle after a wheel, in pixels after
-    // fingers. Positive is up.
+    // fingers. Positive is up. Wobbles taken off can leave it a little the
+    // other way for a moment.
     int m_left = 0;
     // How far the fingers have moved back, in pixels, while still short of
     // a turn.
