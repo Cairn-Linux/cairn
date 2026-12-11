@@ -462,7 +462,7 @@ WRAPPER
 install_greeter() {
     local build="$REPO/build/release" qml="$PREFIX/lib64/cairn/qml" theme="$SHARE/sddm/themes/cairn"
     local file
-    for file in Main.qml FamilyTile.qml PasswordRow.qml TextButton.qml metadata.desktop theme.conf mark-on-ink.svg; do
+    for file in Main.qml FamilyTile.qml PasswordRow.qml PowerButtons.qml TextButton.qml metadata.desktop theme.conf mark-on-ink.svg; do
         install_file 644 "$REPO/greeter/theme/$file" "$theme/$file"
     done
     # The tokens as plain QML, so the greeter needs no brand library.

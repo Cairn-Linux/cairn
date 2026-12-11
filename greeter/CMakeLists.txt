@@ -20,6 +20,7 @@ set(greeter_sources
 )
 set(greeter_theme_files
     theme/Main.qml theme/FamilyTile.qml theme/PasswordRow.qml theme/TextButton.qml
+    theme/PowerButtons.qml
 )
 
 qt_add_library(cairngreeter SHARED)
