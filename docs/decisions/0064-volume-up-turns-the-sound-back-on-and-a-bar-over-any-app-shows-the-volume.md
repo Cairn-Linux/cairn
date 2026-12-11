@@ -4,8 +4,8 @@
 2026-12-11: volume up turns a muted speaker back on, and a bar shows the
 volume over any app, a game that fills the screen included. The rules
 for the other two keys and the way the bar is built are Claude's
-defaults, for him to confirm. The whole becomes accepted once the checks
-under "Checks on the kids' laptop" have run there.
+defaults, for the maintainer to confirm. The whole becomes accepted once
+the checks under "Checks on the kids' laptop" have run there.
 **Date:** 2026-12-11
 **Closes:** #171. Refs #43 and ADR-0034, whose "nothing over a running
 game" this answers for the volume, not for the battery.

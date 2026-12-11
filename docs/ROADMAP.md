@@ -533,10 +533,11 @@ done, and what could sink it. Decisions that change the design get an ADR in
   `autostart`, draws it on the wlr-layer-shell overlay layer through
   KDE's LayerShellQt, which Plasma brings, and takes no key, click or
   tap. The maintainer decided that up turns the sound back on and that
-  the bar shows over any app; the other rules are Claude's defaults, for
-  him to confirm. Tested with a stand-in `wpctl`, in C++ and offscreen
-  in QML, and headless under labwc 0.20.2 with Cairn's own `rc.xml` and
-  `autostart` (ADR-0064, Record); not yet in the VM or on the laptop.
+  the bar shows over any app; the other rules are Claude's defaults,
+  which the maintainer has yet to confirm. Tested with a stand-in
+  `wpctl`, in C++ and offscreen in QML, and headless under labwc 0.20.2
+  with Cairn's own `rc.xml` and `autostart` (ADR-0064, Record); not yet
+  in the VM or on the laptop.
 - **ADR-0058 (2026-11-09, #299, accepted 2026-11-11): a child's language is the
   Guardian's to choose.** Plasma takes the language from
   `plasma-localerc`, not AccountsService, so ADR-0056 left a child free
