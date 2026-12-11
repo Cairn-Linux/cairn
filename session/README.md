@@ -9,7 +9,8 @@ What is here:
   any window, Wayland or X11; no default key or mouse bindings, only
   Super+Q, the child's way out of an app (ADR-0019), Ctrl-Alt-Home,
   the grown-up's way out of a stuck one (ADR-0018), and a laptop's volume
-  keys through PipeWire's `wpctl`, up to 100% and no louder (#43); Ctrl+F5
+  keys, which run `bin/cairn-volume` (#43, #171), Mute only when the key
+  comes up, so a held Mute toggles once; Ctrl+F5
   kept from every app by a binding that does nothing, so it no longer
   opens ScummVM's own menu, whose Return to Launcher leads to ScummVM's
   game manager (#215), though by ScummVM 2.0.0's source plain F5 still
@@ -28,6 +29,10 @@ What is here:
   where the login's `PATH` begins (#244). Steam, which the launcher
   starts as a service, gets the user manager's `PATH` instead. labwc
   would also read an `environment.d` folder here, so there is none.
+  `autostart`: one line, `cairn-volume-bar &`, which labwc runs with `sh`
+  just after it starts the launcher, so the kiosk's volume bar
+  (`../volumebar/`, ADR-0064) waits out of sight for the whole
+  session. There is no `shutdown` file, which labwc would run as it ends.
   Fullscreen is the compositor's decision, made per session, never a
   launcher option.
 - `bin/cairn-session`: the dispatcher (ADR-0012). Reads the account's
@@ -92,6 +97,30 @@ What is here:
   it asks SDDM for a login screen, as Plasma's Switch User does. Otherwise
   SDDM goes back to the last session still open, which after a grown-up's
   Switch User is the grown-up's lock screen (#213).
+- `bin/cairn-volume`: a laptop's volume keys (ADR-0064, #171). labwc
+  runs it with `up`, `down` or `mute` for each press, and again for each
+  repeat while Up or Down is held, 25 times a second. Up turns a muted
+  speaker back on, then steps up 5%, never past 100%: a child whose sound
+  is off presses up first, and before this a muted speaker went up in
+  silence. Down steps down 5% and leaves a muted speaker muted. Mute turns
+  the sound off or on. It asks WirePlumber's `wpctl` to do each of these
+  for the default speaker, in the C locale, and gives each run two seconds
+  at most. Only one press runs at a time: it takes a lock,
+  `$XDG_RUNTIME_DIR/cairn/volume.lock`. A press of Up or Down that comes
+  while another is still at work is dropped, so a held key never piles up
+  programs, and a slow computer steps more slowly and stops where the key
+  was let go. A quick second tap is dropped the same way, and the bar
+  shows the level, so the child can press again. Mute never repeats, so a
+  Mute waits its turn, five seconds at most, and two quick taps turn the
+  sound off and back on. Then it asks `wpctl get-volume` and writes the
+  answer's first line, such as `Volume: 0.42 [MUTED]`, or an empty line
+  when wpctl gave none, into `$XDG_RUNTIME_DIR/cairn/volume-bar`, which
+  the volume bar watches, still under its lock, so the file always ends
+  with the newest state. It writes only while the bar holds its lock on
+  that file, so a bar that crashed is not written to in vain. No bar, no
+  lock, a `flock` that fails and a `wpctl` that fails never stop the
+  volume keys; what failed, and a press no bar was there to show, go to
+  the journal as `cairn-kiosk`.
 - `bin/cairn-steam-visit`: a grown-up's way into a child's own Steam from
   their own Plasma login (ADR-0032, proposed). The Guardian runs it through
   `pkexec`, which asks for their password each time (on a fresh install
@@ -193,11 +222,15 @@ What is here:
 the polkit rule and `cairn-give-up` say what this README promises, runs the dispatcher with
 stand-ins for `id`, `labwc` and `startplasma-wayland`, and runs
 `cairn-log-out` with stand-ins for `id`, `pgrep`, `steam`, `busctl` and `loginctl`,
-and `cairn-steam-visit` with stand-ins for `id`, `getent`, `loginctl`,
-`pgrep`, `systemd-run` and the rest.
+`cairn-steam-visit` with stand-ins for `id`, `getent`, `loginctl`,
+`pgrep`, `systemd-run` and the rest, and `cairn-volume` with a stand-in
+`wpctl` and the system's own `flock` and `timeout`, so no test changes the
+computer's sound, and with the test itself holding the bar's lock, so no
+test starts a real bar; a stand-in `flock` that fails shows the keys go on
+without it.
 Where a systemd user manager is running, it also runs `cairn-give-up` for
 real against a frozen stand-in in a scope of its own, with `pkill` stubbed
-out so no real app is touched; CTest runs all eight.
+out so no real app is touched; CTest runs all ten.
 What the configuration was tested against, and what is left for the VM, is in
 `docs/research/kiosk-containment.md` (P0-4). Phase 0 task **P0-3** wires
 this into the VM.

@@ -5,12 +5,14 @@
 # session runs by name go in bin; the rest is data, or packaged settings in
 # the folder each program reads them from. /etc holds only PAM's files,
 # beside the ones Fedora ships there, and faillock's, read from nowhere else.
-foreach(program cairn-session cairn-give-up cairn-log-out)
+foreach(program cairn-session cairn-give-up cairn-log-out cairn-volume)
     cairn_install_file(SOURCE bin/${program} DESTINATION "${CMAKE_INSTALL_BINDIR}" MODE 755)
 endforeach()
 cairn_install_file(SOURCE bin/cairn-steam-visit DESTINATION "${CAIRN_LIBEXECDIR}" MODE 755)
 cairn_install_file(SOURCE labwc/rc.xml DESTINATION "${CAIRN_DATADIR}/labwc" MODE 644)
 cairn_install_file(SOURCE labwc/environment DESTINATION "${CAIRN_DATADIR}/labwc" MODE 644)
+# Starts the volume bar beside the launcher (ADR-0064). labwc reads it with sh.
+cairn_install_file(SOURCE labwc/autostart DESTINATION "${CAIRN_DATADIR}/labwc" MODE 644)
 # Read by an L3 or L4 child's Plasma only, through the XDG_CONFIG_DIRS
 # cairn-session gives them (ADR-0058). UserFeedback.conf turns KDE's usage
 # reports off there (#36).
@@ -64,6 +66,13 @@ add_test(NAME give_up
 add_test(NAME log_out
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_log_out.py"
 )
+# With a stand-in wpctl, so no test changes this computer's sound (ADR-0064).
+# Its presses wait on locks, so one that never ends fails instead of
+# holding up the whole run.
+add_test(NAME volume
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_volume.py"
+)
+set_tests_properties(volume PROPERTIES TIMEOUT 120)
 add_test(NAME steam_visit
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_steam_visit.py"
 )

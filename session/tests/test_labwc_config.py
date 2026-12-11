@@ -8,12 +8,14 @@ those checks found is in docs/research/kiosk-containment.md.
 """
 
 import pathlib
+import subprocess
 import unittest
 import xml.etree.ElementTree as ET
 
 LABWC_DIR = pathlib.Path(__file__).resolve().parent.parent / "labwc"
 CONFIG = LABWC_DIR / "rc.xml"
 ENVIRONMENT = LABWC_DIR / "environment"
+AUTOSTART = LABWC_DIR / "autostart"
 
 # The action of a binding that is there only to keep a key from the window
 # in front (#215). labwc throws away a binding whose only action is None,
@@ -175,16 +177,32 @@ class LabwcConfigTest(unittest.TestCase):
         for name in ("EnableScrollWheelEmulation", "ToggleScrollWheelEmulation", "ToggleKeybinds"):
             self.assertNotIn(name.lower(), names)
 
-    def test_volume_keys_go_through_pipewire_and_stop_at_full(self):
+    def test_volume_keys_run_the_volume_helper(self):
+        # #171, ADR-0064: up turns a muted speaker back on, then steps up,
+        # so each key runs one program, by name (#244). What the helper
+        # asks of wpctl is checked in test_volume.py.
         keybinds = {k.get("key"): k for k in self.root.findall("./keyboard/keybind")}
-        commands = {
-            key: keybinds[key].find("action").get("command")
-            for key in ("XF86_AudioRaiseVolume", "XF86_AudioLowerVolume", "XF86_AudioMute")
+        expected = {
+            "XF86_AudioRaiseVolume": "cairn-volume up",
+            "XF86_AudioLowerVolume": "cairn-volume down",
+            "XF86_AudioMute": "cairn-volume mute",
         }
-        for command in commands.values():
-            self.assertTrue(command.startswith("wpctl "), command)
-            self.assertIn("@DEFAULT_AUDIO_SINK@", command)
-        self.assertIn("--limit 1.0", commands["XF86_AudioRaiseVolume"])
+        for key, command in expected.items():
+            with self.subTest(key=key):
+                bind = keybinds.get(key)
+                self.assertIsNotNone(bind, f"a {key} keybind")
+                actions = [(a.get("name"), a.get("command")) for a in bind.findall("action")]
+                self.assertEqual(actions, [("Execute", command)])
+
+    def test_a_held_mute_key_toggles_once_and_a_held_volume_key_steps_on(self):
+        # labwc repeats a held binding 25 times a second. A held Mute would
+        # turn the sound off and on over and over; on release it acts once.
+        # Up and Down repeat, as a volume key does anywhere else.
+        keybinds = {k.get("key"): k for k in self.root.findall("./keyboard/keybind")}
+        self.assertEqual(keybinds["XF86_AudioMute"].get("onRelease"), "yes")
+        for key in ("XF86_AudioRaiseVolume", "XF86_AudioLowerVolume"):
+            with self.subTest(key=key):
+                self.assertIn(keybinds[key].get("onRelease"), (None, "no"))
 
     def test_the_power_button_is_a_tap_to_ignore_and_a_hold_to_power_off(self):
         # ADR-0018, in logind's hands rather than the compositor's.
@@ -211,13 +229,29 @@ class LabwcConfigTest(unittest.TestCase):
         self.assertIn("srvrkeys:none", options)
 
     def test_the_kiosk_finds_its_programs_only_in_the_systems_folders(self):
-        # #244: the keys above run cairn-give-up and wpctl by name. labwc
+        # #244: the keys above run cairn-give-up and cairn-volume by name. labwc
         # finds them and the launcher through its own PATH, and the launcher
         # finds the programs it runs by name through the same one. The login's
         # PATH begins with two folders in the child's own home, where a
         # program could take the place of one of Cairn's. labwc sets this PATH
         # before it starts anything, and the programs it starts keep it.
         self.assertEqual(environment().get("PATH"), "/usr/local/bin:/usr/bin:/bin")
+
+    def test_the_kiosk_starts_the_volume_bar_and_nothing_else(self):
+        # ADR-0064: labwc runs this file with sh just after the launcher.
+        # The bar is named, found through the kiosk's PATH (#244), and runs
+        # in the background, so the file ends at once.
+        text = AUTOSTART.read_text()
+        self.assertTrue(text.startswith("# SPDX-License-Identifier: Apache-2.0\n"))
+        commands = [line for line in text.splitlines() if line.strip() and not line.startswith("#")]
+        self.assertEqual(commands, ["cairn-volume-bar &"])
+        subprocess.run(["sh", "-n", str(AUTOSTART)], check=True)
+
+    def test_nothing_runs_when_the_kiosk_ends(self):
+        # labwc runs a file called shutdown in this folder as it ends; the
+        # bar ends with the session on its own, and nothing else needs to
+        # run then.
+        self.assertFalse((LABWC_DIR / "shutdown").exists())
 
     def test_no_other_file_can_replace_the_kiosks_environment(self):
         # After the file, labwc reads each *.env file in an environment.d

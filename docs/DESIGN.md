@@ -398,6 +398,11 @@ it, and a grown-up never has to pull the plug.
 It asks once, with the focus on Back, then ends everything the child
 started and returns to the login screen for the next person (ADR-0021).
 
+**Sound (L1/L2).** A laptop's volume keys work in the kiosk. Up turns a
+muted speaker back on and steps up, never past 100%, and after each key
+a small bar shows the volume for about two seconds over whatever is on
+the screen, a game that fills it included (ADR-0064, proposed).
+
 ### 4.6 What rolls back and what doesn't
 
 An important distinction that the "immutable OS" framing tends to obscure:
@@ -482,6 +487,9 @@ The launcher **is the product.** Everything else is packaging.
   whose fill shows how full it is, a plug while it is on the charger, and
   one sentence when UPower says it is low. Nothing shows over a running
   game yet (ADR-0034).
+- After each volume key a small bar shows the volume for about two
+  seconds, over any app, a game that fills the screen included. Volume
+  up also turns a muted speaker back on (ADR-0064, proposed).
 - A pressed tile answers at once: until the app's window has stayed up for
   a few seconds, the Cairn mark builds itself stone by stone over one
   sentence, "Putt-Putt Joins the Circus is starting." (ADR-0028).
