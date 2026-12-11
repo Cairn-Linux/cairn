@@ -1,0 +1,201 @@
+# ADR-0064: Volume up turns the sound back on, and a bar over any app shows the volume
+
+**Status:** proposed. The maintainer decided its two main points on
+2026-12-11: volume up turns a muted speaker back on, and a bar shows the
+volume over any app, a game that fills the screen included. The rules
+for the other two keys and the way the bar is built are Claude's
+defaults, for him to confirm. The whole becomes accepted once the checks
+under "Checks on the kids' laptop" have run there.
+**Date:** 2026-12-11
+**Closes:** #171. Refs #43 and ADR-0034, whose "nothing over a running
+game" this answers for the volume, not for the battery.
+
+## Context
+
+On 2026-12-11 the speaker on the kids' laptop was found saved muted in
+two children's logins, and at 0% in a third.
+Nothing on the screen said so.
+Turning the sound back on fixed it.
+One of the muted ones stood at 100%: up had most likely been pressed,
+and it had raised the level of a muted speaker in silence.
+
+Since 48f30de (#125) each volume key runs `wpctl` directly, from
+`session/labwc/rc.xml`: up 5% to at most 100%, down 5%, and mute to
+toggle.
+Up never turns the sound back on, and no key shows anything.
+
+Issue #171 asks for a small, calm bar for about two seconds after each
+volume or mute key:
+- the level, and a clear muted state;
+- shown at 0% and at 100% too, so the child sees the key worked;
+- the brand's tokens, text of 18 px or more, and an accessible name;
+- nothing that takes the focus or a tap.
+
+What labwc 0.20.2 does, read in its source:
+- An `Execute` action runs its command without a shell, and the actions
+  of one key run side by side. So "turn the sound on, then step up" has
+  to be one program.
+- A held key's binding runs again 25 times a second, after 600 ms
+  (`rc.xml` defaults, `src/input/keyboard.c`). A binding with
+  `onRelease="yes"` runs once, when the key comes up, and never repeats.
+- The wlr-layer-shell protocol has four layers. labwc hides the top
+  layer while a window fills the screen, never the overlay layer, which
+  it draws above every window, X11 ones included (`src/desktop.c`,
+  `src/server.c`).
+- A layer surface that asks for no keyboard never gets the focus, and a
+  surface with an empty input region lets a click or a tap through to
+  the window under it.
+- Layer surfaces have no foreign-toplevel handle, so the launcher's
+  window list (ADR-0026) never sees one.
+- labwc runs the file `autostart` in its configuration folder with `sh`,
+  just after it starts the `-S` session client (`src/main.c`,
+  `src/config/session.c`).
+
+ADR-0034 left a surface above other windows to the maintainer, and
+named KDE's LayerShellQt as the new dependency it would take.
+The dev PC has no -devel package for PipeWire, libpulse or
+LayerShellQt, and none can be added there now, so a design that
+compiles against one could not be built or tested there.
+
+## Decision
+
+**The rules.**
+- Up turns the speaker back on, then steps up 5%, never past 100%:
+  `wpctl set-mute @DEFAULT_AUDIO_SINK@ 0`, then
+  `wpctl set-volume --limit 1.0 @DEFAULT_AUDIO_SINK@ 5%+`.
+- Down steps down 5% and leaves a muted speaker muted:
+  `wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-`. The bar shows it muted,
+  and its fill still moves.
+- Mute turns the sound off or on: `wpctl set-mute @DEFAULT_AUDIO_SINK@
+  toggle`. It acts when the key comes up, so a held Mute toggles once,
+  as Super+Q already does.
+- A held Up or Down steps on at labwc's 25 a second. A press that comes
+  while the last one is still at work is dropped. A slow computer then
+  steps more slowly, never overshoots, and ends on the true level.
+
+**One helper, `cairn-volume up|down|mute`, for each press.**
+- It takes `$XDG_RUNTIME_DIR/cairn/volume.lock` with
+  `flock --nonblock`, so only one press runs at a time, and exits at
+  once when the lock is taken.
+- Each `wpctl` run gets two seconds at most (`timeout 2`).
+- It then asks `wpctl get-volume`, and writes the answer's first line
+  into `$XDG_RUNTIME_DIR/cairn/volume-bar`, all under the lock, so the
+  file always ends with the newest state.
+- It writes only while a bar holds its lock on that file. Otherwise it
+  writes one line to the journal, and the volume has changed all the
+  same.
+- It runs `wpctl`, `flock` and `timeout` by name, through the kiosk's
+  `PATH` (#244).
+
+**One resident `cairn-volume-bar` for each kiosk session.**
+- labwc's `autostart` starts it: `cairn-volume-bar &`.
+- It makes the file at start and holds an exclusive `flock` on it for
+  as long as it runs. The kernel lets go of that lock when the process
+  ends, however it ends, so the helper can tell a running bar from one
+  that has crashed. A second bar sees the lock taken and exits.
+- After each write it shows the bar for two seconds, at the bottom of
+  the screen, on the overlay layer. A write while it shows starts the
+  two seconds again.
+- It takes no key, click or tap: no keyboard, an empty input region,
+  no activation when it shows.
+- It draws with the CPU (Qt Quick's software renderer), and while it is
+  hidden it has no surface at all.
+- `VolumeKeyWatch` hears the file, `VolumeLook` decides what to show,
+  `VolumeBar.qml` draws it (ADR-0002). It lives in `launcher/volumebar/`
+  and is its own program, not a window of the launcher's.
+
+**What the bar shows.**
+- A drawn speaker, and beside it a track whose fill is the level.
+- Muted: a cross in place of the speaker's waves, the fill faded to the
+  covered opacity, and "The sound is off."
+- An answer it cannot read, from a PipeWire that is down or has no
+  speaker yet: a cross, no track, and "The sound is not working. Ask a
+  grown-up."
+- No number on the screen. The accessible name carries it: "Volume, 40
+  percent", "Volume, sound off", "Volume, the sound is not working".
+- Nothing moves, flashes or changes colour (ADR-0028).
+
+**The new dependency: KDE's LayerShellQt, at run time only.**
+- The bar uses its QML module, `org.kde.layershell`, and nothing else
+  of it. Nothing is compiled against it, so no -devel is needed.
+- Its licence is LGPL-2.1-only OR LGPL-3.0-only OR
+  LicenseRef-KDE-Accepted-LGPL (`src/interfaces/window.cpp`).
+- It is in the base because Plasma needs it: 6.8.3 on the kids' laptop,
+  6.8.4 on the dev PC. Nothing is vendored, `NOTICE` is unchanged, and
+  `build_files/packages.sh` adds nothing.
+- The build stops with a sentence that names the package if the module
+  is missing.
+- `flock` (util-linux) and `timeout` (coreutils) are in every Fedora.
+
+## Consequences
+
+- A muted speaker comes back with the key a child tries first.
+- Every press shows, at 0% and at 100% too, and whatever app is in
+  front.
+- The keys work without the bar: a bar that is missing or broken never
+  stops the volume from changing.
+- The logic is tested C++ and a short script tested with stand-ins.
+- A second resident Qt program in every kiosk session. A prototype
+  measured about 11 MB proportional on the dev PC, with software
+  drawing; most of the rest of its memory is Qt, shared with the
+  launcher. It uses no CPU between presses.
+- A bar that crashes stays gone until the next login, and each press
+  then says so in the journal (`journalctl -t cairn-kiosk`).
+- Repeats that come while a change runs are dropped, so a held key
+  steps at the speed the computer manages.
+- Mute acts on release, so it answers a moment later than Up and Down.
+- Nothing shows between presses: a speaker muted at login still shows
+  nothing until a key is pressed. A sign at the tiles, beside the
+  battery, would close that gap. It is a question for the maintainer,
+  apart from #171.
+- Any program the child runs could write the file and show a false bar
+  for two seconds. It could already change the volume itself.
+- While the bar shows over a game, the game loses direct scan-out for
+  those two seconds.
+- With the helper's trace on, as every Cairn script has it, a held key
+  writes about 150 lines a second to `journalctl -t cairn-kiosk`.
+- Later uses: the brightness keys (#43) can write their own line to the
+  same kind of file, and ADR-0034's warning over a game can use the
+  same kind of surface.
+
+## Checks on the kids' laptop
+
+1. Over a full-screen Proton game, a ScummVM game and the tiles, each
+   key shows the bar for about two seconds. The game keeps the keys:
+   type straight after a press.
+2. A click and a tap on the bar reach the game. Never tried: headless
+   labwc has no pointer.
+3. Muted: the bar says "The sound is off." Down keeps it muted. Up
+   turns the sound back on and steps up.
+4. Up held from 0% stops at 100%, and the bar stays up while the key is
+   held. Down held goes to 0%. Up at 100% and Down at 0% still show the
+   bar.
+5. Mute held: one toggle, when the key comes up.
+6. Ctrl-Alt-Home leaves the bar running. Log out ends it
+   (`pgrep -a cairn-volume`).
+7. Memory: `grep -E 'Pss|Private' /proc/$(pgrep -x cairn-volume-ba)/smaps_rollup`.
+   The process name is cut to 15 characters.
+8. `pkill -x cairn-volume-ba`, then a key: the volume changes, and
+   `journalctl -t cairn-kiosk` says no bar is running.
+9. The bar's corners show the game behind them.
+10. Headphones, HDMI and Bluetooth: the keys follow the default speaker.
+11. `journalctl -b -t cairn-volume-bar` has nothing in it but the bar's
+    own start.
+
+## Alternatives considered
+
+- **A C++ helper, a local socket, and a bar started on demand.** It
+  starts itself again after a crash, but brings a socket, a message
+  format, clock stamps and a rule for starting.
+- **A bar that listens to `pactl subscribe`.** It hears no change at 0%
+  and 100%, shows changes no key made, and needs a resident `pactl`.
+- **A second window in the launcher.** labwc's `-S` ends the session
+  when the launcher ends, so a fault in the bar would end the child's
+  session. With `QT_WAYLAND_SHELL_INTEGRATION=layer-shell`, as the login
+  screen uses, every window of the process would be a layer surface.
+- **A Qt program for each press.** 16 to 40 ms and 33 to 52 MB each
+  time on the dev PC, up to 25 times a second while a key is held.
+- **libpipewire or libpulse in C++.** There is no -devel for either.
+- **labwc's own on-screen display.** It has none for the volume.
+- **A notification server in the kiosk.** One more dependency, and a
+  decision about what may draw over a game.
