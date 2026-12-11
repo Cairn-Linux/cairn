@@ -219,6 +219,7 @@ Rectangle {
             keyNavigationEnabled: true
             keyNavigationWraps: true
             focus: true
+            activeFocusOnTab: true
             model: root.family
             enabled: root.askingFor < 0 && !root.busy
 
@@ -260,5 +261,17 @@ Rectangle {
             font.pixelSize: Tokens.minChild
             color: Tokens.inkLabel
         }
+    }
+
+    // Outside the column, so the tiles never move for it. Off while SDDM
+    // answers a login, so it cannot cut one short.
+    PowerButtons {
+        objectName: "power"
+        anchors.fill: parent
+        enabled: !root.busy
+        canRestart: sddm.canReboot
+        canPowerOff: sddm.canPowerOff
+        onRestartConfirmed: sddm.reboot()
+        onPowerOffConfirmed: sddm.powerOff()
     }
 }

@@ -91,4 +91,34 @@
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>PowerButtons</name>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="59"/>
+        <location filename="../theme/PowerButtons.qml" line="112"/>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="68"/>
+        <location filename="../theme/PowerButtons.qml" line="112"/>
+        <source>Power off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="94"/>
+        <source>Restart the computer?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="94"/>
+        <source>Power off the computer?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../theme/PowerButtons.qml" line="106"/>
+        <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>
