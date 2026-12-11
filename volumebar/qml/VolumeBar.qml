@@ -9,8 +9,8 @@ import Cairn.Brand
 // not working. A child who cannot read sees the fill, and the speaker's
 // waves only while sound comes out: none at 0%, and a cross in their place
 // while the sound is off or not working, as on a phone or a tablet. The
-// words are for children who read and for grown-ups. Nothing moves, flashes
-// or changes colour (ADR-0028), and there is nothing to press.
+// words are for children who read and for grown-ups. Nothing is animated
+// (ADR-0028), and there is nothing to press.
 Rectangle {
     id: bar
 

@@ -128,7 +128,8 @@ compiles against one could not be built or tested there.
 - No number on the screen. The accessible name carries it: "Volume, 40
   percent", "Volume, sound off", "Volume, the sound is not working". The
   window's title is "Volume".
-- Nothing moves, flashes or changes colour (ADR-0028).
+- Nothing on the bar is animated: nothing slides, flashes or fades in or
+  out (ADR-0028).
 
 **The new dependency: KDE's LayerShellQt, at run time only.**
 - The bar uses its QML module, `org.kde.layershell`, and nothing else
@@ -186,8 +187,9 @@ compiles against one could not be built or tested there.
   most of them from presses that are dropped: measured with a stand-in
   `wpctl` that takes 50 ms a call, as the real one takes 40 to 80 ms on
   the dev PC. journald drops a unit's lines past 10,000 in 30 s, a limit
-  it multiplies by 5 or 6 on a disk with 4 GB to 1 TB free, so a held
-  key stays well under it there.
+  it raises with the room the journal has left: by three or four times
+  under its default cap of 4 GB, so 30,000 lines or more. A key held for
+  30 s writes about 12,000, and stays under it.
 - Large text (ADR-0008) is to come through `Tokens.textScale`, which
   each program sets in its own QML engine. The bar is a program of its
   own, so when large text is built, the bar must read the child's text

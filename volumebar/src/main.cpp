@@ -22,8 +22,8 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
     qputenv("QT_QPA_PLATFORM", "wayland");
-    // Drawn with the CPU: a small bar for two seconds needs no GPU, and a
-    // program that never opens one stays small while it waits.
+    // Drawn with the CPU, by Qt Quick's software renderer: a small bar for
+    // two seconds needs no GPU, and the headless check ran it with none.
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
 
     const QGuiApplication application(argc, argv);
