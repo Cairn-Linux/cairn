@@ -4,6 +4,9 @@
 # surface through KDE's LayerShellQt, which Plasma brings. Only its QML
 # module is used, and only when the bar runs, so there is no -devel to find:
 # the build checks that the module is there.
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
 if(NOT QT6_INSTALL_QML)
     message(FATAL_ERROR "Qt did not say where its QML modules are (QT6_INSTALL_QML)")
 endif()
@@ -23,11 +26,16 @@ set(volumebar_qml_files qml/Main.qml qml/VolumeBar.qml)
 set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
 set_source_files_properties(qml/VolumeBar.qml PROPERTIES QT_RESOURCE_ALIAS VolumeBar.qml)
 
+# NO_IMPORT_SCAN: Fedora's Qt is a shared one, which loads each QML module
+# when the bar runs. The scan finds what a static Qt would link into the
+# program; here it would only look for a CMake target that LayerShellQt
+# does not have, and warn at every configure.
 qt_add_executable(cairn-volume-bar src/main.cpp)
 qt_add_qml_module(cairn-volume-bar
     URI Cairn.VolumeBar
     QML_FILES ${volumebar_qml_files}
     SOURCES ${volumebar_sources}
+    NO_IMPORT_SCAN
 )
 target_include_directories(cairn-volume-bar PRIVATE src)
 target_link_libraries(cairn-volume-bar PRIVATE Qt6::Quick CairnBrand)
@@ -60,17 +68,19 @@ add_test(NAME volumekeywatch COMMAND tst_volumekeywatch)
 qt_add_executable(tst_volumelook tests/tst_volumelook.cpp ${volumebar_sources})
 target_include_directories(tst_volumelook PRIVATE src)
 target_link_libraries(tst_volumelook PRIVATE Qt6::Qml Qt6::Test)
+# It links Qml for QML_ELEMENT, so Qt would scan the folder's QML for it too.
+set_target_properties(tst_volumelook PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
 add_test(NAME volumelook COMMAND tst_volumelook)
 
 # Compile the same module into the Quick Test host, the real Main.qml
-# included. Each Quick Test host runs only its own file: the launcher's
-# host reads every tst_*.qml under launcher/tests, so these live here.
+# included. The host runs only its own file, tests/tst_volumebar.qml.
 qt_add_executable(tst_volumebar tests/tst_volumebar.cpp)
 qt_add_qml_module(tst_volumebar
     URI Cairn.VolumeBar
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/Cairn/VolumeBar"
     QML_FILES ${volumebar_qml_files}
     SOURCES ${volumebar_sources}
+    NO_IMPORT_SCAN
 )
 target_include_directories(tst_volumebar PRIVATE src)
 target_link_libraries(tst_volumebar PRIVATE Qt6::Gui Qt6::QuickTest CairnBrand)

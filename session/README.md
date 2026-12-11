@@ -31,7 +31,7 @@ What is here:
   would also read an `environment.d` folder here, so there is none.
   `autostart`: one line, `cairn-volume-bar &`, which labwc runs with `sh`
   just after it starts the launcher, so the kiosk's volume bar
-  (`../launcher/volumebar/`, ADR-0064) waits out of sight for the whole
+  (`../volumebar/`, ADR-0064) waits out of sight for the whole
   session. There is no `shutdown` file, which labwc would run as it ends.
   Fullscreen is the compositor's decision, made per session, never a
   launcher option.

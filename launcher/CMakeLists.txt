@@ -343,10 +343,6 @@ set_tests_properties(tilemodel manifest tilefiles applauncher grownupline appsco
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_IMPORT_PATH=${QT_QML_OUTPUT_DIRECTORY}"
 )
 
-# The kiosk's volume bar, a program of its own beside the launcher
-# (ADR-0064). After Python, which its wrapper's test uses.
-add_subdirectory(volumebar)
-
 # These three write Steam's log lines from the clock, and the code they test
 # reads the clock itself. In UTC no hour comes twice or is skipped, so they
 # pass at any hour of the year; the hours the clocks change in have a test

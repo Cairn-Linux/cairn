@@ -466,7 +466,7 @@ WRAPPER
 # Like the launcher, it finds the brand's library through its wrapper.
 install_volume_bar() {
     local build="$REPO/build/release"
-    install_file 755 "$build/launcher/volumebar/cairn-volume-bar" "$PREFIX/libexec/cairn/cairn-volume-bar"
+    install_file 755 "$build/volumebar/cairn-volume-bar" "$PREFIX/libexec/cairn/cairn-volume-bar"
     local wrapper
     wrapper="$(mktemp)"
     cat > "$wrapper" <<'BAR'

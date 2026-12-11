@@ -402,7 +402,7 @@ class VolumeBarWrapperTest(unittest.TestCase):
         )
 
     def test_installs_the_release_bar_beside_the_launcher(self):
-        self.assertIn('install_file 755 "$build/launcher/volumebar/cairn-volume-bar" '
+        self.assertIn('install_file 755 "$build/volumebar/cairn-volume-bar" '
                       '"$PREFIX/libexec/cairn/cairn-volume-bar"', SCRIPT.read_text())
 
 

@@ -101,8 +101,8 @@ compiles against one could not be built or tested there.
 - It draws with the CPU (Qt Quick's software renderer), and while it is
   hidden it has no surface at all.
 - `VolumeKeyWatch` hears the file, `VolumeLook` decides what to show,
-  `VolumeBar.qml` draws it (ADR-0002). It lives in `launcher/volumebar/`
-  and is its own program, not a window of the launcher's.
+  `VolumeBar.qml` draws it (ADR-0002). It lives in `volumebar/` and is
+  its own program, not a window of the launcher's.
 
 **What the bar shows.**
 - A drawn speaker, and beside it a track whose fill is the level.

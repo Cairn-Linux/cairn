@@ -88,7 +88,8 @@ The design follows these principles; not every planned feature is complete.
 | `cairn.env` | Universal Blue image-template variables; Phase 1, see issue #37. |
 | `CMakeLists.txt`, `CMakePresets.json` | The C++ build, first landed 2026-09-04. |
 | `cmake/` | Where `cmake --install` puts every file the image ships, and the test of that tree (ADR-0038). |
-| `launcher/` | The fullscreen tile launcher — the product — and the kiosk's volume bar. |
+| `launcher/` | The fullscreen tile launcher — the product. |
+| `volumebar/` | The kiosk's volume bar: after each volume key, a small bar over any app shows the volume (ADR-0064). |
 | `external/footpath/` | Footpath, the child-facing terminal, a submodule pinned to a tag (ADR-0014; its own repository is `Cairn-Linux/footpath`). |
 | `greeter/` | The login screen: an SDDM theme and the small C++ QML module it imports (ADR-0020). |
 | `accounts/` | Who each account is in the family, one small library the login screen and the Guardian's side share (ADR-0039). |

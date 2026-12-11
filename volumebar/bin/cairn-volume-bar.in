@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # The volume bar as labwc's autostart starts it in the kiosk, made by CMake
-# from launcher/volumebar/bin/cairn-volume-bar.in (ADR-0038, ADR-0064).
+# from volumebar/bin/cairn-volume-bar.in (ADR-0038, ADR-0064).
 # Provisioning writes its own.
 set -ouex pipefail
 bar=(@CAIRN_FULL_LIBEXECDIR@/cairn-volume-bar "$@")
