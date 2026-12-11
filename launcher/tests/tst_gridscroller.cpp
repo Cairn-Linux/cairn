@@ -169,6 +169,16 @@ private slots:
         QCOMPARE(scroller->currentIndex(), 3);
     }
 
+    // A tremble of the fingers can come as a pixel back in the middle of a
+    // swipe. It is not a turn, and the swipe still moves a row.
+    void aWobbleInASwipeStillMovesARow() {
+        GridScroller* scroller = manyTiles(this);
+        moveFingers(scroller, -60);
+        moveFingers(scroller, 1);
+        moveFingers(scroller, -41);
+        QCOMPARE(scroller->currentIndex(), 3);
+    }
+
     void liftingTheFingersStartsAfresh() {
         GridScroller* scroller = manyTiles(this);
         moveFingers(scroller, -60);

@@ -90,6 +90,11 @@ pixels, which by libinput's own figures is about a centimetre of the
 fingers.
 Less than a row counts toward the next one until the fingers lift, turn
 back or pause for half a second.
+A move back of less than 5 pixels, about half a millimetre, is a wobble,
+not a turn.
+Qt rounds a touchpad's moves to whole pixels and carries what it rounded
+off to the next move, so a tremble in a slow swipe can come as a pixel
+back.
 Some platforms carry a flick on after the fingers lift.
 That moves nothing here, so a flick goes as far as the fingers did and no
 further.

@@ -145,6 +145,9 @@ By libinput's own figures, about ten pixels for each millimetre the fingers
 move, that is about a centimetre; nobody has tried it on the laptop yet.
 Less than a row counts toward the next one until the fingers lift, turn
 back or pause for half a second.
+Fingers that move back less than 5 pixels have not turned back.
+Qt rounds their moves to whole pixels, so a tremble in a slow swipe can
+come as a pixel back.
 A high-resolution wheel's parts of a notch add up the same way.
 A flick moves the focus only as far as the fingers went: the scrolling
 some platforms carry on after the fingers lift moves nothing.

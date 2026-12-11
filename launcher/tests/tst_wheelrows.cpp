@@ -6,6 +6,7 @@
 namespace {
 
 static_assert(WheelRows::rowPixels == 100, "the cases below are written for a row of 100 px");
+static_assert(WheelRows::wobblePixels == 5, "the cases below are written for a wobble under 5 px");
 
 // A wheel turned by `angle` at `now` milliseconds: a notch is 120, down is
 // negative.
@@ -102,12 +103,72 @@ private slots:
         QCOMPARE(move(up, -50), 1);
     }
 
+    // Qt rounds a touchpad's moves to whole pixels and carries what it
+    // rounded off to the next move, so in a slow swipe a tremble of the
+    // fingers can come as a pixel back. The swipe still makes its row, less
+    // that pixel.
+    void aWobbleBackIsNotATurn() {
+        WheelRows rows;
+        QCOMPARE(move(rows, -60), 0);
+        QCOMPARE(move(rows, 1), 0);
+        QCOMPARE(move(rows, -41), 1);
+    }
+
+    void fourPixelsBackKeepTheCountAndFiveStartItAfresh() {
+        WheelRows kept;
+        QCOMPARE(move(kept, -90), 0);
+        QCOMPARE(move(kept, 4), 0);
+        QCOMPARE(move(kept, -14), 1);
+        WheelRows afresh;
+        QCOMPARE(move(afresh, -90), 0);
+        QCOMPARE(move(afresh, 5), 0);
+        QCOMPARE(move(afresh, -15), 0);
+        QCOMPARE(move(afresh, -85), 1);
+    }
+
+    // A slow turn comes a pixel at a time, with moves of nothing between.
+    // The pixels back still add up to a turn, and count toward the next row.
+    void aSlowTurnAddsUpAPixelAtATime() {
+        WheelRows rows;
+        QCOMPARE(move(rows, -90), 0);
+        for (int pixel = 0; pixel < WheelRows::wobblePixels; ++pixel) {
+            QCOMPARE(move(rows, 1), 0);
+            QCOMPARE(move(rows, 0), 0);
+        }
+        QCOMPARE(move(rows, 94), 0);
+        QCOMPARE(move(rows, 1), -1);
+    }
+
+    void fingersTremblingInPlaceAddUpToNothing() {
+        WheelRows rows;
+        QCOMPARE(move(rows, -50), 0);
+        for (int tremble = 0; tremble < 100; ++tremble) {
+            QCOMPARE(move(rows, 1), 0);
+            QCOMPARE(move(rows, -1), 0);
+        }
+        QCOMPARE(move(rows, -50), 1);
+    }
+
+    // A wheel does not tremble: even a small part of a notch back is a turn.
+    void aWheelTurnedBackALittleHasTurned() {
+        WheelRows rows;
+        QCOMPARE(turn(rows, -90), 0);
+        QCOMPARE(turn(rows, 4), 0);
+        QCOMPARE(turn(rows, -34), 0);
+    }
+
     void liftingTheFingersStartsAfresh() {
         WheelRows rows;
         QCOMPARE(move(rows, -90), 0);
         QCOMPARE(lift(rows), 0);
         QCOMPARE(move(rows, -90), 0);
         QCOMPARE(move(rows, -10), 1);
+        // A wobble back just before the fingers lift is forgotten too.
+        QCOMPARE(move(rows, -90), 0);
+        QCOMPARE(move(rows, 3), 0);
+        QCOMPARE(lift(rows), 0);
+        QCOMPARE(move(rows, -97), 0);
+        QCOMPARE(move(rows, -3), 1);
     }
 
     // Qt on Wayland begins a gesture with no distance; another platform may

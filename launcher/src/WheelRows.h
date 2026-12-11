@@ -9,7 +9,7 @@
 // wheel sends parts of a notch, which add up. Two fingers on a touchpad send
 // many small moves in pixels, and a row is a set distance. What is left below
 // a row counts toward the next one, until the scrolling turns back, the
-// fingers lift or it pauses.
+// fingers lift or it pauses. A wobble of the fingers is not a turn.
 class WheelRows {
 public:
     // One notch of an ordinary wheel, in Qt's eighths of a degree.
@@ -20,6 +20,9 @@ public:
     static constexpr int rowPixels = 100;
     // A longer pause between two events starts the count again.
     static constexpr qint64 pauseMilliseconds = 500;
+    // Fingers that move back less than this, about half a millimetre, have
+    // wobbled, not turned back.
+    static constexpr int wobblePixels = 5;
 
     // The whole rows one wheel event completes, from what WheelHandler
     // gives: positive is down, negative up, 0 while a row is not complete.
@@ -31,6 +34,9 @@ private:
     // Scrolled toward the next row: in angle after a wheel, in pixels after
     // fingers. Its sign is the direction.
     int m_left = 0;
+    // How far the fingers have moved back, in pixels, while still short of
+    // a turn.
+    int m_back = 0;
     bool m_fingers = false;
     // When the event before came. Before the first event nothing is left
     // over, so whether it counts as after a pause makes no difference.
