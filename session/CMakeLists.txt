@@ -67,9 +67,12 @@ add_test(NAME log_out
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_log_out.py"
 )
 # With a stand-in wpctl, so no test changes this computer's sound (ADR-0064).
+# Its presses wait on locks, so one that never ends fails instead of
+# holding up the whole run.
 add_test(NAME volume
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_volume.py"
 )
+set_tests_properties(volume PROPERTIES TIMEOUT 120)
 add_test(NAME steam_visit
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_steam_visit.py"
 )

@@ -106,16 +106,21 @@ What is here:
   the sound off or on. It asks WirePlumber's `wpctl` to do each of these
   for the default speaker, in the C locale, and gives each run two seconds
   at most. Only one press runs at a time: it takes a lock,
-  `$XDG_RUNTIME_DIR/cairn/volume.lock`, and a press that comes while
-  another is still at work is dropped, so a held key never piles up
+  `$XDG_RUNTIME_DIR/cairn/volume.lock`. A press of Up or Down that comes
+  while another is still at work is dropped, so a held key never piles up
   programs, and a slow computer steps more slowly and stops where the key
-  was let go. Then it asks `wpctl get-volume` and writes the answer's
-  first line, such as `Volume: 0.42 [MUTED]`, or an empty line when wpctl
-  gave none, into `$XDG_RUNTIME_DIR/cairn/volume-bar`, which the volume
-  bar watches. It writes only while the bar holds its lock on that file,
-  so a bar that crashed is not written to in vain. No bar, no lock and a
-  `wpctl` that fails never stop the volume keys; what failed, and a press
-  no bar was there to show, go to the journal as `cairn-kiosk`.
+  was let go. A quick second tap is dropped the same way, and the bar
+  shows the level, so the child can press again. Mute never repeats, so a
+  Mute waits its turn, five seconds at most, and two quick taps turn the
+  sound off and back on. Then it asks `wpctl get-volume` and writes the
+  answer's first line, such as `Volume: 0.42 [MUTED]`, or an empty line
+  when wpctl gave none, into `$XDG_RUNTIME_DIR/cairn/volume-bar`, which
+  the volume bar watches, still under its lock, so the file always ends
+  with the newest state. It writes only while the bar holds its lock on
+  that file, so a bar that crashed is not written to in vain. No bar, no
+  lock, a `flock` that fails and a `wpctl` that fails never stop the
+  volume keys; what failed, and a press no bar was there to show, go to
+  the journal as `cairn-kiosk`.
 - `bin/cairn-steam-visit`: a grown-up's way into a child's own Steam from
   their own Plasma login (ADR-0032, proposed). The Guardian runs it through
   `pkexec`, which asks for their password each time (on a fresh install
@@ -221,7 +226,8 @@ stand-ins for `id`, `labwc` and `startplasma-wayland`, and runs
 `pgrep`, `systemd-run` and the rest, and `cairn-volume` with a stand-in
 `wpctl` and the system's own `flock` and `timeout`, so no test changes the
 computer's sound, and with the test itself holding the bar's lock, so no
-test starts a real bar.
+test starts a real bar; a stand-in `flock` that fails shows the keys go on
+without it.
 Where a systemd user manager is running, it also runs `cairn-give-up` for
 real against a frozen stand-in in a scope of its own, with `pkill` stubbed
 out so no real app is touched; CTest runs all ten.

@@ -69,14 +69,22 @@ compiles against one could not be built or tested there.
 - Mute turns the sound off or on: `wpctl set-mute @DEFAULT_AUDIO_SINK@
   toggle`. It acts when the key comes up, so a held Mute toggles once,
   as Super+Q already does.
-- A held Up or Down steps on at labwc's 25 a second. A press that comes
-  while the last one is still at work is dropped. A slow computer then
-  steps more slowly, never overshoots, and ends on the true level.
+- A held Up or Down steps on at labwc's 25 a second. A press of Up or
+  Down that comes while the last press is still at work is dropped. A
+  slow computer then steps more slowly, never overshoots, and ends on the
+  true level. The helper cannot tell a repeat from a quick second tap,
+  so such a tap is dropped too; the bar shows the level, and the child
+  can press again.
+- A Mute never repeats, so it waits for the press at work, five seconds
+  at most. Two quick taps turn the sound off and back on.
 
 **One helper, `cairn-volume up|down|mute`, for each press.**
-- It takes `$XDG_RUNTIME_DIR/cairn/volume.lock` with
-  `flock --nonblock`, so only one press runs at a time, and exits at
-  once when the lock is taken.
+- It takes `$XDG_RUNTIME_DIR/cairn/volume.lock` with `flock`, so only
+  one press runs at a time. Up and Down ask with `--nonblock` and exit at
+  once when the lock is taken; Mute asks with `--wait 5`.
+  `--conflict-exit-code 75` tells a lock that is taken from a `flock`
+  that failed. After any other failure the press goes on without the
+  lock, and says so in the journal.
 - Each `wpctl` run gets two seconds at most (`timeout 2`).
 - It then asks `wpctl get-volume`, and writes the answer's first line
   into `$XDG_RUNTIME_DIR/cairn/volume-bar`, all under the lock, so the
@@ -141,8 +149,9 @@ compiles against one could not be built or tested there.
   shares Qt too. It uses no CPU between presses.
 - A bar that crashes stays gone until the next login, and each press
   then says so in the journal (`journalctl -t cairn-kiosk`).
-- Repeats that come while a change runs are dropped, so a held key
-  steps at the speed the computer manages.
+- Presses of Up and Down that come while a change runs are dropped, so
+  a held key steps at the speed the computer manages, and a quick second
+  tap can be lost. A Mute waits its turn, so two quick taps both count.
 - Mute acts on release, so it answers a moment later than Up and Down.
 - Nothing shows between presses: a speaker muted at login still shows
   nothing until a key is pressed. A sign at the tiles, beside the

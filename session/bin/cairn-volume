@@ -29,12 +29,27 @@ esac
 bar="${XDG_RUNTIME_DIR:-/nonexistent}/cairn/volume-bar"
 lock="${bar%/*}/volume.lock"
 
-# One press at a time. A press that comes while another is still at work,
-# as a held key's do, is dropped, so a slow computer steps more slowly and
-# never runs past where the key was let go. No lock must never mean no
+# One press at a time. A press of Up or Down that comes while another is
+# still at work, as a held key's repeats do, is dropped, so a slow computer
+# steps more slowly and never runs past where the key was let go. Mute
+# never repeats, so a Mute waits its turn, five seconds at most: two quick
+# taps turn the sound off and back on. flock answers 75 only when the lock
+# is taken; no lock, for that or any other reason, must never mean no
 # volume keys.
+busy=75
 if exec 9>> "$lock"; then
-    flock --nonblock 9 || exit 0
+    if [ "$key" = mute ]; then
+        turn=(--wait 5)
+    else
+        turn=(--nonblock)
+    fi
+    status=0
+    flock "${turn[@]}" --conflict-exit-code "$busy" 9 || status=$?
+    if [ "$status" -eq "$busy" ]; then
+        exit 0
+    elif [ "$status" -ne 0 ]; then
+        echo "Could not take $lock, so this press goes on without it." >&2
+    fi
 fi
 
 # wpctl, for two seconds at most, and without the lock: a wpctl that hung

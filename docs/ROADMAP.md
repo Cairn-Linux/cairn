@@ -523,8 +523,9 @@ done, and what could sink it. Decisions that change the design get an ADR in
   run `session/bin/cairn-volume`: up turns a muted speaker back on, then
   steps up 5%, never past 100%; down steps down and leaves a muted
   speaker muted; Mute acts when the key comes up, so a held Mute toggles
-  once. One press runs at a time, and a repeat that comes while one is
-  at work is dropped, so a held key never piles up programs. After each
+  once. One press runs at a time: a press of Up or Down that comes
+  while one is at work is dropped, so a held key never piles up programs,
+  and a Mute waits its turn, so no toggle is lost. After each
   key a small bar shows the volume for two seconds, over any app, a game
   that fills the screen included: the level as a fill, and "The sound is
   off." or "The sound is not working. Ask a grown-up." when it is.
