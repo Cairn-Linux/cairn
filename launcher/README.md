@@ -142,8 +142,9 @@ the focus one row. Try it with
 `--manifest launcher/tests/fixtures/manifest-many.json` (fourteen tiles).
 Two fingers on a touchpad move the focus a row for each 100 pixels they
 scroll.
-By libinput's own figures, about ten pixels for each millimetre the fingers
-move, that is about a centimetre; nobody has tried it on the laptop yet.
+Libinput gives about ten pixels for each millimetre of finger movement,
+so a row is about a centimetre.
+Nobody has tried it on the laptop yet.
 Less than a row counts toward the next one until the fingers lift, turn
 back or pause for half a second.
 Fingers that move back less than 5 pixels have not turned back.
@@ -157,6 +158,12 @@ tiles.
 Scrolling moves the focus to the tile it lands on.
 From Log out it brings the focus back to the tiles, as Down does.
 The direction follows the system's natural scrolling setting.
+The kiosk leaves it at libinput's default, off.
+Then fingers moving down move the focus down, and once the window
+follows, the tiles slide up, against the fingers.
+Fingers moving up from the top row do nothing.
+With natural scrolling on, the tiles follow the fingers, and the focus
+moves against them.
 Add `--games launcher/tests/fixtures/games.json` for three made-up games,
 with no pictures, after the manifest's tiles.
 Enter, Space or a click launches the tile's program.

@@ -86,8 +86,8 @@ tried on the laptop.
 The grid now takes both, and two fingers scroll it as a wheel does: whole
 rows at a time, the focus moving and the window following.
 A touchpad sends many small moves, so a row is a set distance: 100
-pixels, which by libinput's own figures is about a centimetre of the
-fingers.
+pixels.
+By libinput's own figures that is about a centimetre of finger movement.
 Less than a row counts toward the next one until the fingers lift, turn
 back or pause for half a second.
 A move back of less than 5 pixels, about half a millimetre, is a wobble,
@@ -100,8 +100,17 @@ That moves nothing here, so a flick goes as far as the fingers did and no
 further.
 A wheel's notch is still one row, and a high-resolution wheel's parts of a
 notch add up to one.
-The direction is the system's: with natural scrolling on, the tiles move
-with the fingers.
+The direction is the system's natural scrolling setting.
+The kiosk's labwc configuration sets nothing for libinput, so the laptop
+has libinput's default: natural scrolling off.
+There, two fingers moving down move the focus down, and once the window
+follows, the tiles slide up, against the fingers.
+Two fingers moving up from the top row do nothing, and that may be the
+first thing a child used to a tablet tries.
+With natural scrolling on, the tiles follow the fingers, but the focus
+moves against them.
+Turning it on in the kiosk would change it for every app, so that is the
+maintainer's choice, not part of this section.
 
 The wheel and the fingers scroll wherever the pointer is on the screen,
 the bar above the tiles and the margins included.
@@ -118,6 +127,18 @@ still move by whole rows, as they do for the wheel.
 Nothing on screen follows a finger the way it does on a tablet, and
 dragging the tiles on a touchscreen is still not part of this.
 
-Not checked yet: the distance on the laptop's own touchpad.
-If a child's short swipe moves nothing, or a long one runs to the last row
-too easily, the distance changes (`WheelRows::rowPixels` in the launcher).
+Not checked yet, on the laptop's own touchpad and with a child:
+
+- The distance.
+  If a short swipe moves nothing, or a long one runs to the last row too
+  easily, the distance changes (`WheelRows::rowPixels` in the launcher).
+- Which way the children expect the tiles to move.
+- A slow, careful swipe.
+  If it stalls, the wobble allowed grows (`WheelRows::wobblePixels`).
+  Run as root, `libinput debug-events` shows how much the touchpad
+  trembles.
+- Short strokes, one after another.
+  Each lift starts the count again, so strokes shorter than about a
+  centimetre never move a row.
+  Libinput also uses the start of each stroke to tell a scroll from other
+  gestures.
