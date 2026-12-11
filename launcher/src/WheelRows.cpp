@@ -19,10 +19,11 @@ int WheelRows::add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint
     if (fingers != m_fingers || phase == Qt::ScrollBegin || phase == Qt::ScrollEnd || paused) {
         m_left = 0;
         m_back = 0;
+        m_way = 0;
     }
     m_fingers = fingers;
     const int delta = fingers ? pixelDeltaY : angleDeltaY;
-    if ((delta > 0 && m_left < 0) || (delta < 0 && m_left > 0)) {
+    if ((delta > 0 && m_way < 0) || (delta < 0 && m_way > 0)) {
         // Against the scrolling so far. A wheel turned the other way has
         // turned back. Qt rounds a touchpad's moves to whole pixels, so a
         // tremble of the fingers can come as a pixel back; for fingers a move
@@ -31,12 +32,19 @@ int WheelRows::add(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase, qint
         if (!fingers || std::abs(m_back) >= wobblePixels) {
             m_left = m_back;
             m_back = 0;
+            m_way = m_left;
         }
     } else if (delta != 0) {
         // The scrolling goes on. A wobble back before it is taken off, so
         // fingers trembling in place add up to nothing.
         m_left += m_back + delta;
         m_back = 0;
+        // Wobbles taken off can leave the count a little the other way,
+        // which is not a turn. A wobble or more that way is fingers that came
+        // back slowly, trembling as they went.
+        if (m_way == 0 || std::abs(m_left) >= wobblePixels) {
+            m_way = m_left;
+        }
     }
     const int perRow = fingers ? rowPixels : notch;
     const int rows = m_left / perRow;

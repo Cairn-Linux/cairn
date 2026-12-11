@@ -114,6 +114,50 @@ private slots:
         QCOMPARE(move(rows, -41), 1);
     }
 
+    // A row can end with nothing left over. A wobble back just after it is
+    // still a wobble, and is taken off the next row.
+    void aWobbleJustAfterARowIsNotATurn() {
+        WheelRows rows;
+        QCOMPARE(move(rows, -100), 1);
+        QCOMPARE(move(rows, 1), 0);
+        QCOMPARE(move(rows, -99), 0);
+        QCOMPARE(move(rows, -1), 0); // 199 down in all: still one row
+        QCOMPARE(move(rows, -1), 1);
+    }
+
+    // When a slow swipe, a pixel at a time, goes on after the wobble, the
+    // count is a little the other way for a moment. That is not a turn
+    // either: the second row needs 103 px, the wobble's 3 and a row.
+    void aWobbleJustAfterARowIsTakenOffASlowSwipe() {
+        WheelRows rows;
+        QCOMPARE(move(rows, -100), 1);
+        QCOMPARE(move(rows, 3), 0);
+        for (int pixel = 0; pixel < 102; ++pixel) {
+            QCOMPARE(move(rows, -1), 0);
+        }
+        QCOMPARE(move(rows, -1), 1);
+    }
+
+    // Fingers that come back slowly can tremble every few pixels, so no
+    // 5 px back ever adds up. Once the count is 5 px the other way, past
+    // where it began, here the start of the swipe, they have still turned
+    // back: down again, a row is 100 px, the last tremble its first. A
+    // trembling return that stays short of that comes off as wobbles.
+    void aTremblingSlowTurnPastTheStartIsStillATurn() {
+        WheelRows rows;
+        QCOMPARE(move(rows, -50), 0);
+        for (int tremble = 0; tremble < 20; ++tremble) {
+            for (int pixel = 0; pixel < 4; ++pixel) {
+                QCOMPARE(move(rows, 1), 0);
+            }
+            QCOMPARE(move(rows, -1), 0);
+        }
+        for (int pixel = 0; pixel < 98; ++pixel) {
+            QCOMPARE(move(rows, -1), 0);
+        }
+        QCOMPARE(move(rows, -1), 1);
+    }
+
     void fourPixelsBackKeepTheCountAndFiveStartItAfresh() {
         WheelRows kept;
         QCOMPARE(move(kept, -90), 0);
@@ -169,6 +213,11 @@ private slots:
         QCOMPARE(lift(rows), 0);
         QCOMPARE(move(rows, -97), 0);
         QCOMPARE(move(rows, -3), 1);
+        // So is the way they went: after a lift, 3 px up are the way now,
+        // not a wobble, and 100 px down from there make a row.
+        QCOMPARE(lift(rows), 0);
+        QCOMPARE(move(rows, 3), 0);
+        QCOMPARE(move(rows, -100), 1);
     }
 
     // Qt on Wayland begins a gesture with no distance; another platform may

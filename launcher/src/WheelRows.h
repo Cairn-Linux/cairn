@@ -32,11 +32,15 @@ public:
 
 private:
     // Scrolled toward the next row: in angle after a wheel, in pixels after
-    // fingers. Its sign is the direction.
+    // fingers. Positive is up.
     int m_left = 0;
     // How far the fingers have moved back, in pixels, while still short of
     // a turn.
     int m_back = 0;
+    // Which way the scrolling goes, by its sign; 0 before it starts. It
+    // outlasts a row that leaves nothing over, so a wobble just after that
+    // row is still a wobble.
+    int m_way = 0;
     bool m_fingers = false;
     // When the event before came. Before the first event nothing is left
     // over, so whether it counts as after a pause makes no difference.
