@@ -123,6 +123,49 @@ class BrandBuildTests(unittest.TestCase):
         semantic["focus-on-ink"] = "moss"
         brand_build.validate_focus_contrasts(self.tokens)
 
+    def test_a_fill_that_is_off_too_faint_on_ink_is_refused(self):
+        # A muted speaker's level on the volume bar (#171). The covered
+        # opacity, 0.35, measures 2.74:1 on Ink, too faint for a drawing
+        # that says how loud the sound would be; 0.40 is just above 3:1, so
+        # the two pin the minimum from both sides.
+        temporary, copied_brand = self.temporary_brand_copy()
+        with temporary:
+            tokens_path = copied_brand / "tokens.json"
+            copied_tokens = json.loads(tokens_path.read_text(encoding="utf-8"))
+            copied_tokens["fill"]["off-opacity"] = 0.35
+            tokens_path.write_text(
+                json.dumps(copied_tokens, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
+            refused = self.run_copied_build(copied_brand)
+
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual(
+                refused.stderr.strip(),
+                "a fill that is off is below 3:1 on Ink: sand at 0.35 measures 2.74:1",
+            )
+            self.assertNotIn("Traceback", refused.stderr)
+        self.tokens["fill"]["off-opacity"] = 0.40
+        brand_build.validate_fill_contrast(self.tokens)
+
+    def test_a_faded_colour_is_the_one_the_screen_shows(self):
+        self.assertEqual(brand_build.faded("#FFFFFF", "#000000", 0.5), "#808080")
+        self.assertEqual(brand_build.faded("#F4EDE0", "#1C333C", 1), "#F4EDE0")
+        self.assertEqual(brand_build.faded("#F4EDE0", "#1C333C", 0), "#1C333C")
+        # Sand at 0.45 over Ink, as the volume bar draws a muted level.
+        self.assertEqual(brand_build.faded("#F4EDE0", "#1C333C", 0.45), "#7D8786")
+
+    def test_the_fill_that_is_off_says_its_contrast(self):
+        qml = brand_build.render_qml(self.tokens)
+        self.assertIn(
+            "readonly property real fillOffOpacity: 0.45  // a fill while what "
+            "it measures is off, as a muted speaker's: 3.58:1 on Ink",
+            qml,
+        )
+        css = brand_build.render_css(self.tokens)
+        self.assertIn("--cairn-fill-off-opacity: 0.45;  /* 3.58:1 */", css)
+
     def test_every_recorded_contrast_is_recomputed(self):
         self.assertEqual(brand_build.measured_contrast("#000000", "#FFFFFF"), 21.0)
         computed = brand_build.recomputed_contrasts(self.tokens)
