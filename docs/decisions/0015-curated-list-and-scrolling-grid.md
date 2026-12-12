@@ -3,6 +3,8 @@
 **Status:** accepted
 **Date:** 2026-09-05
 **Amends:** ADR-0009 (the catalogue survey becomes the list itself)
+**Amended by:** the section "Two fingers on a touchpad" (2026-12-11): the
+grid also scrolls by two fingers on a touchpad, a row at a time.
 
 ## Context
 
@@ -68,3 +70,75 @@ Folders arrive with the dock at L2.
 - The launcher's grid gains scrolling (issue in `launcher/`); the Phase 0
   child test sees whichever tiles the dev-PC manifest names.
 - ADR-0009 stands: still no first-party app. The list is data, not code.
+
+## Two fingers on a touchpad (2026-12-11, #335)
+
+The maintainer asked for two-finger scrolling on the tiles, on the kids'
+laptop.
+Qt hands a touchpad's scrolling to the launcher as wheel events, and the
+grid took none of them.
+Seen headless with Qt 6.11.2 and labwc 0.20.2: Qt on Wayland says every
+wheel event comes from a touchpad, a mouse wheel's too, and the grid
+listened only to a mouse.
+So a mouse wheel most likely did nothing in the kiosk either; no mouse was
+tried on the laptop.
+
+The grid now takes both, and two fingers scroll it as a wheel does: whole
+rows at a time, the focus moving and the window following.
+A touchpad sends many small moves, so a row is a set distance: 100
+pixels.
+By libinput's own figures that is about a centimetre of finger movement.
+Less than a row counts toward the next one until the fingers lift, turn
+back or pause for half a second.
+A move back of less than 5 pixels, about half a millimetre, is a wobble,
+not a turn.
+Qt rounds a touchpad's moves to whole pixels and carries what it rounded
+off to the next move, so a tremble in a slow swipe can come as a pixel
+back.
+Some platforms carry a flick on after the fingers lift.
+That moves nothing here, so a flick goes as far as the fingers did and no
+further.
+A wheel's notch is still one row, and a high-resolution wheel's parts of a
+notch add up to one.
+The direction is the system's natural scrolling setting.
+The kiosk's labwc configuration sets nothing for libinput, so the laptop
+has libinput's default: natural scrolling off.
+There, two fingers moving down move the focus down, and once the window
+follows, the tiles slide up, against the fingers.
+Two fingers moving up from the top row do nothing, and that may be the
+first thing a child used to a tablet tries.
+With natural scrolling on, the tiles follow the fingers, but the focus
+moves against them.
+Turning it on in the kiosk would change it for every app, so that is the
+maintainer's choice, not part of this section.
+
+The wheel and the fingers scroll wherever the pointer is on the screen,
+the bar above the tiles and the margins included.
+A child on a touchpad is not pointing at anything, and the pointer stays
+wherever it was last left.
+Scrolling moves the focus to the tile it lands on, so from Log out it
+brings the focus back to the tiles, as Down does.
+While another screen is up, such as the Terminal or the question before
+logging out, the wheel and the fingers move nothing behind it.
+
+This keeps the point of the decision above.
+A touchpad is not the screen: the fingers move on the pad, and the tiles
+still move by whole rows, as they do for the wheel.
+Nothing on screen follows a finger the way it does on a tablet, and
+dragging the tiles on a touchscreen is still not part of this.
+
+Not checked yet, on the laptop's own touchpad and with a child:
+
+- The distance.
+  If a short swipe moves nothing, or a long one runs to the last row too
+  easily, the distance changes (`WheelRows::rowPixels` in the launcher).
+- Which way the children expect the tiles to move.
+- A slow, careful swipe.
+  If it stalls, the wobble allowed grows (`WheelRows::wobblePixels`).
+  Run as root, `libinput debug-events` shows how much the touchpad
+  trembles.
+- Short strokes, one after another.
+  Each lift starts the count again, so strokes shorter than about a
+  centimetre never move a row.
+  Libinput also uses the start of each stroke to tell a scroll from other
+  gestures.
