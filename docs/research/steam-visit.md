@@ -126,6 +126,9 @@ sudo systemd-run --uid=ada --unit=ada-visit-b --collect \
   /usr/bin/bash -c 'export WAYLAND_SOCKET=3; unset LISTEN_FDS LISTEN_PID LISTEN_FDNAMES; exec /usr/bin/cage -- /usr/bin/bash -c "exec /usr/bin/steam"'
 ```
 
+*On the kids' laptop, on KWin 6.8, the Guardian's socket was `wayland-1`,
+and the helper now finds it whatever its number (2026-12-14, ADR-0032).*
+
 - `PAMName=login` has the unit open a logind session for ada, as a login
   would. pam_systemd starts ada's user manager, sets
   `XDG_RUNTIME_DIR=/run/user/1002`, and moves the unit's processes into
@@ -680,7 +683,9 @@ From all of the above, for ADR-0032's helper:
 - The Guardian's own Steam paused with a game or a download running. In
   the VM it was signed out.
 - Sound and GPU acceleration in a visit, and any of this on real
-  hardware.
+  hardware. A visit opened on the kids' laptop on 2026-12-12 and was used
+  to change a game's settings in Steam (ADR-0032); sound and GPU
+  acceleration were not looked at there.
 - A fingerprint through polkit. The image has `fprintd` and authselect's
   `with-fingerprint`, and polkit's PAM service includes `system-auth`, but
   the VM has no reader. That image was Bazzite's. Cairn's own image,
