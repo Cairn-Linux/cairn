@@ -2,8 +2,11 @@
 #include "GridScroller.h"
 
 #include <algorithm>
+#include <cstdlib>
 
-GridScroller::GridScroller(QObject* parent) : QObject(parent) {}
+GridScroller::GridScroller(QObject* parent) : QObject(parent) {
+    m_clock.start();
+}
 
 int GridScroller::columns() const {
     return m_columns;
@@ -75,14 +78,22 @@ bool GridScroller::scrolls() const {
     return rows() > m_visibleRows;
 }
 
-int GridScroller::indexAfterWheel(int angleDeltaY) const {
-    if (angleDeltaY == 0 || m_count == 0) {
-        return m_currentIndex;
+int GridScroller::indexAfterWheel(int angleDeltaY, int pixelDeltaY, Qt::ScrollPhase phase) {
+    const int rows = m_wheelRows.add(angleDeltaY, pixelDeltaY, phase, m_clock.elapsed());
+    int index = m_currentIndex;
+    for (int step = 0; step < std::abs(rows); ++step) {
+        index = indexOneRowFrom(index, rows > 0);
     }
-    const int next = angleDeltaY < 0 ? std::min(m_currentIndex + m_columns, m_count - 1)
-                                     : m_currentIndex - m_columns;
-    if (next < 0 || rowOf(next) == rowOf(m_currentIndex)) {
-        return m_currentIndex;
+    return index;
+}
+
+int GridScroller::indexOneRowFrom(int index, bool down) const {
+    if (m_count == 0) {
+        return index;
+    }
+    const int next = down ? std::min(index + m_columns, m_count - 1) : index - m_columns;
+    if (next < 0 || rowOf(next) == rowOf(index)) {
+        return index;
     }
     return next;
 }

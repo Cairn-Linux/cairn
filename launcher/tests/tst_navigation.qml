@@ -845,6 +845,123 @@ TestCase {
         compare(scroller.firstRow, 1);
     }
 
+    // Under labwc, Qt on Wayland says every wheel event comes from a
+    // touchpad, a mouse wheel's too. A notch still moves the focus one row.
+    function test_aWheelOnWaylandMovesTheFocusOneRow() {
+        openManyTiles();
+        const scroller = findChild(launcher, "gridScroller");
+        const point = grid.mapToItem(null, grid.width / 2, grid.height / 4);
+        wayland.wheel(launcher, point.x, point.y, -120);
+        tryCompare(grid, "currentIndex", 3);
+        wayland.wheel(launcher, point.x, point.y, -120);
+        tryCompare(grid, "currentIndex", 6);
+        tryCompare(scroller, "firstRow", 1);
+        wayland.wheel(launcher, point.x, point.y, 120);
+        tryCompare(grid, "currentIndex", 3);
+    }
+
+    // Two fingers on a touchpad send many small moves. The focus moves a row
+    // for each 100 px they go, not a row for each move, and the count starts
+    // afresh when they lift.
+    function test_twoFingersMoveTheFocusARowForEachRowOfDistance() {
+        openManyTiles();
+        const scroller = findChild(launcher, "gridScroller");
+        const point = grid.mapToItem(null, grid.width / 2, grid.height / 4);
+        for (let step = 0; step < 9; ++step)
+            wayland.fingers(launcher, point.x, point.y, -10, Qt.ScrollUpdate);
+        compare(grid.currentIndex, 0);
+        wayland.fingers(launcher, point.x, point.y, -10, Qt.ScrollUpdate);
+        tryCompare(grid, "currentIndex", 3);
+        for (let step = 0; step < 10; ++step)
+            wayland.fingers(launcher, point.x, point.y, -10, Qt.ScrollUpdate);
+        tryCompare(grid, "currentIndex", 6);
+        tryCompare(scroller, "firstRow", 1);
+        wayland.fingers(launcher, point.x, point.y, -60, Qt.ScrollUpdate);
+        wayland.fingers(launcher, point.x, point.y, 0, Qt.ScrollEnd);
+        wayland.fingers(launcher, point.x, point.y, -60, Qt.ScrollUpdate);
+        compare(grid.currentIndex, 6);
+        wayland.fingers(launcher, point.x, point.y, 50, Qt.ScrollUpdate);
+        wayland.fingers(launcher, point.x, point.y, 50, Qt.ScrollUpdate);
+        tryCompare(grid, "currentIndex", 3);
+        wayland.fingers(launcher, point.x, point.y, 0, Qt.ScrollEnd);
+        tryCompare(grid.currentItem, "activeFocus", true);
+    }
+
+    // Two fingers go `pixels` at (x, y) in the window, ten at a time, from
+    // the start of the gesture to the lift. Down is negative.
+    function swipe(x, y, pixels) {
+        const step = pixels < 0 ? -10 : 10;
+        wayland.fingers(launcher, x, y, 0, Qt.ScrollBegin);
+        for (let moved = 0; moved !== pixels; moved += step)
+            wayland.fingers(launcher, x, y, step, Qt.ScrollUpdate);
+        wayland.fingers(launcher, x, y, 0, Qt.ScrollEnd);
+    }
+
+    // A child on a touchpad is not pointing at anything, and the pointer
+    // may rest on the bar above the tiles or in a margin around them. Two
+    // fingers scroll the tiles from anywhere on the screen.
+    function test_twoFingersScrollTheTilesFromAnywhereOnTheScreen() {
+        openManyTiles();
+        giveLogOut(fixturePath("log-out"));
+        const header = findChild(launcher, "header");
+        const logOutTile = findChild(launcher, "logOutTile");
+        const places = [logOutTile.mapToItem(null, logOutTile.width / 2, logOutTile.height / 2), header.mapToItem(null, header.width / 4, header.height / 2), Qt.point(launcher.width / 2, 2), Qt.point(2, launcher.height / 2), Qt.point(launcher.width - 2, launcher.height / 2), Qt.point(launcher.width / 2, launcher.height - 2)];
+        for (const place of places) {
+            swipe(place.x, place.y, -100);
+            tryCompare(grid, "currentIndex", 3);
+            swipe(place.x, place.y, 100);
+            tryCompare(grid, "currentIndex", 0);
+        }
+    }
+
+    // After Log out and then Stay the focus is on Log out. Two fingers that
+    // move the focus a row bring it back to the tiles, as Down does.
+    function test_aSwipeBringsTheFocusBackFromLogOut() {
+        openManyTiles();
+        giveLogOut(fixturePath("log-out"));
+        const logOutTile = findChild(launcher, "logOutTile");
+        const screen = findChild(launcher, "logOutScreen");
+        mouseClick(logOutTile);
+        tryCompare(screen, "visible", true);
+        keyClick(Qt.Key_Return);
+        tryCompare(logOutTile, "activeFocus", true);
+        const point = grid.mapToItem(null, grid.width / 2, grid.height / 4);
+        // Up from the top row goes nowhere, and Log out keeps the focus.
+        swipe(point.x, point.y, 100);
+        compare(grid.currentIndex, 0);
+        compare(logOutTile.activeFocus, true);
+        swipe(point.x, point.y, -100);
+        tryCompare(grid, "currentIndex", 3);
+        tryCompare(grid.currentItem, "activeFocus", true);
+        compare(logOutTile.activeFocus, false);
+    }
+
+    // While another screen is up, two fingers leave the tiles behind it
+    // alone, and the focus where it is: Enter on the question still stays.
+    function test_twoFingersDoNothingBehindAnotherScreen() {
+        giveLogOut(fixturePath("log-out"));
+        const screen = findChild(launcher, "logOutScreen");
+        mouseClick(findChild(launcher, "logOutTile"));
+        tryCompare(screen, "visible", true);
+        const stay = findChild(screen, "stayTile");
+        tryCompare(stay, "activeFocus", true);
+        swipe(launcher.width / 2, launcher.height / 2, -100);
+        compare(grid.currentIndex, 0);
+        compare(stay.activeFocus, true);
+        keyClick(Qt.Key_Return);
+        tryCompare(screen, "visible", false);
+        // The Terminal, from its tile at the end of the second row.
+        const terminal = findChild(launcher, "terminalScreen");
+        const input = findChild(launcher, "terminalInput");
+        focusTile(5);
+        keyClick(Qt.Key_Return);
+        tryCompare(terminal, "visible", true);
+        tryCompare(input, "activeFocus", true);
+        swipe(launcher.width / 2, launcher.height / 2, 100);
+        compare(grid.currentIndex, 5);
+        compare(input.activeFocus, true);
+    }
+
     function test_sixTilesFillTwoRowsAndDoNotScroll() {
         const scroller = findChild(launcher, "gridScroller");
         const tileWindow = findChild(launcher, "tileWindow");

@@ -170,6 +170,27 @@ Window {
             grid.currentItem.forceActiveFocus();
     }
 
+    // Scrolling moves the focus to the tile it lands on. From Log out that
+    // brings the focus back to the tiles, as Down does there.
+    function scrollTo(index) {
+        if (index === grid.currentIndex)
+            return;
+        grid.currentIndex = index;
+        focusTiles();
+    }
+
+    // A mouse wheel and two fingers on a touchpad scroll the tiles a row at a
+    // time, wherever the pointer is: a child on a touchpad is not pointing at
+    // anything. Declared here, the handler is on the window's content item,
+    // under everything else, and only while the tiles show. Qt on Wayland
+    // says every wheel event, a mouse wheel's too, comes from a touchpad
+    // (Qt 6.11), so the handler takes both.
+    WheelHandler {
+        enabled: tileWindow.visible
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => window.scrollTo(scroller.indexAfterWheel(event.angleDelta.y, event.pixelDelta.y, event.phase))
+    }
+
     // Above the tiles, where it is always in view and never scrolls away: the
     // child's own way to end their turn (ADR-0021) at the right, and the
     // battery at the left (ADR-0034). Up from the top row of tiles reaches
@@ -290,10 +311,6 @@ Window {
             Keys.onBacktabPressed: event => {
                 currentIndex = (currentIndex + count - 1) % count;
                 event.accepted = true;
-            }
-
-            WheelHandler {
-                onWheel: event => grid.currentIndex = scroller.indexAfterWheel(event.angleDelta.y)
             }
 
             delegate: Tile {
