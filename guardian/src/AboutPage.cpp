@@ -78,6 +78,10 @@ AboutPage::Place AboutPage::notOpened() const {
     return m_notOpened;
 }
 
+AboutPage::VersionCopy AboutPage::versionCopy() const {
+    return m_versionCopy;
+}
+
 void AboutPage::open(Place place) {
     QUrl address;
     if (place == Place::CairnWebsite) {
@@ -95,5 +99,17 @@ void AboutPage::open(Place place) {
     if (notOpened != m_notOpened) {
         m_notOpened = notOpened;
         emit notOpenedChanged();
+    }
+}
+
+void AboutPage::copyVersion() {
+    if (m_version.isEmpty()) {
+        return;
+    }
+    const bool copied = m_setup.copy && m_setup.copy(m_version);
+    const VersionCopy versionCopy = copied ? VersionCopy::Copied : VersionCopy::NotCopied;
+    if (versionCopy != m_versionCopy) {
+        m_versionCopy = versionCopy;
+        emit versionCopyChanged();
     }
 }

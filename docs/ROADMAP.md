@@ -351,6 +351,12 @@ done, and what could sink it. Decisions that change the design get an ADR in
   Cairn's login screen. A slow first build failed when Fedora replaced
   six packages mid-download; the next run took about six minutes. An
   install with no account is still untested.
+  Since 2026-12-09 the script names the ISO for its version,
+  `cairn-<version>.iso`, and builds one to give away only from an image
+  that says its version and commit, in a checkout at that commit with
+  nothing uncommitted (#327). `--test` builds a test ISO from anything,
+  named `test-cairn-<version>.iso`, or `test-cairn.iso` when the image
+  has no version that fits.
 - **ADR-0039 (2026-10-22, #167): one root command changes the family's
   accounts.** `cairn-family create-child` and `cairn-family set-level`,
   in C++ with Qt Core only, make a child's account and change a child's
@@ -377,6 +383,9 @@ done, and what could sink it. Decisions that change the design get an ADR in
   (#212, a section in ADR-0040). In the user test on the VM it had made
   a second "Cy", `cy2`, who looked the same as the first on every
   screen. Checked in the VM the same day.
+  Since 2026-12-09 its About page has a button that copies the version,
+  so a family can paste it into a message (#327; tested, not yet seen
+  on the VM or on an image).
 - **ADR-0041 (2026-10-27, #167, proposed): each child has their own
   list of games.** Children of different ages need different games, so
   on the image a child gets copies and tiles only for the games a
