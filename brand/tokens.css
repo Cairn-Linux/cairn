@@ -39,6 +39,8 @@
   --cairn-scrim-opacity: 0.45;
   --cairn-covered-opacity: 0.35;
   --cairn-blur-max: 32px;
+  /* a fill while what it measures is off, as a muted speaker's level, on Ink */
+  --cairn-fill-off-opacity: 0.45;  /* 3.58:1 */
   /* label colour pairs and their measured contrast ratios */
   --cairn-on-make:     var(--cairn-ink);   /* 5.69:1 */
   --cairn-on-practice: var(--cairn-ink);   /* 4.01:1 */

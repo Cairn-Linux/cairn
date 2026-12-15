@@ -210,13 +210,30 @@ Entry 13 is a proposal.
   they said, in their own words.
 - Seen / not seen: __________  Notes: ______________________________
 
+#### 14. A volume key over a game, and the bar it shows
+
+- **Wait for:** a child presses a volume key or Mute while a game fills
+  the screen.
+  After each key a small bar shows at the bottom for about two seconds:
+  a drawn speaker and a fill for how loud the sound is. While the sound
+  is off, the speaker has a cross, the fill is faded, and the bar says
+  "The sound is off."
+- **Counts as seen:** the notes say whether the child looked at the bar,
+  and what they did next.
+- **Write down:** whether a child who cannot read can tell from the
+  cross and the faded fill that the sound is off; whether a child who
+  reads finishes "The sound is off." before the bar goes; and whether
+  the drawing is big enough to see from where the child sits.
+- Proposal: afterwards, ask what the drawing at the bottom meant.
+- Seen / not seen: __________  Notes: ______________________________
+
 ### Checks a grown-up runs
 
 A child cannot do these five.
 Proposal: run them with no child at the keyboard.
 When to run them is under "Not decided yet".
 
-#### 14. A ScummVM game scanned, launched, quit and launched again
+#### 15. A ScummVM game scanned, launched, quit and launched again
 
 - **Try:** a game that runs in ScummVM itself, not through Steam.
   Whether this check still applies is under "Not decided yet".
@@ -224,7 +241,7 @@ When to run them is under "Not decided yet".
   it, you quit it, and the same tile started it again.
 - Seen / not seen: __________  Notes: ______________________________
 
-#### 15. ScummVM frozen and ended with Ctrl-Alt-Home
+#### 16. ScummVM frozen and ended with Ctrl-Alt-Home
 
 - **Try:** freeze a running ScummVM game, then press Ctrl-Alt-Home.
   The steps for freezing one on the laptop are not written down yet.
@@ -232,7 +249,7 @@ When to run them is under "Not decided yet".
   next tile pressed starts as usual.
 - Seen / not seen: __________  Notes: ______________________________
 
-#### 16. Every help button and outside link in the allowed apps
+#### 17. Every help button and outside link in the allowed apps
 
 - **Try:** in each app a child has a tile for, press every help button
   and every link that leads outside the app.
@@ -243,7 +260,7 @@ When to run them is under "Not decided yet".
 - **Write down:** each one that did anything, and what the screen showed.
 - Seen / not seen: __________  Notes: ______________________________
 
-#### 17. A stale or unrelated window cannot trap the child
+#### 18. A stale or unrelated window cannot trap the child
 
 - **Try:** put a window the child did not open on the child's screen.
   The steps for doing that on the laptop are not written down yet.
@@ -254,7 +271,7 @@ When to run them is under "Not decided yet".
   "opened on its own".
 - Seen / not seen: __________  Notes: ______________________________
 
-#### 18. A level change interrupted part-way fails closed
+#### 19. A level change interrupted part-way fails closed
 
 - **Try:** change a child's level, and cut the change off in the middle.
   The steps for cutting it off on the laptop are not written down yet.
@@ -436,14 +453,14 @@ Only the maintainer can answer these. None has an answer on this page.
     tile.
     Proposal: leave the login screen up and wait, and ask only if nobody
     goes near it.
-11. **Does entry 14 still apply?**
+11. **Does entry 15 still apply?**
     A game from the family's Steam folder gets a tile that starts it
     through Steam (`provision/README.md`), and #8's row asks for a game
     in ScummVM itself.
 12. **When are the grown-up's checks run, and on which computer?**
     Proposal: on the laptop, after the children's turns or on another
     day, never during a turn.
-13. **Are the steps for entries 15, 17 and 18 written down before the
+13. **Are the steps for entries 16, 18 and 19 written down before the
     test?**
     Freezing a game, making a stray window and cutting off a level change
     have no written steps for the laptop.
@@ -480,11 +497,12 @@ Only the maintainer can answer these. None has an answer on this page.
 | 11. Nothing of the grown-up's desktop on a child's screen | P1-17, "no path from a child's session to Plasma"; #8; ADR-0049; #275 for the flash; `child-test-01.md`, "Against the exit criterion" |
 | 12. A laptop with 4 GB of memory, if the project has one | P1-17, "a Minimum-tier laptop"; ADR-0031; ADR-0003; `child-test-01.md` |
 | 13. Proposal: whether a young child misses block coding | No doc names this test. ADR-0010; ADR-0031, "Consequences" |
-| 14. A ScummVM game scanned, launched, quit and launched again | P1-17; #8 |
-| 15. ScummVM frozen and ended with Ctrl-Alt-Home | P1-17; #8; ADR-0018; `kiosk-containment.md`, which froze the game with SIGSTOP on 2026-09-30 |
-| 16. Every help button and outside link in the allowed apps | P1-17; #8 |
-| 17. A stale or unrelated window cannot trap the child | P1-17; #8; ADR-0026; `kiosk-containment.md`, which opened its test windows from a second terminal |
-| 18. A level change interrupted part-way fails closed | P1-17; #8; ADR-0023; ADR-0039 |
+| 14. A volume key over a game, and the bar it shows | P1-17; ADR-0064, "Consequences" and the checks on the kids' laptop; #171 |
+| 15. A ScummVM game scanned, launched, quit and launched again | P1-17; #8 |
+| 16. ScummVM frozen and ended with Ctrl-Alt-Home | P1-17; #8; ADR-0018; `kiosk-containment.md`, which froze the game with SIGSTOP on 2026-09-30 |
+| 17. Every help button and outside link in the allowed apps | P1-17; #8 |
+| 18. A stale or unrelated window cannot trap the child | P1-17; #8; ADR-0026; `kiosk-containment.md`, which opened its test windows from a second terminal |
+| 19. A level change interrupted part-way fails closed | P1-17; #8; ADR-0023; ADR-0039 |
 
 ### The top part and the steps
 

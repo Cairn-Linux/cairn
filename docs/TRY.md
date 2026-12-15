@@ -205,7 +205,7 @@ themselves.
 - From the grown-up's account, this shows what went wrong:
 
   ```sh
-  journalctl -t cairn-launcher -t cairn-kiosk -t cairn-steam-for -t cairn-steam-visit --since today
+  journalctl -t cairn-launcher -t cairn-kiosk -t cairn-volume-bar -t cairn-steam-for -t cairn-steam-visit --since today
   ```
 
 - If a Steam game says "did not start" and it is new, the child may not

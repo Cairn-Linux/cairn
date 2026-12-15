@@ -61,19 +61,25 @@
       <action name="Close" />
     </keybind>
     <!--
-      A laptop's volume keys (#43). labwc's own defaults bind them, but the
-      kiosk turns those off, so they are bound again here, through
-      PipeWire's wpctl. Volume stops at 100%, never louder than the speaker
-      was made for; a held key steps on, as it does anywhere else.
+      A laptop's volume keys (#43, #171, ADR-0064). labwc's own defaults
+      bind them, but the kiosk turns those off, so they are bound again
+      here, to cairn-volume. Up turns a muted speaker back on, then steps
+      up, never past 100%, never louder than the speaker was made for.
+      Down steps down and leaves a muted speaker muted. A held Up or Down
+      steps on, as it does anywhere else. Mute acts when the key comes
+      up: labwc repeats a held binding 25 times a second, and a held Mute
+      would turn the sound off and on over and over. After each key a small
+      bar shows the volume for two seconds, over any app, a game that fills
+      the screen included; the `autostart` file beside this one starts it.
     -->
     <keybind key="XF86_AudioRaiseVolume">
-      <action name="Execute" command="wpctl set-volume --limit 1.0 @DEFAULT_AUDIO_SINK@ 5%+" />
+      <action name="Execute" command="cairn-volume up" />
     </keybind>
     <keybind key="XF86_AudioLowerVolume">
-      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" />
+      <action name="Execute" command="cairn-volume down" />
     </keybind>
-    <keybind key="XF86_AudioMute">
-      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    <keybind key="XF86_AudioMute" onRelease="yes">
+      <action name="Execute" command="cairn-volume mute" />
     </keybind>
     <!--
       F5 pressed while Ctrl is held never reaches a game (#215). In any

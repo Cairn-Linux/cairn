@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Read by labwc from this directory (labwc-config(5)) and run with sh, just
+# after it starts the launcher, the session's own client.
+#
+# The kiosk's volume bar (ADR-0064, #171): one for the whole session, out of
+# sight until a volume key. It goes when the session ends. It is named, not
+# given as a path, and found through the PATH that the environment file
+# beside this one sets (#244). If it cannot start, the volume keys still
+# work, and the journal says so at each press.
+cairn-volume-bar &

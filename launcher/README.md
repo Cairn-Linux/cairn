@@ -128,6 +128,9 @@ labwc -C session/labwc -S './build/debug/launcher/cairn-launcher \
 ```
 
 The compositor ends when the launcher does.
+labwc also runs the `autostart` file there, which starts the kiosk's
+volume bar by name; on the dev PC that prints "command not found".
+`../volumebar/README.md` says how to see the bar there.
 Arrow keys move between tiles; Tab and Shift-Tab wrap through all of them
 (six by default).
 With more than six tiles the grid shows two rows and the top of a third, and
