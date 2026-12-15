@@ -159,11 +159,12 @@ class Scenario:
             stub.chmod(0o755)
         (self.state / "run" / "cairn").mkdir(parents=True)
         (self.state / "tmp" / ".X11-unix").mkdir(parents=True)
-        runtime = self.state / "run" / "user" / str(ME)
-        runtime.mkdir(parents=True)
-        self.wayland = runtime / "wayland-0"
-        self.listener = socket.socket(socket.AF_UNIX)
-        self.listener.bind(str(self.wayland))
+        # The Guardian's runtime directory, with their desktop's socket under
+        # the name KWin 6.8 gave it on the kids' laptop.
+        self.runtime = self.state / "run" / "user" / str(ME)
+        self.runtime.mkdir(parents=True)
+        self.listeners = []
+        self.wayland = self.add_socket("wayland-1")
         self.set("guardian-groups", "guardian wheel cairn-guardian")
         self.set("child-groups", "ada cairn-l1")
         self.set("guardian-state", "active")
@@ -202,6 +203,22 @@ class Scenario:
 
     def unflag(self, name):
         (self.state / name).unlink(missing_ok=True)
+
+    def add_socket(self, name, directory=None):
+        """A socket of the test's own user, named NAME in the Guardian's
+        runtime directory, or in DIRECTORY. It is bound from inside the
+        directory, so a long temporary path stays under the 108 bytes a
+        socket's address may have."""
+        directory = directory or self.runtime
+        listener = socket.socket(socket.AF_UNIX)
+        here = os.getcwd()
+        os.chdir(directory)
+        try:
+            listener.bind(name)
+        finally:
+            os.chdir(here)
+        self.listeners.append(listener)
+        return directory / name
 
     def run(self, child="ada", stdin="done\n", keep_stdin_open=False, signal_after_open=None, copy=False,
             appids=(), arguments=None):
@@ -251,7 +268,8 @@ class Scenario:
         return [call for call in self.calls if call.startswith(prefix)]
 
     def close(self):
-        self.listener.close()
+        for listener in self.listeners:
+            listener.close()
 
 
 class SteamVisitTest(unittest.TestCase):
@@ -268,6 +286,11 @@ class SteamVisitTest(unittest.TestCase):
         self.assertEqual(run.code, 1)
         self.assertFalse(run.called("systemd-run"), "no visit is started")
         self.assertFalse(run.called("loginctl terminate-user"), "nobody is logged out")
+
+    def assertOpensOn(self, run, socket_path):
+        self.assertEqual(run.said, ["open", "closing", "closed"])
+        [call] = run.called("systemd-run")
+        self.assertIn(f" --property=OpenFile={socket_path}:wayland ", f" {call} ")
 
     # --- Who may open a visit ---------------------------------------------
 
@@ -294,6 +317,117 @@ class SteamVisitTest(unittest.TestCase):
 
     def test_only_on_the_guardians_own_socket(self):
         self.scenario.wayland.unlink()
+        self.assertRefused(self.scenario.run(), "no-desktop")
+
+    def test_never_without_a_runtime_directory(self):
+        self.scenario.wayland.unlink()
+        self.scenario.runtime.rmdir()
+        self.assertRefused(self.scenario.run(), "no-desktop")
+
+    def test_the_socket_has_whatever_number_the_desktop_gave_it(self):
+        # KWin 6.7 in the test VM made wayland-0 (2026-10-12), and KWin 6.8
+        # on the kids' laptop wayland-1 (2026-12-12).
+        for name in ("wayland-0", "wayland-2", "wayland-10"):
+            with self.subTest(name=name):
+                moved = self.scenario.runtime / name
+                self.scenario.wayland.rename(moved)
+                self.scenario.wayland = moved
+                self.assertOpensOn(self.scenario.run(), moved)
+
+    def test_only_a_socket_named_wayland_and_a_number(self):
+        self.scenario.wayland.unlink()
+        for name in ("wayland-", "wayland-x", "wayland-1.lock", "wayland-1-old", "xwayland-1"):
+            with self.subTest(name=name):
+                other = self.scenario.add_socket(name)
+                try:
+                    self.assertRefused(self.scenario.run(), "no-desktop")
+                finally:
+                    other.unlink()
+
+    def test_only_the_ten_digits_in_any_language(self):
+        # pkexec keeps the Guardian's language, and in a UTF-8 one a range
+        # like 0-9 also takes other scripts' digits. C.UTF-8 does not.
+        installed = subprocess.run(["locale", "-a"], capture_output=True, text=True).stdout.split()
+        if "en_US.utf8" not in installed:
+            self.skipTest("en_US.UTF-8 is not installed")
+        self.scenario.env["LANG"] = "en_US.UTF-8"
+        self.scenario.wayland.unlink()
+        for name in ("wayland-\u00b2", "wayland-\u0661", "wayland-\uff11"):
+            with self.subTest(name=name):
+                other = self.scenario.add_socket(name)
+                try:
+                    self.assertRefused(self.scenario.run(), "no-desktop")
+                finally:
+                    other.unlink()
+        self.scenario.wayland = self.scenario.add_socket("wayland-1")
+        self.assertOpensOn(self.scenario.run(), self.scenario.wayland)
+
+    def test_what_else_is_in_the_runtime_directory_is_left_alone(self):
+        (self.scenario.runtime / "wayland-1.lock").write_text("")
+        (self.scenario.runtime / "wayland-2").write_text("")
+        (self.scenario.runtime / "wayland-3").mkdir()
+        for name in ("wayland-x", "wayland-1-old", "xwayland-1"):
+            self.scenario.add_socket(name)
+        self.assertOpensOn(self.scenario.run(), self.scenario.wayland)
+
+    def test_never_a_file_that_is_not_a_socket(self):
+        self.scenario.wayland.unlink()
+        self.scenario.wayland.write_text("")
+        self.assertRefused(self.scenario.run(), "no-desktop")
+
+    def test_never_a_link_to_a_socket(self):
+        # A link can lead anywhere. On the kids' laptop SELinux also kept
+        # systemd from opening one in the Guardian's runtime directory
+        # (2026-12-12).
+        elsewhere = self.scenario.add_socket("wayland-9", self.scenario.state)
+        self.scenario.wayland.unlink()
+        self.scenario.wayland.symlink_to(elsewhere)
+        self.assertRefused(self.scenario.run(), "no-desktop")
+
+    def test_a_link_beside_the_socket_is_left_alone(self):
+        (self.scenario.runtime / "wayland-0").symlink_to(self.scenario.wayland)
+        self.assertOpensOn(self.scenario.run(), self.scenario.wayland)
+
+    def test_a_second_name_for_the_same_socket_is_the_same_desktop(self):
+        # A hard link named wayland-0 let one visit open on the kids' laptop
+        # before the helper looked past that name (2026-12-12).
+        second = self.scenario.runtime / "wayland-0"
+        os.link(self.scenario.wayland, second)
+        run = self.scenario.run()
+        self.assertEqual(run.said, ["open", "closing", "closed"])
+        [call] = run.called("systemd-run")
+        named = [path for path in (second, self.scenario.wayland)
+                 if f" --property=OpenFile={path}:wayland " in f" {call} "]
+        self.assertEqual(len(named), 1, call)
+
+    def test_never_with_two_desktops_even_when_one_has_two_names(self):
+        os.link(self.scenario.wayland, self.scenario.runtime / "wayland-0")
+        self.scenario.add_socket("wayland-2")
+        self.assertRefused(self.scenario.run(), "no-desktop")
+
+    def test_never_with_two_desktops(self):
+        # A desktop inside the desktop, such as a nested KWin, has a socket
+        # of its own, and the helper does not try to tell them apart.
+        self.scenario.add_socket("wayland-2")
+        self.assertRefused(self.scenario.run(), "no-desktop")
+
+    def test_the_socket_may_belong_to_another_group(self):
+        # The owner counts, not the group. The test's user has their own
+        # number as their group, so another of their groups tells them apart.
+        others = [group for group in os.getgroups() if group != os.getgid()]
+        if not others:
+            self.skipTest("the test's user is in no other group")
+        os.chown(self.scenario.wayland, -1, others[0])
+        self.assertOpensOn(self.scenario.run(), self.scenario.wayland)
+
+    def test_never_a_socket_the_guardian_did_not_make(self):
+        # Here the Guardian has another uid than the test's user, who made
+        # the socket in the Guardian's runtime directory.
+        guardian = ME + 1
+        runtime = self.scenario.state / "run" / "user" / str(guardian)
+        runtime.mkdir()
+        self.scenario.add_socket("wayland-1", runtime)
+        self.scenario.env.update(PKEXEC_UID=str(guardian), GUARDIAN_UID=str(guardian))
         self.assertRefused(self.scenario.run(), "no-desktop")
 
     # --- Which child ---------------------------------------------------------
@@ -377,7 +511,7 @@ class SteamVisitTest(unittest.TestCase):
         words = call.split()
         self.assertIn(f"--uid=ada", words)
         self.assertIn("--property=PAMName=cairn-steam-visit", words)
-        self.assertIn(f"--property=OpenFile={self.scenario.wayland}:wayland", words)
+        self.assertIn(f" --property=OpenFile={self.scenario.wayland}:wayland ", f" {call} ")
         self.assertIn("--setenv=WAYLAND_SOCKET=3", words)
         self.assertIn("--unit=cairn-steam-visit-%d" % ME, words)
         tail = call.split(" -- ", 1)[1]

@@ -100,7 +100,10 @@ What is here:
   administrator asked, from their active session, about a child who is
   logged out, lists the child in `/run/cairn/steam-visits` so PAM refuses
   their login, and starts cage as the child, in a session of the child's
-  own, on the Guardian's Wayland socket, with Steam inside. The cage is a
+  own, on the Guardian's Wayland socket, with Steam inside. It finds that
+  socket itself: the one socket the Guardian made in their runtime
+  directory named `wayland-` and a number, such as `wayland-1`, and never
+  a link (ADR-0032). The cage is a
   copy the child may run but not read, so no other program of the child
   can take its connection to the Guardian's desktop. Done on stdin, the
   end of stdin, cage or Steam ending, a login of the child's and a signal
