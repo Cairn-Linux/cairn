@@ -70,6 +70,7 @@ EXPECTED = {
     "usr/share/sddm/themes/cairn/FamilyTile.qml": 0o644,
     "usr/share/sddm/themes/cairn/Main.qml": 0o644,
     "usr/share/sddm/themes/cairn/PasswordRow.qml": 0o644,
+    "usr/share/sddm/themes/cairn/PowerButtons.qml": 0o644,
     "usr/share/sddm/themes/cairn/TextButton.qml": 0o644,
     "usr/share/sddm/themes/cairn/mark-on-ink.svg": 0o644,
     "usr/share/sddm/themes/cairn/metadata.desktop": 0o644,

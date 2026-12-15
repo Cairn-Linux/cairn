@@ -51,6 +51,7 @@ Column {
             anchors.rightMargin: Tokens.headingSize / 2
             verticalAlignment: TextInput.AlignVCenter
             echoMode: TextInput.Password
+            activeFocusOnTab: true
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.headingSize
             color: Tokens.paperLabel
