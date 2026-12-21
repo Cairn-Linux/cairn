@@ -288,6 +288,33 @@ watch_visit() {
     done
 }
 
+# The path of the Guardian's Wayland socket, or false: the one socket in
+# their own runtime directory that they made, named wayland- and a number.
+# The compositor picks the number: KWin 6.7 in the test VM made wayland-0
+# (2026-10-12), KWin 6.8 on the kids' laptop wayland-1 (2026-12-12). A
+# link is never taken, and a second name for the same socket counts once.
+# With none there is no desktop to open on; with more than one, it cannot
+# tell which is theirs.
+guardian_socket() {
+    local uid="$1" path owner inode found="" found_inode=""
+    for path in "$RUNTIME_ROOT/$uid"/wayland-*; do
+        # The ten digits are listed: pkexec keeps the Guardian's language,
+        # and in a UTF-8 one a range like 0-9 takes other scripts' digits.
+        [[ "${path##*/}" =~ ^wayland-[0123456789]+$ ]] || continue
+        [ ! -L "$path" ] && [ -S "$path" ] || continue
+        read -r owner inode <<< "$(stat --format='%u %i' -- "$path")"
+        [ "$owner" = "$uid" ] || continue
+        if [ -z "$found" ]; then
+            found="$path"
+            found_inode="$inode"
+        elif [ "$inode" != "$found_inode" ]; then
+            return 1
+        fi
+    done
+    [ -n "$found" ] || return 1
+    echo "$found"
+}
+
 # A child's account and its uid, or a refusal: never an administrator, and
 # never an account Cairn did not make.
 take_child() {
@@ -532,8 +559,8 @@ main() {
     # Only on the Guardian's own desktop, in their active local session,
     # never on a path anyone passes in.
     [ "$(loginctl show-user "$caller_uid" --property=State --value 2> /dev/null)" = active ] || refuse no-desktop
-    local socket="$RUNTIME_ROOT/$caller_uid/wayland-0"
-    [ -S "$socket" ] && [ "$(stat --format=%u -- "$socket")" = "$caller_uid" ] || refuse no-desktop
+    local socket
+    socket="$(guardian_socket "$caller_uid")" || refuse no-desktop
 
     take_child "$1"
     unit="cairn-steam-visit-$child_uid"
