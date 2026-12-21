@@ -36,13 +36,10 @@ holds it back for up to 5 s (ADR-0049).
 It does not go past a lock on the power key itself.
 In a Guardian's Plasma session, Plasma takes the key and the hold does
 not power off (ADR-0032).
-So with a grown-up's session still open behind the login screen, the
-hold may do nothing there (not checked).
-ADR-0049 reads logind's source as refusing the key while a program in
-the active session holds the lock.
-Behind the login screen Plasma's session is not the active one, so by
-that reading the hold works there.
-Check 5 below tries it.
+With such a session still open behind the login screen, the hold does
+nothing there either (check 5, under "Record").
+Plasma's power manager runs outside any session, and logind counts a
+lock held outside any session as active on every screen.
 
 An update to the image needs a restart before it takes effect.
 A family should be able to do that without logging in first.
@@ -85,7 +82,8 @@ Each asks once before it acts.
   the tiles come back with "Power off did not finish. Try again, or ask
   a grown-up." (or "Restart did not finish. ...").
   30 seconds is six times the longest a program's delay lock holds a
-  power-off back (5 s, ADR-0049); checks 1 to 3 time the real wait.
+  power-off back (5 s, ADR-0049).
+  In the VM the longest wait before the computer went was about 5.3 s.
 - Like a child's Log out (ADR-0021), it asks once with the focus on
   Back, and after the yes it says what is happening, with nothing to
   press (#155).
@@ -103,10 +101,9 @@ Each asks once before it acts.
 - There is no Sleep button.
   Games often quit after the computer wakes (#156).
 
-SDDM's daemon, which runs as root, most likely makes the call to logind,
-not the greeter's own account.
-If so, Cairn's polkit rule for the levels does not take part.
-This is read from upstream SDDM, not checked on the image.
+SDDM's daemon, which runs as root, makes the call to logind, not the
+greeter's own account: in the VM, logind's journal names `sddm`.
+So Cairn's polkit rule for the levels does not take part.
 
 ## Alternatives considered
 
@@ -131,10 +128,17 @@ The maintainer chose one question with the focus on Back over these.
   had not sent yet (`docs/TRY.md`, ADR-0032).
   The question does not say so: the screen does not ask logind who is
   still logged in.
-- If another session holds a shutdown lock, the daemon may be refused.
+- If another session holds a shutdown lock, the daemon is refused.
   The screen then comes back after its 30 seconds and says the
   power-off did not finish.
-  The power button's hold is still there.
+  The power button's five-second hold is still there, unless someone's
+  Plasma session is open.
+- While someone's Plasma session is open behind the login screen, the
+  five-second hold does nothing.
+  Restart and Power off are then the way to turn the computer off in
+  order.
+  They do not replace the hold for telling a copy of the login screen
+  from the real one, below.
 - A program in a child's session can draw a copy of the login screen,
   buttons included (ADR-0049, check 6).
   So the habit stays as `docs/TRY.md` writes it: when you are not sure
@@ -142,8 +146,8 @@ The maintainer chose one question with the focus on Back over these.
   turns off, and log in after it starts again.
   The docs keep saying "hold the power button", never "press Restart".
 - Pressing Power off during an update cuts the update short.
-  An image update is meant to be whole or not at all, so the old image
-  should still start (not checked).
+  An image update is meant to be whole or not at all, and in the VM the
+  old image still started.
   A Steam download carries on next time.
 
 ## Checks in the VM
@@ -176,3 +180,25 @@ sees the question at the bottom left, and what they press next.
 - Words that say someone is still logged in.
 - Saying at once that a restart or power-off was refused: SDDM sends no
   answer, so the screen waits 30 seconds.
+
+## Record
+
+2026-12-15, cairn-min on `test.20261215-combined-f7b6b23`, this change
+at 8ffcaef together with #337, #338 and #339, at 1280x800:
+
+- Checks 1 to 4 passed, and so did the first half of check 5.
+- **The second half of check 5 failed.** With a Guardian's Plasma
+  session left open behind the login screen by Switch User, logind saw
+  the five-second hold, and nothing followed.
+- "Powering off." showed for about 0.3 s with nobody logged in, under
+  2 s with a Guardian's Plasma session open, and about 5.3 s with a
+  delay lock. "Restarting." was gone too soon to catch.
+- With a block lock the tiles came back after 30 seconds with "Power off
+  did not finish. Try again, or ask a grown-up." Once the lock was gone,
+  a second try worked.
+- Power off ended the Guardian's session, and Steam closed by itself.
+- The update held no lock. Power off cut it short while it wrote the new
+  image to the disk; a cut during a download was not tried.
+
+A key held as the password field gets the focus was fixed after this
+run, and has run only in the login screen's tests.
