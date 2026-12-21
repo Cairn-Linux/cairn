@@ -62,9 +62,10 @@ public slots:
         context->setContextProperty("heldKey", this);
     }
 
-    // One repeat of `key`, delivered to whatever has the focus in `window`.
-    void repeat(QObject* window, int key) {
-        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, QString(), true);
+    // One repeat of `key`, which types `text`, delivered to whatever has the
+    // focus in `window`.
+    void repeat(QObject* window, int key, const QString& text = QString()) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, text, true);
         QCoreApplication::sendEvent(window, &event);
     }
 };

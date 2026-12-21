@@ -85,18 +85,18 @@
     <name>PasswordRow</name>
     <message>
         <location filename="../theme/PasswordRow.qml" line="18"/>
-        <location filename="../theme/PasswordRow.qml" line="61"/>
-        <location filename="../theme/PasswordRow.qml" line="75"/>
+        <location filename="../theme/PasswordRow.qml" line="67"/>
+        <location filename="../theme/PasswordRow.qml" line="95"/>
         <source>Password for %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PasswordRow.qml" line="89"/>
+        <location filename="../theme/PasswordRow.qml" line="109"/>
         <source>Back</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../theme/PasswordRow.qml" line="95"/>
+        <location filename="../theme/PasswordRow.qml" line="115"/>
         <source>Log in</source>
         <translation type="unfinished"></translation>
     </message>

@@ -898,6 +898,113 @@ TestCase {
         verify(powerItem("powerButtons").visible);
     }
 
+    // Back gives the focus back to the password field too, and a key held on
+    // Back does not go on to send the password, add to it or close the row.
+    // The same key pressed afresh does what it always does.
+    function test_aKeyHeldOnBackLeavesThePasswordAlone_data() {
+        return [
+            {
+                tag: "return",
+                key: Qt.Key_Return,
+                types: "",
+                then: "logs in"
+            },
+            {
+                tag: "enter",
+                key: Qt.Key_Enter,
+                types: "",
+                then: "logs in"
+            },
+            {
+                tag: "space",
+                key: Qt.Key_Space,
+                types: " ",
+                then: "types"
+            },
+            {
+                tag: "escape",
+                key: Qt.Key_Escape,
+                types: "",
+                then: "closes"
+            }
+        ];
+    }
+
+    function test_aKeyHeldOnBackLeavesThePasswordAlone(data) {
+        mouseClick(tiles.itemAtIndex(2));
+        const field = findChild(passwordRow, "passwordField");
+        keyClick(Qt.Key_X);
+        // Pressed in the field before: that press is over, and does not
+        // make the key held on Back the field's own.
+        keyClick(Qt.Key_Space);
+        mouseClick(powerItem("powerOffButton"));
+        verify(powerItem("powerBackButton").activeFocus);
+        keyPress(data.key);
+        verify(!powerItem("powerQuestion").visible);
+        verify(field.activeFocus);
+        for (let i = 0; i < 5; ++i)
+            heldKey.repeat(host, data.key, data.types);
+        keyClick(Qt.Key_Shift);
+        heldKey.repeat(host, data.key, data.types);
+        keyRelease(data.key);
+        compare(logins.count, 0);
+        verify(passwordRow.visible);
+        verify(field.activeFocus);
+        compare(field.text, "x ");
+        keyClick(data.key);
+        compare(logins.count, data.then === "logs in" ? 1 : 0);
+        compare(passwordRow.visible, data.then !== "closes");
+        compare(field.text, data.then === "types" ? "x  " : data.then === "closes" ? "" : "x ");
+    }
+
+    // A Space held on a tile opens the password row, and types nothing into
+    // it: a space nobody meant would make the password wrong.
+    function test_aKeyHeldOnATileTypesNothing() {
+        tiles.currentIndex = 2;
+        keyPress(Qt.Key_Space);
+        const field = findChild(passwordRow, "passwordField");
+        verify(field.activeFocus);
+        for (let i = 0; i < 5; ++i)
+            heldKey.repeat(host, Qt.Key_Space, " ");
+        keyRelease(Qt.Key_Space);
+        compare(field.text, "");
+    }
+
+    // A key pressed in the field repeats there, as in any other: a held
+    // Backspace empties it, and a touch of Shift does not stop it.
+    function test_aKeyHeldInTheFieldRepeats() {
+        mouseClick(tiles.itemAtIndex(2));
+        const field = findChild(passwordRow, "passwordField");
+        keyPress(Qt.Key_S);
+        heldKey.repeat(host, Qt.Key_S, "s");
+        heldKey.repeat(host, Qt.Key_S, "s");
+        keyRelease(Qt.Key_S);
+        compare(field.text, "sss");
+        keyPress(Qt.Key_Backspace);
+        heldKey.repeat(host, Qt.Key_Backspace);
+        keyClick(Qt.Key_Shift);
+        heldKey.repeat(host, Qt.Key_Backspace);
+        keyRelease(Qt.Key_Backspace);
+        compare(field.text, "");
+    }
+
+    // A held Tab goes on past the password field, and a held Shift+Tab back
+    // past it.
+    function test_aHeldTabGoesPastThePasswordField() {
+        mouseClick(tiles.itemAtIndex(2));
+        powerItem("powerOffButton").forceActiveFocus();
+        keyPress(Qt.Key_Tab);
+        verify(findChild(passwordRow, "passwordField").activeFocus);
+        heldKey.repeat(host, Qt.Key_Tab, "\t");
+        verify(findChild(passwordRow, "backButton").activeFocus);
+        keyRelease(Qt.Key_Tab);
+        keyPress(Qt.Key_Backtab);
+        verify(findChild(passwordRow, "passwordField").activeFocus);
+        heldKey.repeat(host, Qt.Key_Backtab, "\t");
+        verify(powerItem("powerOffButton").activeFocus);
+        keyRelease(Qt.Key_Backtab);
+    }
+
     // A held Enter on the action button acts once.
     function test_aHeldKeyActsOnce() {
         mouseClick(powerItem("powerOffButton"));

@@ -17,10 +17,11 @@ theme and the small C++ module the theme imports.
   place of the tiles, with nothing left to press. SDDM sends no answer,
   so if the screen is still here after 30 seconds, the tiles come back
   and say it did not finish. A held key presses a button or a tile
-  once. The bottom rows want a screen at least 1024 px wide and 768 px
-  tall: on a narrower one a double tap on Restart can reach the
-  question's action, and on a shorter one the password row's words can
-  run under the buttons.
+  once, and one held as the password field gets the focus does not type,
+  send the password or close the row there. The bottom rows want a screen
+  at least 1024 px wide and 768 px tall: on a narrower one a double tap
+  on Restart can reach the question's action, and on a shorter one the
+  password row's words can run under the buttons.
   `mark-on-ink.svg` links to the brand's mark. The screen is
   Ink, so its focus rings use `Tokens.focusOnInk`, Sky, 7.45:1.
   `Tokens.focus` is the ring for light grounds and would be 1.97:1 here
@@ -54,7 +55,8 @@ theme and the small C++ module the theme imports.
   whether SDDM offers a restart and a power-off, and counts each one
   asked for. The tests check that a button asks before it acts, that
   Back and Escape do nothing, that a held key or a double tap acts at
-  most once, that the buttons are off during a login and a login closes
+  most once, that a key held on Back or on a tile leaves the password
+  field alone, that the buttons are off during a login and a login closes
   the question, what the screen shows after the yes and when the
   computer does not go, that the rows keep clear at 1024x768, 1280x800
   and 1366x768, and that Tab reaches every button and each has a

@@ -73,6 +73,9 @@ Each asks once before it acts.
   So it never waits behind a login.
 - A held key presses once: the keyboard's repeats are ignored, on the
   buttons and on the tiles.
+  A key already held when the password field gets the focus, on the
+  question's Back or on a tile, does nothing there: it does not send
+  the password, add to it or close the row.
 - Pressing the action calls `sddm.reboot()` or `sddm.powerOff()` once.
   In the same press the question closes, and "Restarting." or "Powering
   off." takes the place of the tiles, with nothing left to press.
