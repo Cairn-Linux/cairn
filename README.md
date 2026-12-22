@@ -87,7 +87,7 @@ The design follows these principles; not every planned feature is complete.
 | `Containerfile`, `build_files/`, `system_files/`, `disk_config/` | The bootc image, following the Universal Blue `image-template` layout. Built on the dev PC so far (ADR-0038; `docs/DEVELOPMENT.md`). |
 | `cairn.env` | Universal Blue image-template variables; Phase 1, see issue #37. |
 | `CMakeLists.txt`, `CMakePresets.json` | The C++ build, first landed 2026-09-04. |
-| `cmake/` | Where `cmake --install` puts every file the image ships, and the test of that tree (ADR-0038). |
+| `cmake/` | Where `cmake --install` puts every file the image ships, and the test of that tree (ADR-0038). `cmake/tests/` also holds the test of `tools/build-iso.sh`. |
 | `launcher/` | The fullscreen tile launcher — the product. |
 | `volumebar/` | The kiosk's volume bar: after each volume key, a small bar over any app shows the volume (ADR-0064). |
 | `external/footpath/` | Footpath, the child-facing terminal, a submodule pinned to a tag (ADR-0014; its own repository is `Cairn-Linux/footpath`). |

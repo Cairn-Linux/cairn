@@ -47,6 +47,7 @@ set(launcher_model_sources
     src/SteamStall.h src/SteamStall.cpp
     src/SteamStartup.h src/SteamStartup.cpp
     src/GridScroller.h src/GridScroller.cpp
+    src/WheelRows.h src/WheelRows.cpp
     src/CloseRequest.h src/CloseRequest.cpp
     src/LogOut.h src/LogOut.cpp
     src/BatteryLook.h src/BatteryLook.cpp
@@ -242,6 +243,11 @@ target_include_directories(tst_gridscroller PRIVATE src)
 target_link_libraries(tst_gridscroller PRIVATE Qt6::Qml Qt6::Test)
 add_test(NAME gridscroller COMMAND tst_gridscroller)
 
+qt_add_executable(tst_wheelrows tests/tst_wheelrows.cpp src/WheelRows.h src/WheelRows.cpp)
+target_include_directories(tst_wheelrows PRIVATE src)
+target_link_libraries(tst_wheelrows PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME wheelrows COMMAND tst_wheelrows)
+
 qt_add_executable(tst_closerequest tests/tst_closerequest.cpp ${launcher_model_sources})
 target_include_directories(tst_closerequest PRIVATE src)
 target_link_libraries(tst_closerequest PRIVATE Qt6::Qml Qt6::Test)
@@ -339,7 +345,7 @@ target_compile_definitions(tst_navigation PRIVATE
 )
 add_test(NAME navigation COMMAND tst_navigation)
 
-set_tests_properties(tilemodel manifest tilefiles applauncher grownupline appscope launchwindows giveupwatch steamatlogin steamrestart gridscroller closerequest logout batterylook upowerdevice foreignwindowlist tokens_loaded doorsfromtiles navigation PROPERTIES
+set_tests_properties(tilemodel manifest tilefiles applauncher grownupline appscope launchwindows giveupwatch steamatlogin steamrestart gridscroller wheelrows closerequest logout batterylook upowerdevice foreignwindowlist tokens_loaded doorsfromtiles navigation PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_IMPORT_PATH=${QT_QML_OUTPUT_DIRECTORY}"
 )
 

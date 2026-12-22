@@ -395,3 +395,40 @@ They now say "Confirm with your password in the box that opened."
   change here.
   The maintainer's decision of 2026-10-12 still names the fingerprint as
   the aim.
+
+## The Guardian's socket, whatever its number (2026-12-14, #131)
+
+The helper looked for the Guardian's Wayland socket under one name,
+`wayland-0`, the name KWin 6.7 gave it in the test VM on 2026-10-12
+(`docs/research/steam-visit.md`).
+On the kids' laptop on 2026-12-12, KWin 6.8 named it `wayland-1`.
+Visits there were refused, and the window said "It opens only from your
+own login, on this computer's own screen."
+The helper now looks in the Guardian's runtime directory for sockets
+named `wayland-` and a number, such as `wayland-1`, and takes the one
+the Guardian made.
+
+- It still never takes a path from the caller.
+- Only the ten digits count, in any language.
+  pkexec keeps the Guardian's language, and in a UTF-8 one a range like
+  `0-9` also takes other scripts' digits.
+- It never takes a symlink, which can lead anywhere, and systemd opens
+  the path as root.
+  On the kids' laptop SELinux also kept systemd from opening one there
+  for `OpenFile=`.
+  The helper gives systemd the path, and systemd opens it again a moment
+  later.
+  So the check holds against a child, who cannot write in the
+  Guardian's runtime directory.
+  It does not hold against the Guardian's own programs, which this ADR
+  already trusts.
+- A second name for the same socket, such as a hard link, counts once.
+  A hard link named `wayland-0` let one visit open on the laptop, so
+  `OpenFile=` works on the socket KWin 6.8 makes.
+- With no socket, or more than one, the helper refuses the visit.
+  A desktop inside the desktop, such as a nested KWin, has a socket of
+  its own, and the helper does not try to tell them apart.
+  The window then says it opens only from your own login, which does
+  not fit; closing the inner desktop lets the visit open.
+- Tested in Python with stand-ins.
+  The fixed helper has not yet run on the laptop or in the VM.

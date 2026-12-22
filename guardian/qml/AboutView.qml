@@ -11,7 +11,8 @@ import Cairn.Family
 // address and the folder's path are put into their sentences from the
 // page object, so nothing read from a file is ever markup and no
 // translation can change the notice's address or the folder's path. Each
-// button only names a place; the page object holds what it opens.
+// button only names a place, or the version; the page object holds what
+// it opens or copies.
 //
 // The keyboard reads it too. Tab stops on each block of words and each
 // button in turn, and the window scrolls to show it; Up, Down, Page Up
@@ -33,10 +34,11 @@ Column {
         event.accepted = scrollKeys.scroll(event.key);
     }
 
-    // The words under a button after a press that the desktop answered
-    // opened nothing. They are laid out before the window is asked to
-    // scroll to them.
-    component NotOpened: Text {
+    // The words under a button that say what its last press came to: an
+    // address or a folder that did not open, or the version copied or
+    // not. They are laid out before the window is asked to scroll to
+    // them.
+    component AfterPress: Text {
         id: words
 
         width: view.width
@@ -86,7 +88,7 @@ Column {
         onActivated: view.page.open(AboutPage.CairnWebsite)
     }
 
-    NotOpened {
+    AfterPress {
         objectName: "cairnNotOpened"
         visible: view.page.notOpened === AboutPage.CairnWebsite
         text: qsTr("No web browser opened. The address above works in any browser, on this computer or on a phone.")
@@ -98,6 +100,32 @@ Column {
         width: view.width
         text: view.page.version === "" ? qsTr("This copy of Cairn Linux does not say which version it is.") : qsTr("Version: %1").arg(view.page.version)
         onKeyPressed: event => view.scrollBy(event)
+    }
+
+    // The version alone goes on the clipboard, to paste into a message to
+    // whoever gave the family this copy. There is no button when the
+    // image does not say its version.
+    TextButton {
+        objectName: "copyVersion"
+        quiet: true
+        visible: view.page.version !== ""
+        //: Copy as in copy and paste: the version goes on the clipboard.
+        text: qsTr("Copy the version")
+        Keys.onPressed: event => view.scrollBy(event)
+        // The sentence asks for the scroll only when it first shows.
+        onActivated: {
+            view.page.copyVersion();
+            view.forceLayout();
+            view.showRequested(versionCopied);
+        }
+    }
+
+    AfterPress {
+        id: versionCopied
+
+        objectName: "versionCopied"
+        visible: view.page.versionCopy !== AboutPage.NotAsked
+        text: view.page.versionCopy === AboutPage.NotCopied ? qsTr("The version could not be copied. It is written above.") : qsTr("The version is copied. You can paste it into a message.")
     }
 
     AboutHeading {
@@ -133,7 +161,7 @@ Column {
         onActivated: view.page.open(AboutPage.FedoraWebsite)
     }
 
-    NotOpened {
+    AfterPress {
         objectName: "fedoraNotOpened"
         visible: view.page.notOpened === AboutPage.FedoraWebsite
         text: qsTr("No web browser opened. The address above works in any browser, on this computer or on a phone.")
@@ -184,7 +212,7 @@ Column {
         onActivated: view.page.open(AboutPage.LicenceFolder)
     }
 
-    NotOpened {
+    AfterPress {
         objectName: "folderNotOpened"
         visible: view.page.notOpened === AboutPage.LicenceFolder
         text: qsTr("The folder did not open. Its path is written above.")
