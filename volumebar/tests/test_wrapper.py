@@ -9,6 +9,7 @@ bar's path in it is replaced by a stand-in that writes its arguments, and
 
 import pathlib
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -25,14 +26,16 @@ class WrapperTest(unittest.TestCase):
         self.bin.mkdir()
         self.record = self.state / "arguments"
         bar = self.state / "cairn-volume-bar"
-        bar.write_text(f'#!/bin/bash\nprintf "%s\\n" "$@" > {self.record}\n')
+        # Quoted, so the temporary folder may have a space in its path.
+        bar.write_text(f'#!/bin/bash\nprintf "%s\\n" "$@" > {shlex.quote(str(self.record))}\n')
         bar.chmod(0o755)
         self.text = WRAPPER.read_text()
         made = re.search(r"bar=\((\S+)/cairn-volume-bar ", self.text)
         self.assertIsNotNone(made, "the wrapper names the bar by its full path")
         self.libexec = made.group(1)
         self.wrapper = self.state / "wrapper"
-        self.wrapper.write_text(self.text.replace(self.libexec + "/cairn-volume-bar", str(bar)))
+        self.wrapper.write_text(self.text.replace(self.libexec + "/cairn-volume-bar",
+                                                  shlex.quote(str(bar))))
 
     def tearDown(self):
         self.folder.cleanup()
@@ -57,7 +60,7 @@ class WrapperTest(unittest.TestCase):
         self.assertTrue(self.libexec.endswith("/cairn"), self.libexec)
 
     def test_the_bar_writes_to_the_journal_under_its_own_name(self):
-        self.stub("systemd-cat", 'echo "systemd-cat $*" >> ' + str(self.state / "journal")
+        self.stub("systemd-cat", 'echo "systemd-cat $*" >> ' + shlex.quote(str(self.state / "journal"))
                   + '\n[ "$2" = true ] && exit 0\nshift\nexec "$@"')
         self.run_wrapper()
         journal = (self.state / "journal").read_text().splitlines()

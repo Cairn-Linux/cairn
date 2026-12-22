@@ -315,12 +315,14 @@ class LauncherWrapperTest(unittest.TestCase):
 def session_installs():
     """What install_session_files installs, as {target: (mode, source)},
     with install_file stood in for."""
-    code, output, _ = run_steps('install_file() { echo "installs: $*"; }\ninstall_session_files')
+    # A tab between the three, so a checkout may have a space in its path.
+    code, output, _ = run_steps(
+        'install_file() { printf "installs:\\t%s\\t%s\\t%s\\n" "$@"; }\ninstall_session_files')
     assert code == 0, output
     installs = {}
     for line in output.splitlines():
-        if line.startswith("installs: "):
-            mode, source, target = line.split()[1:]
+        if line.startswith("installs:\t"):
+            mode, source, target = line.split("\t")[1:]
             installs[target] = (mode, source)
     return installs
 
@@ -395,6 +397,7 @@ class VolumeBarWrapperTest(unittest.TestCase):
     def test_no_journal_still_starts_the_bar(self):
         lines = volume_bar_wrapper().splitlines()
         self.assertEqual(lines[0], "#!/bin/bash")
+        self.assertIn("set -ouex pipefail", lines)
         self.assertEqual(lines[-1], 'exec "${bar[@]}"')
         self.assertLess(
             next(i for i, line in enumerate(lines) if "systemd-cat --identifier=cairn-volume-bar true" in line),

@@ -473,6 +473,7 @@ install_volume_bar() {
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Installed by provision/cairn-provision.sh; not the Phase 1 packaging.
+set -ouex pipefail
 export LD_LIBRARY_PATH=/usr/local/lib64/cairn
 bar=(/usr/local/libexec/cairn/cairn-volume-bar "$@")
 # The bar's notes for a grown-up go to the journal under its own name:
