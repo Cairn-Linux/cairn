@@ -3,8 +3,13 @@
 **Status:** proposed. The maintainer decided on 2026-12-11 that anyone
 at the login screen, children included, may restart or power off, after
 one question with the focus on Back. Leaving Sleep off is proposed.
-It becomes accepted when the checks under "Checks in the VM" have passed
-on cairn-min.
+It was to become accepted when the checks under "Checks in the VM" had
+passed on cairn-min.
+On 2026-12-15 they did, all but the second half of check 5 (Record).
+On 2026-12-22 the maintainer decided that this half does not hold the
+change back: the power button's hold is still to be fixed, in a change
+of its own ("Not decided here").
+Whether the ADR is now accepted is the maintainer's to say.
 **Date:** 2026-12-11
 **Closes:** (none) — answers the question in issue #326; its other half,
 a sentence for an empty list of people, stays open. Amends ADR-0020 (the
@@ -40,6 +45,8 @@ With such a session still open behind the login screen, the hold does
 nothing there either (check 5, under "Record").
 Plasma's power manager runs outside any session, and logind counts a
 lock held outside any session as active on every screen.
+So with such a session open behind a child's kiosk, the hold most likely
+does nothing there either (from logind's source, not tried).
 
 An update to the image needs a restart before it takes effect.
 A family should be able to do that without logging in first.
@@ -144,6 +151,12 @@ The maintainer chose one question with the focus on Back over these.
   So the habit stays as `docs/TRY.md` writes it: when you are not sure
   the login screen is real, hold the power button until the computer
   turns off, and log in after it starts again.
+  With a Plasma session open behind the screen, the five seconds do
+  nothing, and only the computer's own firmware can cut the power, if the
+  button is held on.
+  `docs/TRY.md` says to keep holding, and to log out rather than Switch
+  User.
+  The firmware's own hold has not been tried: the VM cannot show it.
   The docs keep saying "hold the power button", never "press Restart".
 - Pressing Power off during an update cuts the update short.
   An image update is meant to be whole or not at all, and in the VM the
@@ -167,6 +180,7 @@ The maintainer chose one question with the focus on Back over these.
 5. The power button's five-second hold still powers off while the
    question shows, and with a Guardian's Plasma session left open
    behind the login screen (Switch User).
+   The second half now belongs to the power button's own change (Status).
 
 ## Check with a child
 
@@ -175,6 +189,13 @@ sees the question at the bottom left, and what they press next.
 
 ## Not decided here
 
+- How the power button's five-second hold can work while someone's Plasma
+  session is open.
+  It fails without this change too: the lock is Plasma's, and logind's
+  settings are not touched here.
+  The likely fix keeps Plasma from taking the power key.
+  That changes the polkit rule for every account (ADR-0018, ADR-0023,
+  ADR-0049), so it is a change of its own with its own run in the VM.
 - Sleep, which stays off until games survive a wake.
 - A sentence for an empty list of people, the other half of #326.
 - Words that say someone is still logged in.
