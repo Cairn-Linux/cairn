@@ -7,8 +7,9 @@ for the other two keys and the way the bar is built are Claude's
 defaults, for the maintainer to confirm. The whole becomes accepted once
 the checks under "Checks on the kids' laptop" have run there.
 **Date:** 2026-12-11
-**Closes:** #171. Refs #43 and ADR-0034, whose "nothing over a running
-game" this answers for the volume, not for the battery.
+**Closes:** (none) — issue #171, which stays open until the checks on the
+kids' laptop have run. Refs #43 and ADR-0034, whose "nothing over a
+running game" this answers for the volume, not for the battery.
 
 ## Context
 
@@ -156,8 +157,9 @@ compiles against one could not be built or tested there.
 - The logic is tested C++ and a short script tested with stand-ins.
 - A second resident Qt program in every kiosk session: 15 MB
   proportional in the headless check below, 12 MB of it the bar's own,
-  with only a test game sharing Qt with it; in the kiosk the launcher
-  shares Qt too. It uses no CPU between presses.
+  with only a test game sharing Qt with it. In the VM's kiosk it was
+  35 MB proportional, 14 MB of it the bar's own (Record). It uses no CPU
+  between presses.
 - A bar that crashes stays gone until the next login, and each press
   then says so in the journal (`journalctl -t cairn-kiosk`).
 - Presses of Up and Down that come while a change runs are dropped, so
@@ -186,10 +188,12 @@ compiles against one could not be built or tested there.
   writes about 300 to 400 lines a second to `journalctl -t cairn-kiosk`,
   most of them from presses that are dropped: measured with a stand-in
   `wpctl` that takes 50 ms a call, as the real one takes 40 to 80 ms on
-  the dev PC. journald drops a unit's lines past 10,000 in 30 s, a limit
-  it raises with the room the journal has left: by three or four times
-  under its default cap of 4 GB, so 30,000 lines or more. A key held for
-  30 s writes about 12,000, and stays under it.
+  the dev PC. In the VM `wpctl` was quicker, no press was dropped, and a
+  held Up wrote about 600 lines a second (Record). journald drops a
+  unit's lines past 10,000 in 30 s, a limit it raises with the room the
+  journal has left: by three or four times under its default cap of 4 GB,
+  so 30,000 lines or more. At the VM's rate a key held for 30 s writes
+  about 18,000, and stays under it.
 - Large text (ADR-0008) is to come through `Tokens.textScale`, which
   each program sets in its own QML engine. The bar is a program of its
   own, so when large text is built, the bar must read the child's text
@@ -221,17 +225,20 @@ compiles against one could not be built or tested there.
    `journalctl -t cairn-kiosk` says no bar is running.
 9. The bar's corners show the game behind them.
 10. Headphones, HDMI and Bluetooth: the keys follow the default speaker.
-11. `journalctl -b -t cairn-volume-bar` has only these lines, and no
-    other. Qt writes them under the bar's name itself.
-    - At each start, where xdg-desktop-portal is on the session bus:
+11. `journalctl -b -t cairn-volume-bar` has none but these lines. The VM
+    had none at all (Record). Qt writes the first two under the bar's
+    name itself.
+    - At each start, where xdg-desktop-portal is on the session bus,
+      which it was not in the VM's kiosk:
       "Failed to register with host portal QDBusError(...)". Qt asks the
       portal to register the program by its desktop file, and the bar
       has none; nothing else depends on it. Seen in review on the dev
       PC with its own portal: "Could not register app ID: App info not
       found for ''".
-    - At each log out, as labwc goes before the bar: "The Wayland
-      connection broke. Did the Wayland compositor die?" The bar then
-      ends, as it should.
+    - If labwc goes before the bar: "The Wayland connection broke. Did
+      the Wayland compositor die?" The bar then ends, as it should. Log
+      out ends the two together (ADR-0021), and in the VM it left no
+      such line.
     - Only if a second bar ever starts: "Another volume bar is already
       running in this session, so this one stops."
 12. The words in the laptop's own font, Atkinson Hyperlegible Next, at
@@ -332,6 +339,36 @@ a grown-up." 196 px wide of the 364 px there is, and at a text scale of
 1.5 at 42 px, 470 px and 294 px of 546 px. Before review the bar set
 "The sound is not working. Ask a grown-up." at 23 px, on two lines that
 split "Ask a" from "grown-up.".
+
+2026-12-15, in the VM (cairn-min, 1280x800), on an image built from this
+change at 2dc444d together with #336, #337 and #339: an L1 child's
+session, with the real PipeWire and the VM's own sound card, and keys
+from the VM's own keyboard.
+What was tried passed.
+Since then this change has altered only provisioning's own wrapper, two
+tests and words: nothing the image installs.
+1. Over the tiles, each key showed the bar, and it was gone three seconds
+   after a single press. Muted at 55%, Down went to 50% and left the sound
+   off, and Up turned it back on at 55%.
+2. Up held for 4 s stopped at 100%, with the bar up all the while: 82
+   presses, none dropped, and about 2,050 lines of the helper's trace.
+   Mute held for 1.5 s did nothing until it came up, then toggled once.
+3. The bar outlived three presses of Ctrl-Alt-Home, and Log out ended it
+   (check 6).
+4. It used 35 MB proportional, 14 MB of it its own, and 73 MB resident,
+   and no whole second of CPU after about 100 shows (check 7).
+5. With the bar killed, Down and Up still changed the volume, and
+   `journalctl -t cairn-kiosk` said once for each press that no bar was
+   running (check 8).
+6. `journalctl -b -t cairn-volume-bar` had no line at all (check 11).
+7. An empty line showed "The sound is not working." over "Ask a
+   grown-up.", each whole on one line, in Atkinson Hyperlegible Next
+   (check 12).
+
+Not tried in the VM: a key pressed over a game, a click or a tap on the
+bar, two quick taps, Down held or at 0%, the bar's corners over a game,
+and any other speaker.
+All twelve checks still wait for the laptop.
 
 ## Alternatives considered
 
