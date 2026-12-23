@@ -40,6 +40,7 @@ QtObject {
     readonly property real scrimOpacity: 0.45
     readonly property real coveredOpacity: 0.35  // what waits under a cover, also where blur cannot be drawn
     readonly property int blurMax: 32
+    readonly property real fillOffOpacity: 0.45  // a fill while what it measures is off, as a muted speaker's: 3.58:1 on Ink
     // Label pair comments are measured contrast ratios against each ground.
     readonly property color makeLabel: ink  // 5.69:1
     readonly property color practiceLabel: ink  // 4.01:1

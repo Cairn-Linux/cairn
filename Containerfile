@@ -55,6 +55,7 @@ COPY brand /src/brand
 COPY external /src/external
 COPY accounts /src/accounts
 COPY launcher /src/launcher
+COPY volumebar /src/volumebar
 COPY greeter /src/greeter
 COPY guardian /src/guardian
 COPY session /src/session

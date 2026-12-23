@@ -33,6 +33,8 @@ set(FOOTPATH_BUILD_TESTS OFF)
 add_subdirectory(external/footpath)
 add_subdirectory(accounts)
 add_subdirectory(launcher)
+# The kiosk's volume bar, a program of its own beside the launcher (ADR-0064).
+add_subdirectory(volumebar)
 add_subdirectory(greeter)
 add_subdirectory(guardian)
 add_subdirectory(session)

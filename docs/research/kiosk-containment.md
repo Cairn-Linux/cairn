@@ -18,7 +18,7 @@ plain F5 in SCUMM games, and F5 held down before Ctrl, still reach the
 menu. On 2026-11-03 a row for the kiosk's `PATH` was added (#244):
 labwc found the programs its keys run through a `PATH` that began in
 the child's own home, and now has the system's folders only, checked
-headless; the check in a child's session on the VM is still to do. On
+headless, and in a child's session in the VM on 2026-12-15. On
 2026-11-11 the polkit rule gained the system updater's units (#265):
 Universal Blue's own rule let any account start or stop an update, and
 a child is now refused, checked with polkit and systemd running in a
@@ -71,7 +71,7 @@ Where a row depends on how labwc is written, the 0.9.6 sources were read
 | The first app after login comes up (#87) | **Fail, then pass** (VM, 2026-09-30) | Tux Paint launched right after login hung before drawing a window, and the launcher, handling one app at a time, ignored every other tile. PipeWire had been started on demand by that first app. `cairn-session` now starts it before the kiosk; see "Sound at login" below. |
 | X11 windows carry no server decorations | **Fail, then pass** (new row) | An xterm got a titlebar with minimise, maximise and close buttons: `<decoration>client</decoration>` only governs Wayland clients. `serverDecoration="no"` on every window removes it. |
 | A game cannot open ScummVM's own menu (#215) | **Fail** (VM, 2026-10-31); Ctrl+F5 **passes** headless and in the VM (2026-10-31); two ways in stay open | In Pajama Sam 2, Ctrl+F5 opened ScummVM's menu, whose Return to Launcher showed ScummVM's game manager. A binding in `rc.xml` now keeps Ctrl+F5 from every app, checked headless with labwc 0.9.6 and then in the VM: Ctrl+F5 in Pajama Sam 2 showed nothing and the game went on. Plain F5 opens the same menu in SCUMM games and is not taken; in the VM it still opened the menu. F5 held down before Ctrl reaches a game through Xwayland's key repeat, seen headless. See "ScummVM's own menu" below. |
-| The kiosk finds the programs it runs by name only in the system's folders (#244) | **Fail** (VM, 2026-10-31), then **pass** headless (2026-11-03); the VM check is to do | In `ada`'s session labwc had a `PATH` that began with `/var/home/ada/.local/bin:/var/home/ada/bin`. A program called `cairn-give-up` or `wpctl` there would have run at Ctrl-Alt-Home or a volume key in place of Cairn's. Neither folder existed. The kiosk's `environment` file now sets `PATH=/usr/local/bin:/usr/bin:/bin`. See "The kiosk's PATH" below. |
+| The kiosk finds the programs it runs by name only in the system's folders (#244) | **Fail** (VM, 2026-10-31), then **pass** headless (2026-11-03) and in the VM (2026-12-15) | In `ada`'s session labwc had a `PATH` that began with `/var/home/ada/.local/bin:/var/home/ada/bin`. A program called `cairn-give-up` or `wpctl` there would have run at Ctrl-Alt-Home or a volume key in place of Cairn's. Neither folder existed. The kiosk's `environment` file now sets `PATH=/usr/local/bin:/usr/bin:/bin`. See "The kiosk's PATH" below. |
 
 The launcher behaved as designed throughout: each window opened from the
 side terminal produced "Something needs a grown-up" naming the app id, and
@@ -636,6 +636,8 @@ name in one of those folders would have run in place of Cairn's. The
 way out of a stuck app and the volume keys would then have been that
 program's. At L1 and L2 the Terminal cannot write files, and no other
 way for a child to put a program there is known, so this is hardening.
+The volume keys now run `cairn-volume`, which runs `wpctl`, `flock` and
+`timeout` by name in its turn (ADR-0064).
 
 Why the `PATH` began there:
 
@@ -667,7 +669,8 @@ folder beside the file, and a `PATH` there replaces this one. The kiosk
 has no such folder, and a test checks that it stays so.
 
 So the programs labwc starts have the same `PATH`: the launcher,
-`cairn-give-up` and `wpctl`. The launcher starts each tile through
+`cairn-give-up` and `cairn-volume`, and so do the programs they run by
+name, `wpctl` among them. The launcher starts each tile through
 `systemd-run --user --scope`, which looks the program up with the
 launcher's `PATH` and then becomes that program, so the app keeps the
 same `PATH` (systemd v259, `src/run/run.c`). Steam at login is started
@@ -687,7 +690,11 @@ by name is in `/usr/bin`: `cairn-give-up`, `wpctl`, `cairn-launcher`,
 `cairn-log-out`, `systemd-run`, `flatpak`, `steam`, `scummvm`, and what
 `cairn-give-up`, `cairn-log-out` and Steam's own start script run by
 name. The one exception is `xterm`, which that script tries only when
-`zenity` cannot show an error, and which the image does not have. A
+`zenity` cannot show an error, and which the image does not have. That
+image came before `cairn-volume` (ADR-0064), which the build installs in
+`/usr/bin` beside `cairn-give-up`; `flock` and `timeout`, which it runs,
+are in `/usr/bin` on every Fedora. An image with it ran in the VM on
+2026-12-15 (below). A
 computer set up by hand finds Cairn's programs in `/usr/local/bin`.
 
 The line is in the environment file, not in `cairn-session`, which
@@ -744,14 +751,14 @@ How it was checked:
 | The same, with this repository's `session/labwc` | The session client got `/usr/local/bin:/usr/bin:/bin`, `wpctl` was `/usr/bin/wpctl`, and no stand-in ran. labwc logged no "load default" line for keys or the mouse. |
 | The first case's folder with the line, plus an `environment.d/zz.env` whose `PATH` begins in the home folder | The session client, the startup command and the keybind all got the `PATH` from `zz.env`, and the stand-in `sh` ran each time. |
 | The image, read with `podman run` | Every program the kiosk names or the launcher starts by name is in `/usr/bin`, as above. Steam's `steam.sh` puts three folders of its runtime, in the child's home, in front of the `PATH` it was given. |
-| A child's session in the VM | To do: Ctrl-Alt-Home, the volume keys, a Steam game and the Terminal. See "Remaining rows" below. |
+| A child's session in the VM, on an image of 2026-12-15 with `cairn-volume`, keys from the VM's own keyboard | Passed. The programs labwc started had `PATH=/usr/bin:/usr/bin:/bin`. (`/proc/<labwc's pid>/environ` still shows the login's `PATH`, since labwc sets its own after it starts; read a program it started.) Ctrl-Alt-Home ended a frozen Tux Paint and a Steam game, and the tiles came back. The volume keys changed the volume and stopped at 100%; Up turned a muted speaker back on, Down left it muted, and a held Mute toggled once, when the key came up; the volume bar showed after each key (ADR-0064, Record). A Steam game started from its tile; the launcher had first said that it did not start, and the game came up a few seconds later (seen once, not a matter of the `PATH`). The Terminal opened, and `open` started Draw. |
 
 ## Remaining rows, and where
 
 | Row | Where | Check |
 |---|---|---|
 | A game cannot open ScummVM's own menu (#215) | A real computer, in a child's session, keys from its own keyboard | Ctrl+F5 in a ScummVM game shows nothing and the game goes on, as it did in the VM. The decision on #215 asked for this try on real hardware. |
-| The kiosk finds its programs only in the system's folders (#244) | The VM, in a child's session, keys from the VM's own keyboard | labwc's `PATH` is `/usr/bin:/usr/bin:/bin`. Ctrl-Alt-Home ends a stuck app and the tiles come back. The volume keys change the volume and stop at 100%. A Steam game starts from its tile. The Terminal opens and `open` starts an app. The decision on #244 asked for this check. |
+| The volume bar shows over a full-screen game and never takes a key, a click or a tap (#171, ADR-0064) | The kids' laptop, keys from its own keyboard | Headless on the dev PC on 2026-12-11, with a stand-in `wpctl`, Cairn's `rc.xml` and `autostart`: passed over a Wayland and an X11 game, keys and a click going to the Wayland game while the bar showed. After review the same day, with one virtual keyboard that stayed for the whole run, every key and a click reached the X11 game too; the key a window had lost now and then was `wtype`'s, which makes a new virtual keyboard for each call (ADR-0064, Record). On 2026-12-15 the bar and the keys passed in the VM over the tiles, on an image and with the real PipeWire; no key was pressed over a game there. Still to do on the laptop: after each volume key the bar shows at the bottom of the screen for about two seconds, over a full-screen Proton game, a ScummVM game and the tiles, and the game keeps the keys: typing straight after a press reaches the game. A click and a tap on the bar reach the game under it. Muted, the bar says "The sound is off."; Up at 100% and Down at 0% still show it; a held Mute toggles once, and two quick taps both count. The words show whole, one sentence to a line, in the laptop's own font. Killed with `pkill -x cairn-volume-ba`, the keys still change the volume and `journalctl -t cairn-kiosk` says no bar is running. ADR-0064 lists the rest. |
 | A child cannot start or stop the system updater (#265) | The VM, on an image with the rule, while a child is logged in, and from a Guardian's login | Run once, in part, on 2026-11-12; the record is under "The rule (#35)" above. Seen then at L3, typed with keys in a terminal window on the child's screen: `systemctl start uupd.service`, `systemctl stop uupd.service` and `systemctl start uupd-manual.service` each answered "Access denied", no password box was in the screenshot a few seconds after each, and the unit was left as it was; `systemctl start bluetooth.service` brought a password box, asking for the account the installer made. At L1 and L2 the Terminal runs no such command, and lines typed there got the Terminal's own answers. The refusals at those levels were seen only from commands started from a root shell into the child's session; that the unit was left as it was is not shown there. Still to do: as a Guardian, `systemctl start uupd-manual.service` starts an update with no password, as before. `systemctl list-timers uupd.timer` still shows the nightly update waiting, and the morning after, the journal shows it ran. `journalctl -b -u polkit` has no "Error compiling script" line. For the known limit: does a password box open at all for a child at L1 or L2, and, at L3, can one program that a grown-up typed a password into for `bluetooth.service` then start `uupd.service`. |
 
 Screenshots and logs from the run are in the maintainer's work area, not the

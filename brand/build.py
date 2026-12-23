@@ -20,6 +20,9 @@ HERE = Path(__file__).resolve().parent
 MINIMUM_LABEL_CONTRAST = 3.0
 # WCAG 1.4.11 asks a focus ring for 3:1 against the ground around it.
 MINIMUM_FOCUS_CONTRAST = 3.0
+# WCAG 1.4.11 asks the same of a drawing that carries information, such as
+# a fill that shows how loud the sound is.
+MINIMUM_FILL_CONTRAST = 3.0
 # A ring that stands out on light grounds fades on Ink, so each ring is
 # for its own grounds, named here by their semantic tokens.
 FOCUS_GROUNDS = {
@@ -185,6 +188,41 @@ def focus_ratio_comment(tokens, ring_name):
     )
 
 
+def faded(foreground, ground, opacity):
+    """The colour a screen shows for `foreground` drawn at `opacity` over
+    `ground`: each channel blended, then rounded to a whole byte."""
+
+    def channels(hex_color):
+        value = hex_color.lstrip("#")
+        return [int(value[index:index + 2], 16) for index in (0, 2, 4)]
+
+    blended = (
+        round(opacity * top + (1 - opacity) * bottom)
+        for top, bottom in zip(channels(foreground), channels(ground))
+    )
+    return "#" + "".join(f"{channel:02X}" for channel in blended)
+
+
+def fill_off_contrast(tokens):
+    """A fill while what it measures is off, as the volume bar draws a muted
+    speaker's level: the label colour for Ink at off-opacity, over Ink."""
+    colors = color_values(tokens)
+    semantic = tokens["semantic"]
+    fill = colors[semantic["on"]["ink"]]
+    ground = colors[semantic["dark-ground"]]
+    return contrast_ratio(faded(fill, ground, tokens["fill"]["off-opacity"]), ground)
+
+
+def validate_fill_contrast(tokens):
+    ratio = fill_off_contrast(tokens)
+    if ratio < MINIMUM_FILL_CONTRAST:
+        raise BuildError(
+            f"a fill that is off is below 3:1 on Ink: "
+            f"{tokens['semantic']['on']['ink']} at {tokens['fill']['off-opacity']} "
+            f"measures {ratio:.2f}:1"
+        )
+
+
 def motion_tokens(tokens):
     return {name: value for name, value in tokens["motion"].items() if name != "note"}
 
@@ -243,6 +281,8 @@ def render_css(tokens):
   --cairn-scrim-opacity: {tokens['overlay']['scrim-opacity']};
   --cairn-covered-opacity: {tokens['overlay']['covered-opacity']};
   --cairn-blur-max: {tokens['overlay']['blur-max']}px;
+  /* a fill while what it measures is off, as a muted speaker's level, on Ink */
+  --cairn-fill-off-opacity: {tokens['fill']['off-opacity']};  /* {fill_off_contrast(tokens):.2f}:1 */
   /* label colour pairs and their measured contrast ratios */
   --cairn-on-make:     var(--cairn-{semantic['on']['make']});   /* {label_ratio_comment(tokens, 'make')} */
   --cairn-on-practice: var(--cairn-{semantic['on']['practice']});   /* {label_ratio_comment(tokens, 'practice')} */
@@ -365,6 +405,13 @@ def render_qml(tokens):
             "what waits under a cover, also where blur cannot be drawn",
         ),
         qml_property("int", "blurMax", str(tokens["overlay"]["blur-max"])),
+        qml_property(
+            "real",
+            "fillOffOpacity",
+            str(tokens["fill"]["off-opacity"]),
+            "a fill while what it measures is off, as a muted speaker's: "
+            f"{fill_off_contrast(tokens):.2f}:1 on Ink",
+        ),
         "    // Label pair comments are measured contrast ratios against each ground.",
     ]
     for label_name, color_name in semantic["on"].items():
@@ -607,6 +654,7 @@ def validate_tokens(tokens):
     validate_recorded_contrasts(tokens)
     validate_label_contrasts(tokens)
     validate_focus_contrasts(tokens)
+    validate_fill_contrast(tokens)
 
 
 def parse_arguments(argv):

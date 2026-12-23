@@ -7,6 +7,11 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME check_base
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_check_base.py")
 
+# The Containerfile's build stage copies every folder that CMake adds
+# (ADR-0038). The stage has no Containerfile, and the test skips itself there.
+add_test(NAME build_stage
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_build_stage.py")
+
 # The install tree the image is made from (ADR-0038): every file, its place
 # and its mode. The test installs this build into a temporary folder, so it
 # needs every target built first, as ctest always has.
