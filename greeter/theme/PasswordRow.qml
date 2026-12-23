@@ -45,12 +45,19 @@ Column {
         TextInput {
             id: field
 
+            // The keys pressed in this field since it got the focus. A key
+            // can come here already held: on Restart's or Power off's Back,
+            // or on a tile. Its repeats are not the field's, so they do not
+            // send the password, add to it or close the row.
+            property var pressedHere: []
+
             objectName: "passwordField"
             anchors.fill: parent
             anchors.leftMargin: Tokens.headingSize / 2
             anchors.rightMargin: Tokens.headingSize / 2
             verticalAlignment: TextInput.AlignVCenter
             echoMode: TextInput.Password
+            activeFocusOnTab: true
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.headingSize
             color: Tokens.paperLabel
@@ -60,9 +67,23 @@ Column {
             Accessible.name: qsTr("Password for %1").arg(row.displayName)
             Accessible.passwordEdit: true
 
-            Keys.onReturnPressed: row.submit()
-            Keys.onEnterPressed: row.submit()
-            Keys.onEscapePressed: row.cancelled()
+            onActiveFocusChanged: field.pressedHere = []
+            Keys.onPressed: event => {
+                if (!event.isAutoRepeat)
+                    field.pressedHere.push(event.key);
+                // A held Tab goes on past the field.
+                if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                    return;
+                event.accepted = true;
+                if (!field.pressedHere.includes(event.key))
+                    return;
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                    row.submit();
+                else if (event.key === Qt.Key_Escape)
+                    row.cancelled();
+                else
+                    event.accepted = false;
+            }
 
             // As wide as the field, so a long name ends in an ellipsis
             // instead of being cut off at the field's edge.

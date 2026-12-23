@@ -6,7 +6,9 @@
 **Amended by:** ADR-0052, proposed (the login screen says when an account
 is locked, for how long, and when a try is allowed again); ADR-0053,
 proposed (every count of wrong passwords stays in group root, so a child
-with `su` cannot write another account's)
+with `su` cannot write another account's); ADR-0063, proposed (Restart
+and Power off at the bottom of the login screen, for anyone, each after
+one question)
 
 ## Context
 

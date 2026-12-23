@@ -85,6 +85,8 @@ Tux Paint and GCompris. Every step it takes prints a line starting
 - The login screen asks "Who's playing today?" and shows a round tile for
   each child and each grown-up. A child's tile logs in with one press; a
   grown-up's asks for the password.
+- Restart and Power off sit at the bottom right of the login screen. Each
+  asks once, with the focus on Back.
 - A child sees full-screen tiles: Draw (Tux Paint), Practice (GCompris) and
   the Terminal. Music, Build and Story say they are coming soon.
 - **Super+Q** leaves an app. **Log out** is at the top right.
@@ -202,6 +204,13 @@ themselves.
 - **Ctrl-Alt-Home** ends a stuck app and brings the tiles back.
 - Holding the **power button** for five seconds powers off in order. A tap
   does nothing.
+  If the computer is not turning off after five seconds, keep holding
+  until it is off. That should cut the power, so work that was not saved is
+  lost. We have not tried this longer hold yet.
+  It happens while a grown-up's desktop is still open, even behind the
+  login screen, and probably behind a child's tiles too. To avoid it, log
+  out when you are done, rather than Switch User. Locking the screen is not
+  enough: the lock screen has a Switch User button too.
 - From the grown-up's account, this shows what went wrong:
 
   ```sh
@@ -260,7 +269,10 @@ themselves.
     does not, keep holding. Then start it again, and log in at the login
     screen. A program in a child's session can draw a copy of the login
     screen too, so if you are not sure the login screen is real, do the
-    same before you type your password.
+    same before you type your password. If nothing happens after five
+    seconds, keep holding until the computer turns off, and do not type it
+    yet. A grown-up's desktop left open behind the screen can cause this,
+    so it does not tell you whether the screen is real.
   - Steam's window wants the child's Steam account, never your computer
     password. A password typed into a child's Steam can be read by
     programs that run in the child's account on this computer.

@@ -16,16 +16,28 @@ Item {
 
     signal activated
 
+    // A held key repeats. Only the first press counts, so a key held on
+    // Restart's or Power off's Back, which gives the focus back to a tile,
+    // does not log anyone in.
+    function keyPressed(event) {
+        if (!event.isAutoRepeat)
+            tile.activated();
+    }
+
     width: Tokens.displaySize * 3
     height: circle.height + Tokens.focusOffset * 2 + Tokens.headingSize / 2 + name.height
 
     Accessible.role: Accessible.Button
     Accessible.name: tile.displayName
-    Accessible.onPressAction: tile.activated()
+    // A screen reader's press does not check `enabled` by itself.
+    Accessible.onPressAction: {
+        if (tile.enabled)
+            tile.activated();
+    }
 
-    Keys.onReturnPressed: tile.activated()
-    Keys.onEnterPressed: tile.activated()
-    Keys.onSpacePressed: tile.activated()
+    Keys.onReturnPressed: event => tile.keyPressed(event)
+    Keys.onEnterPressed: event => tile.keyPressed(event)
+    Keys.onSpacePressed: event => tile.keyPressed(event)
 
     function fill() {
         switch (tile.tint) {

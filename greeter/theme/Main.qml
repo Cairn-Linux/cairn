@@ -156,17 +156,33 @@ Rectangle {
     }
 
     function stopAsking() {
+        root.closePasswordRow();
+        tiles.forceActiveFocus();
+    }
+
+    // Back from the password row, or a yes to Restart or Power off: the row
+    // goes, with what was typed in it and the words under it.
+    function closePasswordRow() {
         root.askingFor = -1;
         root.accountLock.loginName = "";
         root.message = "";
         root.lockWords = "";
-        tiles.forceActiveFocus();
+        passwordRow.clear();
     }
 
+    // In the middle, unless that would run it into the buttons along the
+    // bottom: with the password row and a long sentence open, a screen
+    // 768 px tall had 7 px between them. Hidden and turned off after a yes
+    // to Restart or Power off, so nothing is left to press while the
+    // computer goes: a screen reader can press a hidden item, but not one
+    // that is turned off.
     Column {
-        anchors.centerIn: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.max(0, Math.min((root.height - height) / 2, root.height - height - power.keptClear))
         width: parent.width - Tokens.headingSize * 2
         spacing: Tokens.headingSize
+        visible: power.going === ""
+        enabled: power.going === ""
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -219,6 +235,8 @@ Rectangle {
             keyNavigationEnabled: true
             keyNavigationWraps: true
             focus: true
+            // An empty list has nothing to show the focus on.
+            activeFocusOnTab: tiles.count > 0
             model: root.family
             enabled: root.askingFor < 0 && !root.busy
 
@@ -259,6 +277,33 @@ Rectangle {
             font.family: Tokens.fontFamily
             font.pixelSize: Tokens.minChild
             color: Tokens.inkLabel
+        }
+    }
+
+    // Outside the column, so the tiles never move for it. Off while SDDM
+    // answers a login, so it cannot cut one short.
+    PowerButtons {
+        id: power
+
+        objectName: "power"
+        anchors.fill: parent
+        enabled: !root.busy
+        canRestart: sddm.canReboot
+        canPowerOff: sddm.canPowerOff
+        onRestartConfirmed: {
+            root.closePasswordRow();
+            sddm.reboot();
+        }
+        onPowerOffConfirmed: {
+            root.closePasswordRow();
+            sddm.powerOff();
+        }
+        // SDDM sends no answer to a restart or a power-off, so the end of
+        // the wait is the only sign that it did not happen. The tiles come
+        // back, with what to do next.
+        onDidNotFinish: what => {
+            root.message = what === "restart" ? qsTr("Restart did not finish. Try again, or ask a grown-up.") : qsTr("Power off did not finish. Try again, or ask a grown-up.");
+            tiles.forceActiveFocus();
         }
     }
 }
