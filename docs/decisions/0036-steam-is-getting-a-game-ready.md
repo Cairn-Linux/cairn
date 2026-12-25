@@ -15,7 +15,8 @@ question Steam keeps" below (2026-10-31, #211); ADR-0049 (the
 journal's sentence for a refused sign-in says to log the child out and
 open Steam for them from your own login, and comes before any other
 reason; the grown-up screen adds a line for it); the section "A question
-asked offline" below (2026-11-03, #274)
+asked offline" below (2026-11-03, #274); the section "What Steam asks, and
+a wait that is no question" below (2026-12-24)
 
 ## Context
 
@@ -50,7 +51,8 @@ something, ends by itself. A **question**, waiting for user response to
 ADR-0030; 13 launches stopped there. A **refusal**, failed with
 `AppError_N` and then Failed, ends the launch. Questions about
 `ShowInterstitials`, `CreatingProcess` and `ProcessingShaderCache` are
-answered in the same second.
+answered in the same second there. The last can take far longer (the
+section of 2026-12-24 below).
 
 The child should not stare at the stones for minutes either. ADR-0028
 says motion says something true. If the screen moves for a minute or more,
@@ -504,6 +506,94 @@ Steam refused to start the game, or is still working on it; the VM's case, ended
 the cloud question and `No Connection`, names the internet; and a held
 cloud question while Steam is still offline does too, and so does a held
 other question, which names the question alone once Steam signs in again.
+
+## What Steam asks, and a wait that is no question (2026-12-24)
+
+On the kids' laptop on 2026-12-24 a child tapped a game that was new
+there. The tap ended on the grown-up screen, and the journal said "Steam
+is waiting for an answer about … on a window the kiosk hides." It did not
+say what the question was. Opened from the grown-up's login (ADR-0049) and
+told to play the game, the child's Steam asked which launch option to use,
+the game or its editor. Read in Steam's client, it asks that at every
+start until "Always use this option" is ticked. Whether an answer given
+there holds at the child's next tap is not yet seen (ADR-0049, check 7).
+
+Steam's log does name the question, and the launcher dropped the name. It
+also dropped the number Steam gives when it refuses a launch.
+
+**The journal says what Steam asks.** One sentence follows the one above,
+by the step Steam's log names:
+
+| Steam's log: waiting for user response to | The journal adds |
+|---|---|
+| `SynchronizingCloud "syncfailed"` | It could not check the game's cloud saves. |
+| `SynchronizingCloud "cloudconflict"` | It asks which of the game's saves to keep: the ones on this computer or the ones in Steam Cloud. |
+| `SynchronizingCloud "pendingcloudsessions"` | It says the save from the last time the game was played is not in Steam Cloud yet. |
+| `ShowEula` | It asks someone to accept the game's licence. |
+| `ShowLaunchOption` | It asks which of the game's launch options to use. |
+| `ShowInterstitials` | It shows a notice about the game first, such as one about game controllers. |
+| `KickingOtherSession` | It says the same Steam account is playing on another computer. |
+| `RunningInstallScript` | It says a step that sets the game up failed, and asks whether to go on. |
+
+The names are the ones Steam's own client handles, read in its December
+2026 build on the development laptop. Of these, saved logs hold only the
+first and `ShowInterstitials`; the others are not yet seen in a log. For
+any other name the journal says what it said before, so a name Valve
+changes loses the words and not the reason. Where the journal names the
+internet for the cloud question (#274), that sentence says it already and
+does not change.
+
+**The journal says why Steam refused, by its number:** "Steam refused to
+start … (Steam error 33). Someone else in the family is playing it." Steam
+gave that number on the kids' laptop while another account played the
+family's one copy (`docs/research/shared-steam-library.md`). The launcher
+has words for 12 (not enough free disk space), 18 (not installed), 33 and
+45 (parental controls), whose meaning Steam's own texts give. Any other
+number stands alone. Only the number is kept: the text Steam writes after
+it can be the path of the game's program, with the child's login in it.
+
+**Preparing a game's shaders is work, not a question.** Before some games
+Steam writes `waiting for user response to ProcessingShaderCache`. Its
+window shows the progress and offers to skip it, and Steam goes on by
+itself when the shaders are ready. The development laptop's log has 20
+such waits, from October to December 2026. Sixteen went on by themselves,
+eight of them after more than 15 seconds, and two after more than ten
+minutes (927 and 1,905 seconds). One was skipped, and after three the game
+was launched afresh. The launcher took such a wait for a question, so a
+tap ended at the next look, and the journal named an answer Steam did not
+need. Now it counts as work: the launch waits, within the ten minutes work
+gets, the starting screen says "Getting it ready.", and the game starts
+when the shaders are done.
+
+**A wait that ends with Steam still at work says so:** "Steam was still
+getting … ready when the launcher stopped waiting for it." That covers a
+long download too. The journal gave no reason before.
+
+A later tap on a game whose shaders Steam is still preparing is waited for
+as work again, when Steam takes the tap and writes no step for it.
+`SteamQuestions` remembers this wait as it does a question. Whether Steam
+writes a step for such a tap is not yet seen; if it does, that step
+decides. A later tap on a game Steam is still downloading is not
+remembered, and ends at its first look as before unless Steam writes a
+step.
+
+A game is remembered only until Steam goes on with it or a new client
+starts. The launcher reads the log once more when the next tile is
+pressed, since the game's window may have come before its next look. A new
+client that starts while the old one was preparing the shaders gets the
+tap sent again, as after any lost tap (ADR-0037).
+
+The grown-up screen gets no new line. Telling the Guardian in Family what
+Steam asks is left for a later change.
+
+Tested in C++. Each name gives its question, and an unknown, cut or empty
+one gives the old sentence. The number outlives the line `changed task to
+Failed` that follows it, and a refusal with a path beside its number
+leaves no path in the journal. A shader wait keeps the launch going over
+several looks until the game starts, past the limit gives the new
+sentence, and is waited for again at a later tap, but not once the game
+has started or a new client has. A question still ends the launch at the
+next look. Not run in the VM or on the kids' laptop.
 
 ## Record: the kids' laptop, 2026-10-27
 

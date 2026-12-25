@@ -89,9 +89,22 @@ void cloudQuestionForPajamaSam2(const QString& console) {
     pajamaSam2Says(console, "waiting for user response to SynchronizingCloud \"syncfailed\"");
 }
 
+// A notice Steam shows before the game, waiting to be closed.
+void noticeForPajamaSam2(const QString& console) {
+    steamLine(console, 0, pajamaSam2Taken());
+    pajamaSam2Says(console, "changed task to ShowInterstitials with \"\"");
+    pajamaSam2Says(console, "waiting for user response to ShowInterstitials \"\"");
+}
+
 QString pajamaSam2Question() {
-    return QStringLiteral(
-        "Steam is waiting for an answer about Pajama Sam 2 on a window the kiosk hides.");
+    return QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a window the "
+                          "kiosk hides. It could not check the game's cloud saves.");
+}
+
+QString pajamaSam2Notice() {
+    return QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a window the "
+                          "kiosk hides. It shows a notice about the game first, such as one "
+                          "about game controllers.");
 }
 
 // The cloud question met, or held, while Steam cannot reach its servers
@@ -103,8 +116,8 @@ QString pajamaSam2OfflineCloudQuestion() {
 }
 
 QString pajamaSam2QuestionAndLogOut() {
-    return QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a window the "
-                          "kiosk hides. Log the child out and back in, then try it again.");
+    return pajamaSam2Question() +
+           QStringLiteral(" Log the child out and back in, then try it again.");
 }
 
 // #211 on the test VM: a tap on Pajama Sam 2 while Steam could not reach its
@@ -336,6 +349,130 @@ private slots:
         QTest::qWait(200);
         QVERIFY(wait.stillComing());
         QTRY_VERIFY(!wait.stillComing());
+    }
+
+    // Steam prepares a Windows game's shaders on a window that offers to
+    // skip that, and goes on by itself when they are ready. On the
+    // development laptop that took from no time to 32 minutes. It is work
+    // at every look, not a question, and then the game starts.
+    void preparingTheShadersIsWaitedFor() {
+        const QTemporaryDir root;
+        const QString log = root.filePath(QStringLiteral("console_log.txt"));
+        SteamGameWait wait(root.path(), log);
+        wait.setLimitMilliseconds(100);
+        wait.startLaunch(steamGame());
+        steamSays(log, "changed task to ProcessingShaderCache with \"\"");
+        steamSays(log, "waiting for user response to ProcessingShaderCache \"\"");
+        for (int look = 0; look < 3; ++look) {
+            QTest::qWait(120);
+            QVERIFY(wait.stillComing());
+            QVERIFY(wait.steamWorking());
+            QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::Working);
+        }
+        steamSays(log, "changed task to SiteLicenseSeatCheckout with \"\"");
+        steamSays(log, "changed task to Completed with \"\"");
+        addProcess(root, QStringLiteral("8447"), "reaper",
+                   {"reaper", "SteamLaunch", "AppId=294650"});
+        QVERIFY(wait.stillComing());
+        QVERIFY(!wait.steamWorking());
+        QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::GameStarted);
+    }
+
+    // The shaders can take longer than the work limit. The journal then says
+    // Steam was still at work. A later tap that Steam takes without a step is
+    // the same work, so it is waited for again, and goes on when Steam does.
+    void aLaterTapWhileTheShadersArePreparedIsWaitedFor() {
+        const QTemporaryDir root;
+        const QString log = root.filePath(QStringLiteral("console_log.txt"));
+        SteamGameWait wait(root.path(), log);
+        wait.setLimitMilliseconds(100);
+        wait.setWorkLimitMilliseconds(400);
+        const QString stillAtWork =
+            QStringLiteral("Steam was still getting Pajama Sam 2 ready when the launcher stopped "
+                           "waiting for it.");
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        pajamaSam2Says(log, "changed task to ProcessingShaderCache with \"\"");
+        pajamaSam2Says(log, "waiting for user response to ProcessingShaderCache \"\"");
+        QVERIFY(wait.stillComing());
+        QTRY_VERIFY(!wait.stillComing());
+        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), stillAtWork);
+        QVERIFY(!wait.logOutWouldHelp());
+
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        QVERIFY(wait.stillComing());
+        QVERIFY(wait.steamWorking());
+        QVERIFY(!wait.sendAgain());
+        QVERIFY(!wait.restartSteam());
+        QTRY_VERIFY(!wait.stillComing());
+        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), stillAtWork);
+
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        QVERIFY(wait.stillComing());
+        pajamaSam2Says(log, "changed task to SiteLicenseSeatCheckout with \"\"");
+        pajamaSam2Says(log, "changed task to Completed with \"\"");
+        QVERIFY(!wait.stillComing());
+        QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::GameStarted);
+    }
+
+    // The shaders were ready and the game's window came before the launcher
+    // looked again, so nothing read what Steam wrote. A later tap that Steam
+    // takes without a step is not that work any more, and ends at its first
+    // look.
+    void shadersDoneSinceTheLastLookAreForgotten() {
+        const QTemporaryDir root;
+        const QString log = root.filePath(QStringLiteral("console_log.txt"));
+        SteamGameWait wait(root.path(), log);
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        pajamaSam2Says(log, "waiting for user response to ProcessingShaderCache \"\"");
+        QVERIFY(wait.stillComing());
+        pajamaSam2Says(log, "changed task to SiteLicenseSeatCheckout with \"\"");
+        pajamaSam2Says(log, "changed task to Completed with \"\"");
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        QVERIFY(!wait.stillComing());
+        QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::Nothing);
+    }
+
+    // Given up on and tapped again before the launcher had looked at the
+    // first tap at all: Steam is at the shaders, and the tap waits with it.
+    void aTapSoonAfterOneNeverLookedAtWaitsForTheShaders() {
+        const QTemporaryDir root;
+        const QString log = root.filePath(QStringLiteral("console_log.txt"));
+        SteamGameWait wait(root.path(), log);
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        pajamaSam2Says(log, "waiting for user response to ProcessingShaderCache \"\"");
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 0, pajamaSam2Taken());
+        QVERIFY(wait.stillComing());
+        QVERIFY(wait.steamWorking());
+    }
+
+    // Steam started again by itself while it prepared the shaders. That work
+    // and the tap went with the old client, so the tap is sent again, once.
+    // The new client's own steps then decide.
+    void aNewClientWhileTheShadersArePreparedGetsTheTapAgain() {
+        const QTemporaryDir root;
+        const QString log = root.filePath(QStringLiteral("console_log.txt"));
+        SteamGameWait wait(root.path(), log);
+        wait.startLaunch(pajamaSam2());
+        steamLine(log, 20, pajamaSam2Taken());
+        pajamaSam2Says(log, "waiting for user response to ProcessingShaderCache \"\"");
+        QVERIFY(wait.stillComing());
+        QVERIFY(!wait.sendAgain());
+        steamLine(log, 5, ownStart());
+        QVERIFY(wait.stillComing());
+        QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::Nothing);
+        QVERIFY(wait.sendAgain());
+        QVERIFY(!wait.sendAgain());
+        steamLine(log, 0, pajamaSam2Taken());
+        pajamaSam2Says(log, "changed task to Completed with \"\"");
+        QVERIFY(!wait.stillComing());
+        QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::GameStarted);
     }
 
     // Once the download is done the game itself starts, and a Proton game can
@@ -570,6 +707,18 @@ private slots:
         QTest::newRow("question")
             << QByteArray()
             << QByteArray("waiting for user response to SynchronizingCloud \"syncfailed\"")
+            << QStringLiteral("Steam is waiting for an answer about Ada's game on a window the "
+                              "kiosk hides. It could not check the game's cloud saves.");
+        QTest::newRow("licence")
+            << QByteArray() << QByteArray("waiting for user response to ShowEula \"\"")
+            << QStringLiteral("Steam is waiting for an answer about Ada's game on a window the "
+                              "kiosk hides. It asks someone to accept the game's licence.");
+        QTest::newRow("launch option")
+            << QByteArray() << QByteArray("waiting for user response to ShowLaunchOption \"\"")
+            << QStringLiteral("Steam is waiting for an answer about Ada's game on a window the "
+                              "kiosk hides. It asks which of the game's launch options to use.");
+        QTest::newRow("a question with no words")
+            << QByteArray() << QByteArray("waiting for user response to ShowSomethingNew \"\"")
             << QStringLiteral(
                    "Steam is waiting for an answer about Ada's game on a window the kiosk hides.");
         QTest::newRow("no connection, cloud question")
@@ -582,9 +731,17 @@ private slots:
             << QByteArray("LogonFailure No Connection")
             << QByteArray("waiting for user response to ShowInterstitials \"\"")
             << QStringLiteral("Steam could not reach the internet, and is waiting for an answer "
-                              "about Ada's game on a window the kiosk hides.");
+                              "about Ada's game on a window the kiosk hides. It shows a notice "
+                              "about the game first, such as one about game controllers.");
         QTest::newRow("refusal") << QByteArray() << QByteArray("failed with AppError_33 with \"\"")
-                                 << QStringLiteral("Steam refused to start Ada's game.");
+                                 << QStringLiteral("Steam refused to start Ada's game (Steam error "
+                                                   "33). Someone else in the family is playing "
+                                                   "it.");
+        // The path Steam names can have the child's login in it.
+        QTest::newRow("refusal with a path")
+            << QByteArray()
+            << QByteArray("failed with AppError_28 with \"/home/ada/A Game/game.x86_64\"")
+            << QStringLiteral("Steam refused to start Ada's game (Steam error 28).");
         QTest::newRow("nothing said") << QByteArray() << QByteArray() << QString();
     }
 
@@ -912,9 +1069,7 @@ private slots:
         pajamaSam2Says(log, "changed task to SynchronizingCloud with \"\"");
         pajamaSam2Says(log, "waiting for user response to SynchronizingCloud \"syncfailed\"");
         QVERIFY(!wait.stillComing());
-        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")),
-                 QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a window "
-                                "the kiosk hides."));
+        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), pajamaSam2Question());
         QVERIFY(!wait.logOutWouldHelp());
     }
 
@@ -1115,16 +1270,14 @@ private slots:
         SteamGameWait wait(root.path(), log, root.filePath(QStringLiteral("bootstrap_log.txt")));
         steamLine(log, 0, "Waiting for compat in post-logon took: 0.098334s");
         wait.startLaunch(pajamaSam2());
-        steamLine(log, 0, pajamaSam2Taken());
-        pajamaSam2Says(log, "changed task to ShowInterstitials with \"\"");
-        pajamaSam2Says(log, "waiting for user response to ShowInterstitials \"\"");
+        noticeForPajamaSam2(log);
         QVERIFY(!wait.stillComing());
         wait.startLaunch(pajamaSam2());
         steamLine(log, 0, pajamaSam2Taken());
         QVERIFY(!wait.stillComing());
         QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::WaitingForAnswer);
         QVERIFY(!wait.logOutWouldHelp());
-        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), pajamaSam2Question());
+        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), pajamaSam2Notice());
     }
 
     // Another question met offline holds its game too. A later tap while
@@ -1137,13 +1290,12 @@ private slots:
         SteamGameWait wait(root.path(), log, root.filePath(QStringLiteral("bootstrap_log.txt")));
         steamLine(log, 0, "LogonFailure No Connection");
         wait.startLaunch(pajamaSam2());
-        steamLine(log, 0, pajamaSam2Taken());
-        pajamaSam2Says(log, "changed task to ShowInterstitials with \"\"");
-        pajamaSam2Says(log, "waiting for user response to ShowInterstitials \"\"");
+        noticeForPajamaSam2(log);
         QVERIFY(!wait.stillComing());
         const QString offline =
             QStringLiteral("Steam could not reach the internet, and is waiting for an answer "
-                           "about Pajama Sam 2 on a window the kiosk hides.");
+                           "about Pajama Sam 2 on a window the kiosk hides. It shows a notice "
+                           "about the game first, such as one about game controllers.");
         QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), offline);
         wait.startLaunch(pajamaSam2());
         steamLine(log, 0, pajamaSam2Taken());
@@ -1157,7 +1309,7 @@ private slots:
         QVERIFY(!wait.stillComing());
         QCOMPARE(wait.lastStep(), SteamLaunchLog::Step::WaitingForAnswer);
         QVERIFY(!wait.logOutWouldHelp());
-        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), pajamaSam2Question());
+        QCOMPARE(wait.journalNote(QStringLiteral("Pajama Sam 2")), pajamaSam2Notice());
     }
 
     // Once Steam writes a step for the game again, or a new client takes the

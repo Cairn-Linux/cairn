@@ -8,6 +8,7 @@
 
 namespace {
 
+using Kind = SteamQuestion::Kind;
 using Step = SteamLaunchLog::Step;
 
 // A line as Steam writes it for the game 294650.
@@ -99,6 +100,9 @@ private slots:
         QTest::newRow("cloud sync failed")
             << line("waiting for user response to SynchronizingCloud \"syncfailed\"")
             << Step::WaitingForAnswer;
+        // Steam works on through this one by itself, unless someone skips it.
+        QTest::newRow("preparing the shaders")
+            << line("waiting for user response to ProcessingShaderCache \"\"") << Step::Working;
         QTest::newRow("refused") << line("failed with AppError_33 with \"\"") << Step::Refused;
         QTest::newRow("failed") << line("changed task to Failed with \"\"") << Step::Refused;
         QTest::newRow("waiting for its window")
@@ -189,77 +193,145 @@ private slots:
         QCOMPARE(log.step(), Step::Nothing);
     }
 
-    // The question Steam asks when it could not check a game's Steam Cloud
-    // saves is told apart from its other questions, such as the one before
-    // a game's interstitials, as written on the test VM (#211). The last
-    // step about the game decides; lines about anything else change nothing.
-    void theLastStepSaysWhetherSteamAsksAboutCloudSaves_data() {
+    // Which question the last step about the game is. The last step decides;
+    // lines about anything else change nothing.
+    void theLastStepSaysWhichQuestionSteamAsks_data() {
         QTest::addColumn<QByteArray>("lines");
         QTest::addColumn<Step>("step");
-        QTest::addColumn<bool>("cloud");
+        QTest::addColumn<std::optional<Kind>>("question");
+        const std::optional<Kind> none;
+        const std::optional<Kind> cloud = Kind::CloudNotChecked;
         const QByteArray question =
             line("waiting for user response to SynchronizingCloud \"syncfailed\"");
         QTest::newRow("cloud sync failed")
             << line("changed task to SynchronizingCloud with \"\"") + question
-            << Step::WaitingForAnswer << true;
+            << Step::WaitingForAnswer << cloud;
         QTest::newRow("then a line about something else")
             << question +
                    "[2026-10-20 15:30:44] CAPIJobRequestUserStats - Server response failed 2\n"
-            << Step::WaitingForAnswer << true;
+            << Step::WaitingForAnswer << cloud;
         QTest::newRow("syncing the cloud")
-            << line("changed task to SynchronizingCloud with \"\"") << Step::Working << false;
+            << line("changed task to SynchronizingCloud with \"\"") << Step::Working << none;
         QTest::newRow("another question")
             << line("changed task to ShowInterstitials with \"\"") +
                    line("waiting for user response to ShowInterstitials \"\"")
-            << Step::WaitingForAnswer << false;
-        // Made up: the logs saved so far hold no other question about the
-        // cloud. Only the one seen to hold a game counts.
-        QTest::newRow("another cloud question")
-            << line("waiting for user response to SynchronizingCloud \"conflict\"")
-            << Step::WaitingForAnswer << false;
+            << Step::WaitingForAnswer << std::optional<Kind>(Kind::Notice);
+        QTest::newRow("preparing the shaders")
+            << line("changed task to ProcessingShaderCache with \"\"") +
+                   line("waiting for user response to ProcessingShaderCache \"\"")
+            << Step::Working << std::optional<Kind>(Kind::Shaders);
         QTest::newRow("answered") << question + line("changed task to SynchronizingStats with \"\"")
-                                  << Step::Working << false;
+                                  << Step::Working << none;
+        QTest::newRow("refused after it")
+            << question + line("failed with AppError_33 with \"\"") << Step::Refused << none;
         QTest::newRow("another game's")
             << line("waiting for user response to SynchronizingCloud \"syncfailed\"", "70")
-            << Step::Nothing << false;
+            << Step::Nothing << none;
     }
 
-    void theLastStepSaysWhetherSteamAsksAboutCloudSaves() {
+    void theLastStepSaysWhichQuestionSteamAsks() {
         QFETCH(const QByteArray, lines);
         QFETCH(const Step, step);
-        QFETCH(const bool, cloud);
+        QFETCH(const std::optional<Kind>, question);
         const QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("console_log.txt"));
         SteamLaunchLog log(path);
         log.startLaunch(QStringLiteral("294650"));
-        QVERIFY(!log.cloudSyncFailed());
+        QVERIFY(!log.question());
         append(path, lines);
         QCOMPARE(log.read(nextMorning()), step);
-        QCOMPARE(log.cloudSyncFailed(), cloud);
+        QCOMPARE(log.question(), question);
         QCOMPARE(log.read(nextMorning()), step);
-        QCOMPARE(log.cloudSyncFailed(), cloud);
+        QCOMPARE(log.question(), question);
     }
 
-    // A new tap forgets the cloud question, and so does a new log.
-    void aNewTapOrANewLogForgetsTheCloudQuestion() {
+    // Steam gives a number when it refuses a launch, and then writes that the
+    // launch failed, with none: the number stays. Any other step for the game
+    // forgets it, and another game's refusal says nothing about this one.
+    void aRefusalKeepsItsNumber() {
         const QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("console_log.txt"));
-        const QByteArray question =
-            line("waiting for user response to SynchronizingCloud \"syncfailed\"");
         SteamLaunchLog log(path);
         log.startLaunch(QStringLiteral("294650"));
-        append(path, question);
+        append(path, line("failed with AppError_18 with \"\"", "70"));
         log.read(nextMorning());
-        QVERIFY(log.cloudSyncFailed());
+        QCOMPARE(log.refusal(), std::optional<int>());
+        append(path, line("failed with AppError_33 with \"\""));
+        QCOMPARE(log.read(nextMorning()), Step::Refused);
+        QCOMPARE(log.refusal(), std::optional<int>(33));
+        append(path, line("changed task to Failed with \"\""));
+        QCOMPARE(log.read(nextMorning()), Step::Refused);
+        QCOMPARE(log.refusal(), std::optional<int>(33));
+        // A failure with no number is not the one before it.
+        append(path,
+               line("failed with Timeout with \"\"") + line("changed task to Failed with \"\""));
+        QCOMPARE(log.read(nextMorning()), Step::Refused);
+        QCOMPARE(log.refusal(), std::optional<int>());
+        append(path, line("failed with AppError_12 with \"\"") +
+                         line("changed task to SynchronizingCloud with \"\""));
+        QCOMPARE(log.read(nextMorning()), Step::Working);
+        QCOMPARE(log.refusal(), std::optional<int>());
+    }
+
+    // A new client that goes on in the same log: the shaders the earlier one
+    // was preparing went with it, and so did the tap, unless this tap started
+    // the new one. A question it asked still ends this tap.
+    void aNewClientForgetsOnlyTheShaders() {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("console_log.txt"));
+        const QByteArray tap = commandLine("'-applaunch' '294650'");
+        const QByteArray ownStart = commandLine("'-srt-logger-opened' '-silent'");
+        SteamLaunchLog log(path);
         log.startLaunch(QStringLiteral("294650"));
-        QVERIFY(!log.cloudSyncFailed());
-        append(path, question);
+        append(path, tap + line("waiting for user response to ProcessingShaderCache \"\""));
+        QCOMPARE(log.read(nextMorning()), Step::Working);
+        append(path, ownStart);
+        QCOMPARE(log.read(nextMorning()), Step::Nothing);
+        QVERIFY(!log.question());
+        QVERIFY(!log.reachedSteam());
+        append(path, line("waiting for user response to ProcessingShaderCache \"\"") +
+                         commandLine("'-srt-logger-opened' '-applaunch' '294650'"));
+        QCOMPARE(log.read(nextMorning()), Step::Nothing);
+        QVERIFY(log.reachedSteam());
+        append(path, line("waiting for user response to ShowEula \"\"") + ownStart);
+        QCOMPARE(log.read(nextMorning()), Step::WaitingForAnswer);
+        QCOMPARE(log.question(), std::optional<Kind>(Kind::Licence));
+        QVERIFY(log.reachedSteam());
+    }
+
+    // A new tap forgets the question and the refusal, and so does a new log.
+    void aNewTapOrANewLogForgetsWhatSteamSaid_data() {
+        QTest::addColumn<QByteArray>("says");
+        QTest::addColumn<bool>("asks");
+        QTest::newRow("question") << line("waiting for user response to SynchronizingCloud "
+                                          "\"syncfailed\"")
+                                  << true;
+        QTest::newRow("refusal") << line("failed with AppError_33 with \"\"") << false;
+    }
+
+    void aNewTapOrANewLogForgetsWhatSteamSaid() {
+        QFETCH(const QByteArray, says);
+        QFETCH(const bool, asks);
+        const QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("console_log.txt"));
+        SteamLaunchLog log(path);
+        log.startLaunch(QStringLiteral("294650"));
+        append(path, says);
         log.read(nextMorning());
-        QVERIFY(log.cloudSyncFailed());
+        QCOMPARE(log.question().has_value(), asks);
+        QCOMPARE(log.refusal().has_value(), !asks);
+        log.startLaunch(QStringLiteral("294650"));
+        QVERIFY(!log.question());
+        QVERIFY(!log.refusal());
+        append(path, says);
+        log.read(nextMorning());
+        QCOMPARE(log.question().has_value(), asks);
+        QCOMPARE(log.refusal().has_value(), !asks);
         QVERIFY(QFile::remove(path));
         append(path, "[2026-10-20 15:31:00] System startup time: 16.79 seconds\n");
         log.read(nextMorning());
-        QVERIFY(!log.cloudSyncFailed());
+        QVERIFY(!log.question());
+        QVERIFY(!log.refusal());
         QCOMPARE(log.step(), Step::Nothing);
     }
 

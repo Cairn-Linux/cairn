@@ -221,18 +221,21 @@ themselves.
   have their copy yet: run the set-up command again with that child logged
   out.
 - If a Steam game says "did not start", Steam is often waiting for an
-  answer in a window the child's session hides. Its own log says which:
-  look for "waiting for user response" in
-  `~/.local/share/Steam/logs/console_log.txt` in the child's home. Without
-  internet that is usually Steam Cloud, which checks a game's saves before
-  starting it; Steam's settings can turn Steam Cloud off, and saves then
-  stay on this computer only. To answer Steam, log the child out and open
-  Steam for the child from your own account, as in the steps below for a
-  sign-in.
-  The journal command above also says it for each such launch: "Steam is
-  waiting for an answer about …" or "Steam refused to start …". When
-  Steam's sign-in has failed for want of the internet, it starts with
-  "Steam could not reach the internet" instead.
+  answer in a window the child's session hides. The journal command above
+  says so for each such launch: "Steam is waiting for an answer about …".
+  When the launcher knows what Steam asks, the next sentence says it, such
+  as "It asks someone to accept the game's licence." To answer Steam, log
+  the child out and open Steam for the child from your own account, as in
+  the steps below for a sign-in, and start the game there to see the
+  question. If Steam asks which launch option to use, also tick "Always use
+  this option", or it asks again at the child's next tap. Then quit the
+  game, press **Done** and log out. We have seen Steam ask there, but have
+  not yet checked that the game then starts for the child.
+  Without internet the question is usually Steam Cloud's, which checks a
+  game's saves before starting it; Steam's settings can turn Steam Cloud
+  off, and saves then stay on this computer only. When Steam's sign-in has
+  failed for want of the internet, the journal line starts with "Steam
+  could not reach the internet" instead.
   Steam keeps the question for that game. The game stays held after the
   internet comes back, until the child logs out and back in. Each tap on
   it says "did not start" again, and the journal names the question again.
@@ -240,6 +243,16 @@ themselves.
   also says "Log out and back in, then try it again.", and the journal
   line ends "Log the child out and back in, then try it again." Other
   games still start.
+- If the journal says "Steam refused to start …", the number after it is
+  Steam's own. Error 33 means someone else in the family is playing the
+  game: try again when they have stopped. Error 18 means it is not
+  installed in that child's Steam: they may not have their copy yet, as
+  above. Error 12 means the disk is too full, and 45 that Steam's parental
+  controls block the game.
+- If the journal says "Steam was still getting … ready when the launcher
+  stopped waiting for it", the game needed more than about ten minutes,
+  for a download or for getting its graphics ready. If Steam finishes while
+  the child is still logged in, the game may open by itself.
 - If a Steam game says "did not start" and the screen adds "Log out, then
   a grown-up can fix it from their own login.", the child's Steam no
   longer accepts its saved sign-in. The journal says "Steam could not sign

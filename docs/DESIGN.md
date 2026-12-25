@@ -636,19 +636,19 @@ Mechanism:
   While Steam is still starting after login, or its `reaper` for the game
   is running, the launcher keeps waiting for that window past its usual 15 s,
   up to two minutes (ADR-0029). While Steam's own log says it is getting the
-  game ready, downloading an update or running its install script, the wait
-  runs up to ten minutes and the starting screen says "Getting it ready.
-  This can take a few minutes." (ADR-0036). Steam starting, or installing an
-  update of its own client, counts as getting the game ready too, by Steam's
-  update log; a tap the client lost when it restarted after its update is
-  sent again, once (ADR-0037). While Steam updates itself, at login or
-  later, its updater's windows are neither the game's nor windows on their
-  own: the launcher asks the compositor to hide them, so the child sees the
-  tiles or the starting screen, never Steam's Cancel button (ADR-0037,
-  #183). A Steam that cannot sign in is not getting
-  the game ready: when its sign-in was turned down the wait ends at the
-  next grace, and when it cannot reach its servers after a minute
-  (ADR-0036, #182). A new child's first Linux game can stop part-way:
+  game ready, downloading an update, running its install script or
+  preparing its shaders, the wait runs up to ten minutes and the starting
+  screen says "Getting it ready. This can take a few minutes." (ADR-0036).
+  Steam starting, or installing an update of its own client, counts as
+  getting the game ready too, by Steam's update log; a tap the client lost
+  when it restarted after its update is sent again, once (ADR-0037). While
+  Steam updates itself, at login or later, its updater's windows are neither
+  the game's nor windows on their own: the launcher asks the compositor to
+  hide them, so the child sees the tiles or the starting screen, never Steam's
+  Cancel button (ADR-0037, #183). A Steam that cannot sign in is not getting
+  the game ready: when its sign-in was turned down the wait ends at the next
+  grace, and when it cannot reach its servers after a minute (ADR-0036, #182).
+  A new child's first Linux game can stop part-way:
   Steam takes the game off its download schedule while its launch still
   says it is downloading, and nothing more happens. A minute later the
   launcher starts the child's Steam again, once per tap, and sends the tap
