@@ -2,6 +2,7 @@
 #pragma once
 
 #include "LogTail.h"
+#include "SteamQuestion.h"
 
 #include <QByteArray>
 #include <QDateTime>
@@ -43,12 +44,14 @@ public:
     enum class Step : std::uint8_t {
         // Nothing about this game since the tap: Steam has not taken it up.
         Nothing,
-        // A step that ends by itself: downloading, an install script.
+        // A step that ends by itself: downloading, an install script,
+        // preparing the game's shaders.
         Working,
         // Steam asks something on a window the kiosk hides, such as the
         // cloud-sync question when offline. Nothing moves until it is answered.
         WaitingForAnswer,
-        // Steam refused the launch, such as when another game runs.
+        // Steam refused the launch, such as when someone else in the family
+        // plays the game.
         Refused,
         // Steam has started the game's own process; its window comes next.
         GameStarted,
@@ -78,10 +81,12 @@ public:
     // The last step about the game since the tap was DownloadingDepots, as
     // of the last read().
     bool downloading() const;
-    // The last step about the game since the tap was the question Steam
-    // asks when it could not check the game's Steam Cloud saves,
-    // `SynchronizingCloud "syncfailed"`, as of the last read() (#211).
-    bool cloudSyncFailed() const;
+    // The question the last step about the game since the tap was, also one
+    // that ends by itself, or nothing, as of the last read().
+    std::optional<SteamQuestion::Kind> question() const;
+    // The number Steam gave when it refused the launch since the tap, or
+    // nothing, as of the last read() (SteamRefusal).
+    std::optional<int> refusal() const;
     // Since the tap, Steam's log has said the game's process ended, and no
     // process of the game started after that, as of the last read()
     // (ADR-0057).
@@ -92,6 +97,8 @@ public:
     // What one line of the log says about the game, or Nothing when the
     // line is not about it.
     static Step stepOf(const QByteArray& line, const QString& appId);
+    // The step a launch is at while Steam asks `question`.
+    static Step stepAt(SteamQuestion::Kind question);
     // `console_log.txt` in the child's own Steam folder.
     static QString defaultPath();
     // The moment a line of Steam's logs starts with, such as
@@ -106,11 +113,15 @@ public:
     static std::optional<QDateTime> timeOf(const QByteArray& line, const QDateTime& now);
 
 private:
+    // Nothing the log said about the game so far counts any more.
+    void forgetSteps();
+
     LogTail m_tail;
     QString m_appId;
     Step m_step = Step::Nothing;
     bool m_downloading = false;
-    bool m_cloudSyncFailed = false;
+    std::optional<SteamQuestion::Kind> m_question;
+    std::optional<int> m_refusal;
     bool m_gameEnded = false;
     bool m_reached = false;
     bool m_clientStarted = false;

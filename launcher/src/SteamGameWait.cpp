@@ -20,6 +20,11 @@ void SteamGameWait::steamStartedAtLogin() {
 }
 
 void SteamGameWait::startLaunch(const QStringList& exec) {
+    // Steam may have gone on with the last launch since it was last looked
+    // at, as when its window came, so what is remembered of it is settled
+    // before this one starts.
+    m_log.read(QDateTime::currentDateTime());
+    m_questions.read(m_log);
     m_appId = SteamLaunchLog::appIdOf(exec);
     m_reapersBefore = m_reapers.of(m_appId);
     m_log.startLaunch(m_appId);
@@ -175,7 +180,8 @@ QString SteamGameWait::journalNote(const QString& title) const {
                                         .offline = m_offline,
                                         .signIn = m_signInNow,
                                         .lastStep = m_lastStep,
-                                        .cloudQuestion = m_questions.cloudQuestion(),
+                                        .question = m_questions.question(),
+                                        .refusal = m_log.refusal(),
                                         .logOutFreesHeldGame = m_logOutFreesHeldGame,
                                         .stallNote = m_stall.journalNote(title)});
 }

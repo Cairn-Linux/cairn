@@ -1144,7 +1144,8 @@ private slots:
         steamSays("294690", "changed task to DownloadingDepots with \"\"");
         QTRY_VERIFY(launcher.gettingReady());
         QTest::ignoreMessage(QtWarningMsg, "Steam is waiting for an answer about Putt-Putt Joins "
-                                           "the Circus on a window the kiosk hides.");
+                                           "the Circus on a window the kiosk hides. It could not "
+                                           "check the game's cloud saves.");
         QTest::ignoreMessage(QtWarningMsg,
                              "Nothing of Putt-Putt Joins the Circus came on the screen in time.");
         steamSays("294690", "changed task to SynchronizingCloud with \"\"");
@@ -1189,8 +1190,8 @@ private slots:
         for (int tap = 0; tap < 2; ++tap) {
             QTest::ignoreMessage(QtWarningMsg,
                                  "Steam is waiting for an answer about Pajama Sam 2 on a window "
-                                 "the kiosk hides. Log the child out and back in, then try it "
-                                 "again.");
+                                 "the kiosk hides. It could not check the game's cloud saves. "
+                                 "Log the child out and back in, then try it again.");
             QTest::ignoreMessage(QtWarningMsg,
                                  "Nothing of Pajama Sam 2 came on the screen in time.");
         }
@@ -1237,8 +1238,8 @@ private slots:
         qputenv("PATH", path);
     }
 
-    // Steam refused the launch, as when another game runs: the grown-up
-    // screen at the grace, and the journal says Steam refused.
+    // Steam refused the launch, as when someone else in the family plays the
+    // game: the grown-up screen at the grace, and the journal says why.
     void aRefusalNeedsAGrownUpAndSaysSo() {
         const QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -1252,7 +1253,9 @@ private slots:
 
         AppLauncher launcher(this);
         launcher.setLaunchGraceMilliseconds(200);
-        QTest::ignoreMessage(QtWarningMsg, "Steam refused to start Putt-Putt Saves The Zoo.");
+        QTest::ignoreMessage(QtWarningMsg,
+                             "Steam refused to start Putt-Putt Saves The Zoo (Steam error 33). "
+                             "Someone else in the family is playing it.");
         QTest::ignoreMessage(QtWarningMsg,
                              "Nothing of Putt-Putt Saves The Zoo came on the screen in time.");
         launcher.launch(
