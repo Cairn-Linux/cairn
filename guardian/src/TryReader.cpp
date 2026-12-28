@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "TryReader.h"
 
+#include "JournalFields.h"
+#include "JournalFolder.h"
 #include "JournalRun.h"
 
-#include <QDir>
-#include <QFile>
-#include <QRegularExpression>
 #include <QTimer>
 
 #include <utility>
@@ -84,57 +83,6 @@ QStringList TryReader::arguments(int step) const {
     }
 }
 
-TryReader::Readable TryReader::journalReadable() {
-    static const QRegularExpression machineId(QStringLiteral("^[0-9a-f]{32}$"));
-    QFile idFile(m_setup.machineId);
-    if (!idFile.open(QIODevice::ReadOnly)) {
-        return Readable::Missing;
-    }
-    const QString id = QString::fromLatin1(idFile.read(64)).trimmed();
-    if (!machineId.match(id).hasMatch()) {
-        return Readable::Missing;
-    }
-    Readable found = Readable::Missing;
-    for (const QString& folder : m_setup.journalFolders) {
-        const QDir machine(QDir(folder).filePath(id));
-        QFile journal(machine.filePath(QStringLiteral("system.journal")));
-        if (journal.open(QIODevice::ReadOnly)) {
-            m_unreadUsers = unreadableUserFiles(machine);
-            return Readable::Yes;
-        }
-        if (journal.exists()) {
-            found = Readable::No;
-        }
-    }
-    return found;
-}
-
-// systemd gives wheel read access to every user's file through the
-// folder's default ACL, but journalctl skips a file it may not open
-// without a word, and the lock screen's locks are only in those files.
-// The page still shows every try, from the system's file, and the locks
-// worked out from them (ADR-0054). The uids whose files, current or
-// archived (user-1000@...journal), could not be read.
-std::vector<unsigned int> TryReader::unreadableUserFiles(const QDir& machine) {
-    static const QRegularExpression userFile(QStringLiteral("^user-([0-9]{1,9})[@.]"));
-    std::vector<unsigned int> uids;
-    const QStringList files =
-        machine.entryList({QStringLiteral("user-*.journal")}, QDir::Files | QDir::System);
-    for (const QString& name : files) {
-        QFile file(machine.filePath(name));
-        if (file.open(QIODevice::ReadOnly)) {
-            continue;
-        }
-        qWarning("cairn-guardian: cannot read %s; the lock screen's locks in it are not shown.",
-                 qUtf8Printable(name));
-        const QRegularExpressionMatch match = userFile.match(name);
-        if (match.hasMatch()) {
-            uids.push_back(match.captured(1).toUInt());
-        }
-    }
-    return uids;
-}
-
 void TryReader::read(const std::optional<FaillockSettings>& settings) {
     if (m_state == State::Reading) {
         return;
@@ -142,17 +90,22 @@ void TryReader::read(const std::optional<FaillockSettings>& settings) {
     m_state = State::Reading;
     m_notices = {};
     m_oldest.reset();
-    const Readable readable = journalReadable();
-    if (readable != Readable::Yes) {
-        if (readable == Readable::Missing) {
+    // The lock screen's locks are only in each person's own file. The page
+    // still shows every try, from the system's file, and the locks worked
+    // out from them (ADR-0054).
+    JournalFolder folder(m_setup.journalFolders, m_setup.machineId);
+    const JournalFolder::Readable readable = folder.look();
+    if (readable != JournalFolder::Readable::Yes) {
+        if (readable == JournalFolder::Readable::Missing) {
             qWarning("cairn-guardian: there is no system journal to read password tries from.");
         }
-        const State state = readable == Readable::No ? State::Unreadable : State::Failed;
+        const State state =
+            readable == JournalFolder::Readable::No ? State::Unreadable : State::Failed;
         QTimer::singleShot(0, this, [this, state] { finish(state); });
         return;
     }
     m_grouping.emplace(settings);
-    for (const unsigned int uid : m_unreadUsers) {
+    for (const unsigned int uid : folder.unreadUsers()) {
         m_grouping->lockScreenUnread(uid);
     }
     runStep(OldestEntry);
@@ -167,7 +120,7 @@ void TryReader::runStep(int step) {
 }
 
 void TryReader::take(const QByteArray& line) {
-    const std::optional<QJsonObject> entry = JournalTries::parse(line);
+    const std::optional<QJsonObject> entry = JournalFields::parse(line);
     if (!entry) {
         return;
     }

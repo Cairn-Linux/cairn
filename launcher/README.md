@@ -97,13 +97,13 @@ its rpath, and a wrapper made from `bin/cairn-launcher.in` in `/usr/bin/`
 (ADR-0038). The session runs the wrapper, which names the logged-in
 child's own games list (ADR-0041) and the games' pictures folder
 (ADR-0047).
-The launcher has thirty-four CTest tests, run offscreen: the wrapper the
+The launcher has thirty-five CTest tests, run offscreen: the wrapper the
 kiosk session starts, run with stand-ins, the tile model, the
 manifest reader, the manifest and the games file read together (the tile
 files), kidscan's manifest and games file written and read back (two
 tests), the app launcher, the grown-up screen's line, the windows of a
 launch, the wait for a Steam game, the journal's sentence for a Steam
-game, Steam's reapers, the lines a log gains, Steam's launch log, the
+game, the record of each Steam launch for Family, Steam's reapers, the lines a log gains, Steam's launch log, the
 times in Steam's logs when the clocks change (in Mountain time, set for
 that test alone), Steam's content log, a launch
 Steam stopped part-way, the games Steam holds behind a question, Steam
@@ -198,6 +198,11 @@ A manifest that cannot be read, or has no entry the launcher can use, is
 reported for the parent, and the child sees the built-in tiles.
 Under a terminal that report is on its screen; in the kiosk, everything the
 launcher reports is in the journal, `journalctl -t cairn-launcher` (#122).
+For each Steam game a tile starts it also writes one short record for
+Family's Notices page, such as `not-started 294530 licence`, through
+`logger` as `cairn-steam-launch` (ADR-0065). Every record there can be is
+in `tests/fixtures/steam-launch-records.txt`, which Family's reader is
+tested against too, so a new one goes there first.
 kidscan's entries can still be copied into the manifest by hand; the round
 trip is tested (`tst_kidscanmanifest`, #97).
 On a provisioned machine the games come from the games file instead.

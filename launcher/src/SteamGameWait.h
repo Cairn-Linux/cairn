@@ -2,6 +2,7 @@
 #pragma once
 
 #include "SteamContentLog.h"
+#include "SteamJournalNote.h"
 #include "SteamLaunchLog.h"
 #include "SteamQuestions.h"
 #include "SteamReapers.h"
@@ -135,6 +136,11 @@ public:
     // nothing on the screen, from what Steam said at the last stillComing()
     // (SteamJournalNote), or empty when Steam said nothing that explains it.
     QString journalNote(const QString& title) const;
+    // What Steam said at the last stillComing(), for a game called `title`:
+    // what journalNote() and SteamLaunchRecord make their words from.
+    SteamJournalNote::Said said(const QString& title) const;
+    // The game's app id, or empty for anything but a Steam game.
+    QString appId() const;
 
     // Tests set these short.
     void setStartupMilliseconds(int milliseconds);

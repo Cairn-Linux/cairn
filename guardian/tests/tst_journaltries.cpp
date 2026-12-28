@@ -465,13 +465,6 @@ private slots:
             QVERIFY(good("guardian", "/usr/libexec/sddm-helper").has_value());
         }
     }
-
-    void aLineThatIsNotAnObject() {
-        QVERIFY(!JournalTries::parse("[1, 2]").has_value());
-        QVERIFY(!JournalTries::parse("{\"a\": ").has_value());
-        QVERIFY(!JournalTries::parse("").has_value());
-        QVERIFY(JournalTries::parse(R"({"MESSAGE": "x"})").has_value());
-    }
 };
 
 } // namespace

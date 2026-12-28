@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "JournalTries.h"
 
+#include "JournalFields.h"
+
 #include <QHash>
-#include <QJsonDocument>
-#include <QJsonValue>
 #include <QRegularExpression>
 #include <QStringList>
 
 #include <limits>
 #include <utility>
+
+using JournalFields::fieldIs;
+using JournalFields::number;
+using JournalFields::text;
+using JournalFields::time;
 
 namespace {
 
@@ -45,45 +50,6 @@ bool isPasswordCheck(const std::optional<QString>& op) {
     return op == QLatin1String("PAM:authentication") || op == QLatin1String("PAM:unix_chkpwd");
 }
 
-// A field as text. journalctl gives a field that is not UTF-8, or that is
-// in the entry twice, as an array, which counts as no field.
-std::optional<QString> text(const QJsonObject& entry, const QString& field) {
-    const QJsonValue value = entry.value(field);
-    if (!value.isString()) {
-        return std::nullopt;
-    }
-    return value.toString();
-}
-
-// A field of plain digits, as journald writes numbers, and no bigger than
-// max.
-std::optional<qint64> number(const QJsonObject& entry, const QString& field, qint64 max) {
-    const std::optional<QString> value = text(entry, field);
-    if (!value || value->isEmpty() || value->size() > 19) {
-        return std::nullopt;
-    }
-    for (const QChar c : *value) {
-        if (c < QLatin1Char('0') || c > QLatin1Char('9')) {
-            return std::nullopt;
-        }
-    }
-    bool ok = false;
-    const qint64 result = value->toLongLong(&ok);
-    if (!ok || result > max) {
-        return std::nullopt;
-    }
-    return result;
-}
-
-std::optional<qint64> time(const QJsonObject& entry) {
-    return number(entry, QStringLiteral("__REALTIME_TIMESTAMP"),
-                  std::numeric_limits<qint64>::max());
-}
-
-bool fieldIs(const QJsonObject& entry, const QString& field, const QString& value) {
-    return text(entry, field) == value;
-}
-
 // A level 1 or 2 child. The login screen lets them in with no password,
 // before the password stack, so faillock's part never runs there, their
 // login empties nothing and a lock never stops them. Their session is the
@@ -103,14 +69,6 @@ bool logsInWithoutPassword(const Account& account) {
 } // namespace
 
 JournalTries::JournalTries(Lookups lookups) : m_lookups(std::move(lookups)) {}
-
-std::optional<QJsonObject> JournalTries::parse(const QByteArray& line) {
-    const QJsonDocument document = QJsonDocument::fromJson(line);
-    if (!document.isObject()) {
-        return std::nullopt;
-    }
-    return document.object();
-}
 
 TryPlace JournalTries::placeOf(const QString& program) {
     static const QHash<QString, TryPlace> places{

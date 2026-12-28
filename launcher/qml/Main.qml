@@ -22,6 +22,9 @@ Window {
     property string logOutProgram: ""
     // Set from the command line (--scope-apps): every program in its own scope.
     property bool scopeApps: false
+    // The program that writes each Steam launch's record for Family, set by
+    // main.cpp (ADR-0065). Empty writes none, as in the tests.
+    property string recordProgram: ""
     // The file cairn-give-up writes, set by main.cpp. Empty watches nothing.
     property string giveUpFile: ""
     // The Steam client was started at login (ADR-0027, ADR-0029).
@@ -70,6 +73,7 @@ Window {
         objectName: "launcher"
         ownAppId: windows.ownAppId
         scoped: window.scopeApps
+        recordProgram: window.recordProgram
         steamStartedAtLogin: window.steamStartedAtLogin
         // Steam's updater's windows are kept out of the child's reach (#183).
         onWindowToHide: identifier => windows.minimize(identifier)

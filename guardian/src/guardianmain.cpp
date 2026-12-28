@@ -4,6 +4,7 @@
 #include "ChildrenPage.h"
 #include "GamesPage.h"
 #include "NoticesPage.h"
+#include "SteamNoticesPage.h"
 
 #include <QClipboard>
 #include <QDBusConnection>
@@ -43,6 +44,7 @@ int main(int argc, char* argv[]) {
     NoticesPage::Setup noticesSetup;
     noticesSetup.uid = getuid();
     NoticesPage noticesPage(noticesSetup);
+    SteamNoticesPage steamNoticesPage({});
 
     // The desktop opens an address in the grown-up's own web browser or
     // file manager, and only when a button on the About page is pressed.
@@ -68,6 +70,7 @@ int main(int argc, char* argv[]) {
         {QStringLiteral("gamesPage"), QVariant::fromValue(&gamesPage)},
         {QStringLiteral("accountPage"), QVariant::fromValue(&accountPage)},
         {QStringLiteral("noticesPage"), QVariant::fromValue(&noticesPage)},
+        {QStringLiteral("steamNoticesPage"), QVariant::fromValue(&steamNoticesPage)},
         {QStringLiteral("aboutPage"), QVariant::fromValue(&aboutPage)},
     });
     engine.loadFromModule("Cairn.Family", "FamilyWindow");

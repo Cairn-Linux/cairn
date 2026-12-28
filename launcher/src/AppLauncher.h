@@ -81,6 +81,9 @@ class AppLauncher : public QObject {
     // Start each program in a systemd user scope of its own (AppScope), so the
     // grown-up's give-up key can end it. The kiosk session turns this on.
     Q_PROPERTY(bool scoped MEMBER m_scoped NOTIFY scopedChanged)
+    // The program that writes each Steam launch's record for Family,
+    // /usr/bin/logger (SteamLaunchRecord). Empty writes none, as in the tests.
+    Q_PROPERTY(QString recordProgram MEMBER m_recordProgram NOTIFY recordProgramChanged)
     // The kiosk started the Steam client at login (ADR-0027). Until a minute
     // after that, a Steam game with no window when the grace ends gets another
     // grace while Steam starts (ADR-0029). Set once, when the launcher starts.
@@ -155,6 +158,7 @@ signals:
     void steadyMillisecondsChanged();
     void ownAppIdChanged();
     void scopedChanged();
+    void recordProgramChanged();
     void steamStartedAtLoginChanged();
     // Steam's updater put this window on the screen: the compositor should
     // hide it (#183). Asked again if the window comes back.
@@ -177,6 +181,9 @@ private:
     // stays, so a window that comes late is still the app's.
     void nothingCame();
     void fail(const QString& reason);
+    // Writes a Steam launch's record for Family (SteamLaunchRecord); nothing
+    // for any other app.
+    void record(const QString& line) const;
     void onErrorOccurred(QProcess* process, QProcess::ProcessError error);
     void onFinished(QProcess* process, int exitCode, QProcess::ExitStatus exitStatus);
     void onLaunchGraceTimeout();
@@ -221,6 +228,7 @@ private:
     // stays: a window now is the app arriving late (ADR-0030).
     bool m_waitingLate = false;
     bool m_scoped = false;
+    QString m_recordProgram;
     bool m_steamStartedAtLogin = false;
     int m_launches = 0;
 };

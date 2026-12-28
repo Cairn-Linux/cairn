@@ -5,6 +5,7 @@
 #include "GamesPage.h"
 #include "NoticesPage.h"
 #include "StandInWallet.h"
+#include "SteamNoticesPage.h"
 
 #include <QAccessible>
 #include <QColor>
@@ -386,6 +387,70 @@ public:
         return page;
     }
 
+    // The window's SteamNoticesPage, over a journal of its own: with
+    // "asked", Steam asked Ben about one game and could not reach the
+    // internet for Ada's, later; "many" has five of Ben's games; "started"
+    // has one that opened; "unread" is Ben's file that cannot be read, as
+    // Ada's is; "none" has nothing; "unreadable" is a journal this account
+    // may not read. Times are in UTC.
+    Q_INVOKABLE SteamNoticesPage* steamNoticesPage(const QString& journal) {
+        const QDir files(m_files.path());
+        const QString id = QStringLiteral("0123456789abcdef0123456789abcdef");
+        files.mkpath("steam-notices/journal/" + id);
+        files.mkpath("steam-notices/games");
+        writeFile(files.filePath("steam-notices/machine-id"), id.toLatin1());
+        const QString system = files.filePath("steam-notices/journal/" + id + "/system.journal");
+        writeFile(system, "LPKSHHRH");
+        QFile::setPermissions(system, journal == "unreadable"
+                                          ? QFile::WriteOwner
+                                          : QFile::ReadOwner | QFile::WriteOwner);
+        QJsonArray games;
+        for (int i = 1; i <= 5; ++i) {
+            games.append(
+                QJsonObject{{"title", QStringLiteral("<b>Game</b> %1").arg(i)},
+                            {"category", "games"},
+                            {"exec", QJsonArray{"steam", "-applaunch", QString::number(i)}}});
+        }
+        for (const char* login : {"ada", "ben"}) {
+            // Not a games file, so what the child has on it is not known.
+            writeFile(
+                files.filePath(QStringLiteral("steam-notices/games/%1.json").arg(login)),
+                journal == "unread"
+                    ? QByteArray("?")
+                    : QJsonDocument(QJsonObject{{"version", 1}, {"entries", games}}).toJson());
+        }
+        const qint64 start = 1793808120LL * 1000000;
+        QByteArray ada;
+        QByteArray ben;
+        if (journal == "asked") {
+            ada = steamLine(start + 60000000, 1001, "not-started 2 no-internet");
+            ben = steamLine(start, 1002, "not-started 1 launch-option");
+        } else if (journal == "many") {
+            for (int i = 1; i <= 5; ++i) {
+                ben += steamLine(start + i, 1002, QStringLiteral("not-started %1 licence").arg(i));
+            }
+        } else if (journal == "started") {
+            ben = steamLine(start, 1002, "opened 1");
+        }
+        writeFile(files.filePath("steam-notices/1001"), ada);
+        writeFile(files.filePath("steam-notices/1002"), ben);
+        writeFile(files.filePath("steam-notices/journalctl"),
+                  "#!/bin/bash\nall=$*\nuid=${all##*_UID=}\ncat '" +
+                      files.filePath("steam-notices").toUtf8() + "'/\"${uid%% *}\"\n");
+        QFile::setPermissions(files.filePath("steam-notices/journalctl"),
+                              QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        SteamNoticesPage::Setup setup;
+        setup.reader.journalctl = files.filePath("steam-notices/journalctl");
+        setup.reader.journalFolders = {files.filePath("steam-notices/journal")};
+        setup.reader.machineId = files.filePath("steam-notices/machine-id");
+        setup.reader.gamesFolder = files.filePath("steam-notices/games");
+        setup.reader.accounts = family;
+        setup.zone = QTimeZone::utc();
+        auto* page = new SteamNoticesPage(setup);
+        QQmlEngine::setObjectOwnership(page, QQmlEngine::JavaScriptOwnership);
+        return page;
+    }
+
     // The window's AboutPage, over an os-release and a folder of licence
     // texts of its own. "image" is the image as it is built today: Cairn's
     // file with no version of Cairn's in it, and the four full texts.
@@ -467,6 +532,16 @@ private:
             {.uid = 1001, .groups = {"ada", "cairn-l1"}, .login = "ada", .fullName = "Ada"},
             {.uid = 1002, .groups = {"ben", "cairn-l2"}, .login = "ben", .fullName = "Ben"},
         };
+    }
+
+    // One line of a child's launcher, as journald keeps it.
+    static QByteArray steamLine(qint64 time, int uid, const QString& message) {
+        return QJsonDocument(QJsonObject{{"__REALTIME_TIMESTAMP", QString::number(time)},
+                                         {"_UID", QString::number(uid)},
+                                         {"SYSLOG_IDENTIFIER", "cairn-steam-launch"},
+                                         {"MESSAGE", message}})
+                   .toJson(QJsonDocument::Compact) +
+               '\n';
     }
 
     // One failed password check, as journald keeps the audit record.
