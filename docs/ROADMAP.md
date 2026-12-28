@@ -1002,8 +1002,11 @@ done, and what could sink it. Decisions that change the design get an ADR in
   Done works and closing Steam's window ended a visit by itself. Back
   worked on both grown-up screens. Check 8's screen reader was not heard, but a QML test checks
   that the screen's accessible description includes the line, and no
-  screen reader runs in the kiosk yet. Next: check 7; then, if Mason
-  wants one, a 60-minute limit on a visit, its second slice.
+  screen reader runs in the kiosk yet. In December 2026 a part of check 7
+  was seen on the kids' laptop: Steam's question about launch options came
+  up in a visit, and the game started for the child once it was answered.
+  Next: the rest of check 7; then, if Mason wants one, a 60-minute limit on
+  a visit, its second slice.
 - **A Steam that cannot sign in needs a grown-up soon (2026-10-29, #182,
   amends ADR-0036).** On the kids' laptop a tap came while the tester
   account's Steam had its saved sign-in turned down. The starting screen

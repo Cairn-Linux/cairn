@@ -515,8 +515,9 @@ is waiting for an answer about … on a window the kiosk hides." It did not
 say what the question was. Opened from the grown-up's login (ADR-0049) and
 told to play the game, the child's Steam asked which launch option to use,
 the game or its editor. Read in Steam's client, it asks that at every
-start until "Always use this option" is ticked. Whether an answer given
-there holds at the child's next tap is not yet seen (ADR-0049, check 7).
+start until "Always use this option" is ticked. After the question was
+answered there, the game started for the child, as the maintainer reported
+on 2026-12-27 (ADR-0049, "Seen on the kids' laptop, December 2026").
 
 Steam's log does name the question, and the launcher dropped the name. It
 also dropped the number Steam gives when it refuses a launch.

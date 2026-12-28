@@ -229,8 +229,9 @@ themselves.
   the steps below for a sign-in, and start the game there to see the
   question. If Steam asks which launch option to use, also tick "Always use
   this option", or it asks again at the child's next tap. Then quit the
-  game, press **Done** and log out. We have seen Steam ask there, but have
-  not yet checked that the game then starts for the child.
+  game, press **Done** and log out. We have seen this work once, on one
+  laptop, for the question about launch options: the game then started for
+  the child. We have not tried it for Steam's other questions.
   Without internet the question is usually Steam Cloud's, which checks a
   game's saves before starting it; Steam's settings can turn Steam Cloud
   off, and saves then stay on this computer only. When Steam's sign-in has
