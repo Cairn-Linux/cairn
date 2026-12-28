@@ -639,8 +639,8 @@ target_include_directories(tst_shownname PRIVATE src)
 target_link_libraries(tst_shownname PRIVATE Qt6::Core Qt6::Test cairn-accounts)
 add_test(NAME shownname COMMAND tst_shownname)
 
-# Steam games that did not start (ADR-0065): the launcher's records, read from
-# the fixture its own test writes, what a child could forge, the last word on
+# Steam games that did not start (ADR-0065): the launcher's records, from
+# the fixture its own test is checked against, what a child could forge, the last word on
 # each game, the words, and the reader over a stand-in journalctl.
 qt_add_executable(tst_steamrecordrules tests/tst_steamrecordrules.cpp
     ${steam_record_sources} ${journal_field_sources})
