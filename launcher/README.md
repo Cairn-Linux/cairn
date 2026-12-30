@@ -294,8 +294,9 @@ A Steam game pressed while that client is still starting, or one Steam is
 still bringing up (its `reaper` runs), is waited for past the usual 15 s,
 up to two minutes; `SteamGameWait` decides (ADR-0029, #132).
 While Steam's own log says it is working on the game, downloading an
-update or running its install script, the wait runs up to ten minutes and
-the starting screen adds "Getting it ready. This can take a few minutes."
+update, running its install script or preparing its shaders, the wait runs
+up to ten minutes and the starting screen adds "Getting it ready. This can
+take a few minutes."
 `SteamLaunchLog` reads only the lines Steam adds after the tap (ADR-0036).
 It also reads Steam's "Game process added" and "Game process removed"
 lines for the game, which say when the game's reaper started and ended
@@ -356,7 +357,13 @@ The cloud question, below, is the one exception.
 passes it on, and `GrownUpScreen.qml` draws it.
 A question Steam asks on a window the kiosk hides, such as about a game's
 cloud saves while it is offline, ends the tap at the grace, and the
-journal says Steam is waiting for an answer (ADR-0036).
+journal says Steam is waiting for an answer, and what it asks when
+`SteamQuestion` knows the name Steam's log gives it (ADR-0036).
+When Steam refuses the launch, the journal gives Steam's number, and what
+it means when `SteamRefusal` knows.
+Steam preparing a game's shaders looks like a question in its log but ends
+by itself, so it is work.
+A wait that ends with Steam still at work says so in the journal.
 While Steam's sign-in says it cannot reach its servers, the journal names
 the internet too, first (#274); the grown-up screen adds no line.
 Steam keeps the question, and for later taps on that game writes only the

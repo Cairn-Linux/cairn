@@ -3,37 +3,36 @@
 
 void SteamQuestions::startLaunch(const QString& appId) {
     m_appId = appId;
-    m_heldByCloudQuestion = false;
-    m_cloudQuestion = false;
+    m_question.reset();
+    m_held = false;
 }
 
 SteamLaunchLog::Step SteamQuestions::read(const SteamLaunchLog& launch) {
     const SteamLaunchLog::Step step = launch.step();
-    m_heldByCloudQuestion = false;
-    m_cloudQuestion = false;
+    m_question = launch.question();
+    m_held = false;
     if (launch.clientStarted()) {
         // A new client is asking nothing an earlier one asked.
         m_questioned.clear();
     }
-    if (step == SteamLaunchLog::Step::WaitingForAnswer) {
-        m_cloudQuestion = launch.cloudSyncFailed();
-        m_questioned.insert(m_appId, m_cloudQuestion ? Question::Cloud : Question::Other);
+    if (m_question) {
+        m_questioned.insert(m_appId, *m_question);
     } else if (step != SteamLaunchLog::Step::Nothing) {
         m_questioned.remove(m_appId);
     } else if (launch.reachedSteam() && m_questioned.contains(m_appId)) {
-        m_heldByCloudQuestion = m_questioned.value(m_appId) == Question::Cloud;
-        m_cloudQuestion = m_heldByCloudQuestion;
-        return SteamLaunchLog::Step::WaitingForAnswer;
+        m_question = m_questioned.value(m_appId);
+        m_held = true;
+        return SteamLaunchLog::stepAt(*m_question);
     }
     return step;
 }
 
 bool SteamQuestions::heldByCloudQuestion() const {
-    return m_heldByCloudQuestion;
+    return m_held && m_question == SteamQuestion::Kind::CloudNotChecked;
 }
 
-bool SteamQuestions::cloudQuestion() const {
-    return m_cloudQuestion;
+std::optional<SteamQuestion::Kind> SteamQuestions::question() const {
+    return m_question;
 }
 
 void SteamQuestions::steamRestarted() {

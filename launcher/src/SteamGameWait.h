@@ -25,12 +25,12 @@
 // never comes still ends in the tiles.
 //
 // Steam's own log is a third fact (ADR-0036): while it says Steam is working
-// on the game, downloading an update or running its install script, the
-// launch waits up to a longer limit, and the starting screen says the game is
-// getting ready. The other two facts count only until two minutes after
-// Steam last showed work, so a game whose download ends still gets the time a
-// Proton game needs for its first window, even one that ends just before the
-// longer limit.
+// on the game, downloading an update, running its install script or preparing
+// its shaders, the launch waits up to a longer limit, and the starting screen
+// says the game is getting ready. The other two facts count only until two
+// minutes after Steam last showed work, so a game whose download ends still
+// gets the time a Proton game needs for its first window, even one that ends
+// just before the longer limit.
 //
 // Steam starting, or updating itself, counts as work too (ADR-0037). A tap
 // made while it updates itself is lost when it restarts, so once the new
@@ -63,6 +63,7 @@
 // game's cloud saves and Steam has signed in again, logging the child out
 // frees the game, so the journal and the grown-up screen say so too
 // (ADR-0045); offline, only the journal names the internet beside it (#274).
+// A later tap while Steam still prepares the game's shaders is that work.
 class SteamGameWait {
 public:
     explicit SteamGameWait(QString processRoot = QStringLiteral("/proc"),
@@ -120,7 +121,8 @@ public:
     bool logOutWouldHelp() const;
     // What Steam's log said at the last stillComing(), for the journal. A tap
     // Steam took without a step, on a game it still holds behind a question
-    // from an earlier tap, is that question.
+    // from an earlier tap, is at that question's step: WaitingForAnswer, or
+    // Working while Steam prepares the shaders.
     SteamLaunchLog::Step lastStep() const;
     // Whether Steam could sign in, at the last stillComing(), for the
     // journal. Fine whenever Steam's log says something about the game,

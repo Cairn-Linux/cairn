@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "SteamLaunchLog.h"
 
+#include "SteamRefusal.h"
+
 #include <QDate>
 #include <QFileInfo>
 #include <QList>
@@ -37,14 +39,19 @@ SteamLaunchLog::SteamLaunchLog(QString path) : m_tail(std::move(path)) {}
 
 void SteamLaunchLog::startLaunch(const QString& appId) {
     m_appId = appId;
-    m_step = Step::Nothing;
-    m_downloading = false;
-    m_cloudSyncFailed = false;
-    m_gameEnded = false;
+    forgetSteps();
     m_reached = false;
     m_clientStarted = false;
     m_steamStartedAt.reset();
     m_tail.skipToEnd();
+}
+
+void SteamLaunchLog::forgetSteps() {
+    m_step = Step::Nothing;
+    m_downloading = false;
+    m_question.reset();
+    m_refusal.reset();
+    m_gameEnded = false;
 }
 
 SteamLaunchLog::Step SteamLaunchLog::read(const QDateTime& now) {
@@ -54,10 +61,7 @@ SteamLaunchLog::Step SteamLaunchLog::read(const QDateTime& now) {
     const QList<QByteArray> lines = m_tail.newLines();
     if (m_tail.startedAgain()) {
         // Steam started again and began a new log; all of it is new.
-        m_step = Step::Nothing;
-        m_downloading = false;
-        m_cloudSyncFailed = false;
-        m_gameEnded = false;
+        forgetSteps();
         m_clientStarted = true;
     }
     // The quote after the id keeps 294650 from matching 2946501.
@@ -71,8 +75,11 @@ SteamLaunchLog::Step SteamLaunchLog::read(const QDateTime& now) {
         if (step != Step::Nothing) {
             m_step = step;
             m_downloading = line.contains("changed task to DownloadingDepots ");
-            m_cloudSyncFailed =
-                line.contains("waiting for user response to SynchronizingCloud \"syncfailed\"");
+            m_question = SteamQuestion::askedIn(line);
+            // Steam writes this right after the line with the number.
+            if (!line.contains("changed task to Failed ")) {
+                m_refusal = SteamRefusal::numberIn(line);
+            }
         }
         if (line.contains(processRemoved)) {
             m_gameEnded = true;
@@ -87,6 +94,12 @@ SteamLaunchLog::Step SteamLaunchLog::read(const QDateTime& now) {
         const bool clientStart = line.contains("'-srt-logger-opened'");
         if (clientStart) {
             m_clientStarted = true;
+            // The shaders an earlier client was preparing went with it, and
+            // so did the tap.
+            if (m_question && SteamQuestion::endsByItself(*m_question)) {
+                forgetSteps();
+                m_reached = false;
+            }
         }
         if (line.contains(thisGame)) {
             m_reached = true;
@@ -117,8 +130,12 @@ bool SteamLaunchLog::downloading() const {
     return m_downloading;
 }
 
-bool SteamLaunchLog::cloudSyncFailed() const {
-    return m_cloudSyncFailed;
+std::optional<SteamQuestion::Kind> SteamLaunchLog::question() const {
+    return m_question;
+}
+
+std::optional<int> SteamLaunchLog::refusal() const {
+    return m_refusal;
 }
 
 bool SteamLaunchLog::gameEnded() const {
@@ -162,10 +179,14 @@ SteamLaunchLog::Step SteamLaunchLog::stepOf(const QByteArray& line, const QStrin
     if (says.startsWith("changed task to ") || says.startsWith("continues with user response")) {
         return Step::Working;
     }
-    if (says.startsWith("waiting for user response to ")) {
-        return Step::WaitingForAnswer;
+    if (const std::optional<SteamQuestion::Kind> question = SteamQuestion::askedIn(line)) {
+        return stepAt(*question);
     }
     return Step::Nothing;
+}
+
+SteamLaunchLog::Step SteamLaunchLog::stepAt(SteamQuestion::Kind question) {
+    return SteamQuestion::endsByItself(question) ? Step::Working : Step::WaitingForAnswer;
 }
 
 std::optional<QDateTime> SteamLaunchLog::timeOf(const QByteArray& line, const QDateTime& now) {

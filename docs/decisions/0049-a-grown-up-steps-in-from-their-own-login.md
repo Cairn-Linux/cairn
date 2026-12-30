@@ -18,12 +18,13 @@ acceptance back, nor does Steam's updater window at a child's login
 ("What Mason decided on 2026-11-03", below).
 **Date:** 2026-11-02
 **Closes:** (none) — the narrow version of issue #88, for child test 2
-**Amended by:** ADR-0052, proposed (the login screen's words for a locked
-account in check 5 are now ADR-0052's)
 (ROADMAP P1-17); the in-session step-in stays open in #88. It answers
 the question ADR-0045 left open for #182, and the change that brings it
 closes #182, as Mason chose on 2026-11-02. Part of ROADMAP P1-13.
 Amends ADR-0018, ADR-0032, ADR-0036 and ADR-0045.
+**Amended by:** ADR-0052, proposed (the login screen's words for a locked
+account in check 5 are now ADR-0052's); ADR-0036 (2026-12-24: the journal
+names Steam's question)
 
 ## Context
 
@@ -1036,7 +1037,8 @@ The record is in the maintainer's work area.
 - **Back worked** both times the grown-up screen came (offline, and the
   refused sign-in), as Mason saw, and Log out did (21:30:36).
 - **Not recorded:** whether the line is read with the screen (check 8).
-- **Still to run:** Exit in Steam's menu (check 1), and check 7.
+- **Still to run:** Exit in Steam's menu (check 1), and check 7. (A part
+  of check 7 was seen in December 2026, below.)
 
 The VM was powered off into the snapshot
 `after-steam-session-2026-11-03`.
@@ -1077,6 +1079,33 @@ After the run, Mason decided three things, and this ADR was accepted.
 10. Once it runs the image: check 2's route, timed; Exit in Steam's menu
     to end a visit (check 1); and `getfacl /dev/hidraw*` during a child's
     session, to size the hidraw residue on that computer.
+
+### Seen on the kids' laptop, December 2026
+
+Not check 7 as written, but a part of it, with a real question.
+
+- On 2026-12-24 a child's tap on a new game ended on the grown-up screen.
+  The maintainer opened that child's Steam from the Guardian's login and
+  told it to play the game.
+  Steam asked there which launch option to use, the game or its editor.
+- On 2026-12-27 the maintainer reported that the game started for the
+  child after the question was answered there.
+
+So for this question a visit works: it comes up in cage, and the child's
+start goes through afterwards.
+
+Not known:
+
+- whether "Always use this option" was ticked; Steam asks again at every
+  start until it is (read in Steam's client);
+- whether the game ran in the visit, without the GPU, and whether the
+  visit closed cleanly;
+- anything about Steam's other questions, such as a licence or a cloud
+  conflict.
+
+The grown-up screen's line does not change with this. Extending it to
+questions still takes an amendment here ("Steam's questions do not get it
+yet").
 
 ## Alternatives considered
 

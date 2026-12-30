@@ -12,7 +12,10 @@ again" below (2026-10-31, #211); ADR-0049 (a second line, "Log
 out, then a grown-up can fix it from their own login.", when Steam's
 sign-in was turned down, whatever else its logs say, which answers
 #182's question; while the sign-in is turned down, the journal names it
-before a question Steam holds)
+before a question Steam holds); ADR-0036, "What Steam asks, and a wait
+that is no question" (2026-12-24: the journal's line for the cloud
+question also says "It could not check the game's cloud saves.", before
+what to do)
 
 ## Context
 

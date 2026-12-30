@@ -9,6 +9,7 @@
 
 namespace {
 
+using Kind = SteamQuestion::Kind;
 using Step = SteamLaunchLog::Step;
 
 QString pajamaSam2() {
@@ -292,23 +293,72 @@ private slots:
         QVERIFY(taps.questions.heldByCloudQuestion());
     }
 
-    // The cloud question is told apart at the tap that met it as well as at
-    // a later tap it holds, for the journal's offline sentence (#274).
-    void theCloudQuestionIsSeenAtEveryTapItHolds() {
+    // Which question it is, is known at the tap that met it as well as at a
+    // later tap it holds, for the journal (#274). Each game keeps its own.
+    void theQuestionIsKnownAtEveryTapItHolds() {
         Taps taps;
-        QVERIFY(!taps.questions.cloudQuestion());
+        const std::optional<Kind> none;
+        const std::optional<Kind> cloud = Kind::CloudNotChecked;
+        const std::optional<Kind> notice = Kind::Notice;
+        QCOMPARE(taps.questions.question(), none);
         taps.asked("292780");
-        QVERIFY(taps.questions.cloudQuestion());
+        QCOMPARE(taps.questions.question(), cloud);
         QCOMPARE(taps.takenWithoutAStep("292780"), Step::WaitingForAnswer);
-        QVERIFY(taps.questions.cloudQuestion());
+        QCOMPARE(taps.questions.question(), cloud);
         QCOMPARE(taps.takenWithoutAStep("900001"), Step::Nothing);
-        QVERIFY(!taps.questions.cloudQuestion());
+        QCOMPARE(taps.questions.question(), none);
         taps.tap(QStringLiteral("294650"));
         taps.console(tapTaken("294650") + anotherQuestion("294650"));
         QCOMPARE(taps.read(), Step::WaitingForAnswer);
-        QVERIFY(!taps.questions.cloudQuestion());
+        QCOMPARE(taps.questions.question(), notice);
         QCOMPARE(taps.takenWithoutAStep("294650"), Step::WaitingForAnswer);
-        QVERIFY(!taps.questions.cloudQuestion());
+        QCOMPARE(taps.questions.question(), notice);
+        QCOMPARE(taps.takenWithoutAStep("292780"), Step::WaitingForAnswer);
+        QCOMPARE(taps.questions.question(), cloud);
+        taps.tap(pajamaSam2());
+        QCOMPARE(taps.questions.question(), none);
+    }
+
+    // Steam can ask one thing after another in the same tap. The last one is
+    // what holds the game.
+    void theLastQuestionOfATapIsTheOneRemembered() {
+        Taps taps;
+        taps.tap(pajamaSam2());
+        taps.console(tapTaken("292780") +
+                     step("waiting for user response to ProcessingShaderCache \"\""));
+        QCOMPARE(taps.read(), Step::Working);
+        taps.console(step("changed task to KickingOtherSession with \"\"") +
+                     step("waiting for user response to KickingOtherSession \"\""));
+        QCOMPARE(taps.read(), Step::WaitingForAnswer);
+        QCOMPARE(taps.takenWithoutAStep("292780"), Step::WaitingForAnswer);
+        QCOMPARE(taps.questions.question(), std::optional<Kind>(Kind::OtherSession));
+    }
+
+    // Steam prepares a game's shaders on a window that offers to skip that,
+    // and goes on by itself. A later tap that Steam takes without a step is
+    // still that work, not a question, until Steam writes the next step.
+    void aLaterTapWhileSteamPreparesTheShadersIsWork() {
+        Taps taps;
+        taps.tap(pajamaSam2());
+        taps.console(tapTaken("292780") + step("changed task to ProcessingShaderCache with \"\"") +
+                     step("waiting for user response to ProcessingShaderCache \"\""));
+        QCOMPARE(taps.read(), Step::Working);
+        for (int tap = 0; tap < 2; ++tap) {
+            taps.tap(pajamaSam2());
+            // Steam has not taken this tap yet.
+            QCOMPARE(taps.read(), Step::Nothing);
+            taps.console(tapTaken("292780"));
+            QCOMPARE(taps.read(), Step::Working);
+            QVERIFY(!taps.questions.heldByCloudQuestion());
+        }
+        // Only its own game.
+        QCOMPARE(taps.takenWithoutAStep("294650"), Step::Nothing);
+        QCOMPARE(taps.takenWithoutAStep("292780"), Step::Working);
+        taps.console(step("changed task to SiteLicenseSeatCheckout with \"\""));
+        QCOMPARE(taps.read(), Step::Working);
+        taps.console(step("changed task to Completed with \"\""));
+        QCOMPARE(taps.read(), Step::GameStarted);
+        QCOMPARE(taps.takenWithoutAStep("292780"), Step::Nothing);
     }
 };
 

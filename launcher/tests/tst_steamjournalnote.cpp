@@ -5,6 +5,7 @@
 
 namespace {
 
+using Kind = SteamQuestion::Kind;
 using SignIn = SteamSignIn::Now;
 using Step = SteamLaunchLog::Step;
 
@@ -50,13 +51,29 @@ private slots:
                                       "window the kiosk hides."));
     }
 
+    // What Steam asks comes after that it asks, for a question the launcher
+    // has words for (SteamQuestion).
+    void aKnownQuestionSaysWhatSteamAsks() {
+        const QString note = SteamJournalNote::of(
+            pajamaSam2(),
+            {.lastStep = Step::WaitingForAnswer, .question = Kind::Licence, .stallNote = {}});
+        QCOMPARE(note, QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a "
+                                      "window the kiosk hides. It asks someone to accept the "
+                                      "game's licence."));
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(), {.lastStep = Step::WaitingForAnswer,
+                                                     .question = Kind::Other,
+                                                     .stallNote = {}}),
+                 QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a window "
+                                "the kiosk hides."));
+    }
+
     // Offline, Steam took the tap and asked about the game's cloud saves on
     // a window the kiosk hides (#274). The internet is the reason, so it
     // comes first; the question is where the game is held.
     void anOfflineCloudQuestionNamesTheInternetFirst() {
         const QString note = SteamJournalNote::of(pajamaSam2(), {.offline = true,
                                                                  .lastStep = Step::WaitingForAnswer,
-                                                                 .cloudQuestion = true,
+                                                                 .question = Kind::CloudNotChecked,
                                                                  .stallNote = {}});
         QCOMPARE(note, QStringLiteral("Steam could not reach the internet to check the cloud saves "
                                       "for Pajama Sam 2, so the game did not start. Steam is "
@@ -69,8 +86,15 @@ private slots:
     void anOfflineQuestionSaysBoth() {
         const QString note = SteamJournalNote::of(
             pajamaSam2(), {.offline = true, .lastStep = Step::WaitingForAnswer, .stallNote = {}});
-        QCOMPARE(note, QStringLiteral("Steam could not reach the internet, and is waiting for an "
-                                      "answer about Pajama Sam 2 on a window the kiosk hides."));
+        const QString both =
+            QStringLiteral("Steam could not reach the internet, and is waiting for an answer "
+                           "about Pajama Sam 2 on a window the kiosk hides.");
+        QCOMPARE(note, both);
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(), {.offline = true,
+                                                     .lastStep = Step::WaitingForAnswer,
+                                                     .question = Kind::LaunchOption,
+                                                     .stallNote = {}}),
+                 both + QStringLiteral(" It asks which of the game's launch options to use."));
     }
 
     // Being offline adds nothing when Steam refused to start the game, or
@@ -81,17 +105,23 @@ private slots:
                  QStringLiteral("Steam refused to start Pajama Sam 2."));
         QCOMPARE(SteamJournalNote::of(
                      pajamaSam2(), {.offline = true, .lastStep = Step::Working, .stallNote = {}}),
-                 QString());
+                 QStringLiteral("Steam was still getting Pajama Sam 2 ready when the launcher "
+                                "stopped waiting for it."));
     }
 
     // The cloud question, once Steam has signed in again (#211).
     void aQuestionThatLoggingOutFreesSaysWhatToDo() {
-        const QString note = SteamJournalNote::of(
-            pajamaSam2(),
-            {.lastStep = Step::WaitingForAnswer, .logOutFreesHeldGame = true, .stallNote = {}});
+        const QString note =
+            SteamJournalNote::of(pajamaSam2(), {
+                                                   .lastStep = Step::WaitingForAnswer,
+                                                   .question = Kind::CloudNotChecked,
+                                                   .logOutFreesHeldGame = true,
+                                                   .stallNote = {},
+                                               });
         QCOMPARE(note, QStringLiteral("Steam is waiting for an answer about Pajama Sam 2 on a "
-                                      "window the kiosk hides. Log the child out and back in, "
-                                      "then try it again."));
+                                      "window the kiosk hides. It could not check the game's "
+                                      "cloud saves. Log the child out and back in, then try it "
+                                      "again."));
     }
 
     void aRefusalToStartSaysSo() {
@@ -100,11 +130,37 @@ private slots:
         QCOMPARE(note, QStringLiteral("Steam refused to start Pajama Sam 2."));
     }
 
+    // With its number, and what that means when the launcher knows
+    // (SteamRefusal).
+    void aRefusalNamesItsNumber() {
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(),
+                                      {.lastStep = Step::Refused, .refusal = 33, .stallNote = {}}),
+                 QStringLiteral("Steam refused to start Pajama Sam 2 (Steam error 33). Someone "
+                                "else in the family is playing it."));
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(),
+                                      {.lastStep = Step::Refused, .refusal = 28, .stallNote = {}}),
+                 QStringLiteral("Steam refused to start Pajama Sam 2 (Steam error 28)."));
+        // A title is only ever a title, whatever it holds.
+        QCOMPARE(SteamJournalNote::of(QStringLiteral("100%2 Fun"),
+                                      {.lastStep = Step::Refused, .refusal = 28, .stallNote = {}}),
+                 QStringLiteral("Steam refused to start 100%2 Fun (Steam error 28)."));
+    }
+
+    // The wait reached its limit with Steam still at work, as on a long
+    // download, or on a game's shaders. Not when Steam stopped part-way.
+    void aSteamStillAtWorkSaysSo() {
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(), {.lastStep = Step::Working, .stallNote = {}}),
+                 QStringLiteral("Steam was still getting Pajama Sam 2 ready when the launcher "
+                                "stopped waiting for it."));
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(),
+                                      {.lastStep = Step::Working, .stallNote = aStallNote()}),
+                 aStallNote());
+    }
+
     // With no other reason, a stall's own sentence (#206), or nothing.
     void otherwiseTheStallSays() {
         QCOMPARE(SteamJournalNote::of(pajamaSam2(), {.stallNote = aStallNote()}), aStallNote());
-        QCOMPARE(SteamJournalNote::of(pajamaSam2(), {.lastStep = Step::Working, .stallNote = {}}),
-                 QString());
+        QCOMPARE(SteamJournalNote::of(pajamaSam2(), {.stallNote = {}}), QString());
     }
 };
 

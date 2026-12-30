@@ -40,8 +40,10 @@ set(launcher_model_sources
     src/SteamGameWait.h src/SteamGameWait.cpp
     src/SteamJournalNote.h src/SteamJournalNote.cpp
     src/SteamLaunchLog.h src/SteamLaunchLog.cpp
+    src/SteamQuestion.h src/SteamQuestion.cpp
     src/SteamQuestions.h src/SteamQuestions.cpp
     src/SteamReapers.h src/SteamReapers.cpp
+    src/SteamRefusal.h src/SteamRefusal.cpp
     src/SteamRestart.h src/SteamRestart.cpp
     src/SteamSignIn.h src/SteamSignIn.cpp
     src/SteamStall.h src/SteamStall.cpp
@@ -51,6 +53,14 @@ set(launcher_model_sources
     src/CloseRequest.h src/CloseRequest.cpp
     src/LogOut.h src/LogOut.cpp
     src/BatteryLook.h src/BatteryLook.cpp
+)
+# The reader of Steam's launch log and what it needs, for the tests that
+# build only a few classes.
+set(steam_launch_log_sources
+    src/LogTail.h src/LogTail.cpp
+    src/SteamLaunchLog.h src/SteamLaunchLog.cpp
+    src/SteamQuestion.h src/SteamQuestion.cpp
+    src/SteamRefusal.h src/SteamRefusal.cpp
 )
 # Needs a Wayland session to do anything, so it stays out of the model tests.
 set(launcher_window_sources src/ForeignWindowList.h src/ForeignWindowList.cpp)
@@ -133,18 +143,19 @@ target_include_directories(tst_launchwindows PRIVATE src)
 target_link_libraries(tst_launchwindows PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME launchwindows COMMAND tst_launchwindows)
 
-qt_add_executable(tst_steamgamewait tests/tst_steamgamewait.cpp src/SteamGameWait.h src/SteamGameWait.cpp
-    src/SteamJournalNote.h src/SteamJournalNote.cpp
-    src/SteamLaunchLog.h src/SteamLaunchLog.cpp src/SteamSignIn.h src/SteamSignIn.cpp
-    src/SteamStartup.h src/SteamStartup.cpp src/SteamContentLog.h src/SteamContentLog.cpp
-    src/SteamStall.h src/SteamStall.cpp src/SteamReapers.h src/SteamReapers.cpp
-    src/SteamQuestions.h src/SteamQuestions.cpp src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamgamewait tests/tst_steamgamewait.cpp
+    src/SteamGameWait.h src/SteamGameWait.cpp src/SteamJournalNote.h src/SteamJournalNote.cpp
+    src/SteamSignIn.h src/SteamSignIn.cpp src/SteamStartup.h src/SteamStartup.cpp
+    src/SteamContentLog.h src/SteamContentLog.cpp src/SteamStall.h src/SteamStall.cpp
+    src/SteamReapers.h src/SteamReapers.cpp src/SteamQuestions.h src/SteamQuestions.cpp
+    ${steam_launch_log_sources})
 target_include_directories(tst_steamgamewait PRIVATE src)
 target_link_libraries(tst_steamgamewait PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamgamewait COMMAND tst_steamgamewait)
 
-qt_add_executable(tst_steamjournalnote tests/tst_steamjournalnote.cpp src/SteamJournalNote.h
-    src/SteamJournalNote.cpp)
+qt_add_executable(tst_steamjournalnote tests/tst_steamjournalnote.cpp
+    src/SteamJournalNote.h src/SteamJournalNote.cpp src/SteamQuestion.h src/SteamQuestion.cpp
+    src/SteamRefusal.h src/SteamRefusal.cpp)
 target_include_directories(tst_steamjournalnote PRIVATE src)
 target_link_libraries(tst_steamjournalnote PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamjournalnote COMMAND tst_steamjournalnote)
@@ -154,15 +165,15 @@ target_include_directories(tst_steamreapers PRIVATE src)
 target_link_libraries(tst_steamreapers PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamreapers COMMAND tst_steamreapers)
 
-qt_add_executable(tst_steamstall tests/tst_steamstall.cpp src/SteamStall.h src/SteamStall.cpp
-    src/SteamContentLog.h src/SteamContentLog.cpp src/SteamLaunchLog.h src/SteamLaunchLog.cpp
-    src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamstall tests/tst_steamstall.cpp
+    src/SteamStall.h src/SteamStall.cpp src/SteamContentLog.h src/SteamContentLog.cpp
+    ${steam_launch_log_sources})
 target_include_directories(tst_steamstall PRIVATE src)
 target_link_libraries(tst_steamstall PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamstall COMMAND tst_steamstall)
 
-qt_add_executable(tst_steamquestions tests/tst_steamquestions.cpp src/SteamQuestions.h
-    src/SteamQuestions.cpp src/SteamLaunchLog.h src/SteamLaunchLog.cpp src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamquestions tests/tst_steamquestions.cpp
+    src/SteamQuestions.h src/SteamQuestions.cpp ${steam_launch_log_sources})
 target_include_directories(tst_steamquestions PRIVATE src)
 target_link_libraries(tst_steamquestions PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamquestions COMMAND tst_steamquestions)
@@ -172,8 +183,20 @@ target_include_directories(tst_logtail PRIVATE src)
 target_link_libraries(tst_logtail PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME logtail COMMAND tst_logtail)
 
-qt_add_executable(tst_steamlaunchlog tests/tst_steamlaunchlog.cpp src/SteamLaunchLog.h src/SteamLaunchLog.cpp
-    src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamquestion tests/tst_steamquestion.cpp
+    src/SteamQuestion.h src/SteamQuestion.cpp)
+target_include_directories(tst_steamquestion PRIVATE src)
+target_link_libraries(tst_steamquestion PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME steamquestion COMMAND tst_steamquestion)
+
+qt_add_executable(tst_steamrefusal tests/tst_steamrefusal.cpp
+    src/SteamRefusal.h src/SteamRefusal.cpp)
+target_include_directories(tst_steamrefusal PRIVATE src)
+target_link_libraries(tst_steamrefusal PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME steamrefusal COMMAND tst_steamrefusal)
+
+qt_add_executable(tst_steamlaunchlog tests/tst_steamlaunchlog.cpp
+    ${steam_launch_log_sources})
 target_include_directories(tst_steamlaunchlog PRIVATE src)
 target_link_libraries(tst_steamlaunchlog PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamlaunchlog COMMAND tst_steamlaunchlog)
@@ -185,10 +208,10 @@ add_test(NAME steamlaunchlog COMMAND tst_steamlaunchlog)
 # which needs no time-zone database: the image's build stage may run the
 # tests where there is none. Run in any other zone, the program skips, and
 # CTest shows it as skipped.
-qt_add_executable(tst_steamlogtime tests/tst_steamlogtime.cpp src/SteamLaunchLog.h
-    src/SteamLaunchLog.cpp src/SteamContentLog.h src/SteamContentLog.cpp src/SteamStall.h
-    src/SteamStall.cpp src/SteamStartup.h src/SteamStartup.cpp src/SteamSignIn.h
-    src/SteamSignIn.cpp src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamlogtime tests/tst_steamlogtime.cpp
+    src/SteamContentLog.h src/SteamContentLog.cpp src/SteamStall.h src/SteamStall.cpp
+    src/SteamStartup.h src/SteamStartup.cpp src/SteamSignIn.h src/SteamSignIn.cpp
+    ${steam_launch_log_sources})
 target_include_directories(tst_steamlogtime PRIVATE src)
 target_link_libraries(tst_steamlogtime PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamlogtime COMMAND tst_steamlogtime)
@@ -197,21 +220,21 @@ set_tests_properties(steamlogtime PROPERTIES
     SKIP_REGULAR_EXPRESSION "SKIP   : "
 )
 
-qt_add_executable(tst_steamcontentlog tests/tst_steamcontentlog.cpp src/SteamContentLog.h
-    src/SteamContentLog.cpp src/SteamLaunchLog.h src/SteamLaunchLog.cpp src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamcontentlog tests/tst_steamcontentlog.cpp
+    src/SteamContentLog.h src/SteamContentLog.cpp ${steam_launch_log_sources})
 target_include_directories(tst_steamcontentlog PRIVATE src)
 target_link_libraries(tst_steamcontentlog PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamcontentlog COMMAND tst_steamcontentlog)
 
-qt_add_executable(tst_steamstartup tests/tst_steamstartup.cpp src/SteamStartup.h src/SteamStartup.cpp
-    src/SteamLaunchLog.h src/SteamLaunchLog.cpp src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamstartup tests/tst_steamstartup.cpp
+    src/SteamStartup.h src/SteamStartup.cpp ${steam_launch_log_sources})
 target_include_directories(tst_steamstartup PRIVATE src)
 target_link_libraries(tst_steamstartup PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamstartup COMMAND tst_steamstartup)
 
-qt_add_executable(tst_steamsignin tests/tst_steamsignin.cpp src/SteamSignIn.h src/SteamSignIn.cpp
-    src/SteamStartup.h src/SteamStartup.cpp src/SteamLaunchLog.h src/SteamLaunchLog.cpp
-    src/LogTail.h src/LogTail.cpp)
+qt_add_executable(tst_steamsignin tests/tst_steamsignin.cpp
+    src/SteamSignIn.h src/SteamSignIn.cpp src/SteamStartup.h src/SteamStartup.cpp
+    ${steam_launch_log_sources})
 target_include_directories(tst_steamsignin PRIVATE src)
 target_link_libraries(tst_steamsignin PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamsignin COMMAND tst_steamsignin)
