@@ -40,6 +40,7 @@ set(launcher_model_sources
     src/SteamGameWait.h src/SteamGameWait.cpp
     src/SteamJournalNote.h src/SteamJournalNote.cpp
     src/SteamLaunchLog.h src/SteamLaunchLog.cpp
+    src/SteamLaunchRecord.h src/SteamLaunchRecord.cpp
     src/SteamQuestion.h src/SteamQuestion.cpp
     src/SteamQuestions.h src/SteamQuestions.cpp
     src/SteamReapers.h src/SteamReapers.cpp
@@ -159,6 +160,18 @@ qt_add_executable(tst_steamjournalnote tests/tst_steamjournalnote.cpp
 target_include_directories(tst_steamjournalnote PRIVATE src)
 target_link_libraries(tst_steamjournalnote PRIVATE Qt6::Core Qt6::Test)
 add_test(NAME steamjournalnote COMMAND tst_steamjournalnote)
+
+# Every record the launcher can write is in the fixture Family's reader is
+# tested against too, so the two cannot drift apart (ADR-0065).
+qt_add_executable(tst_steamlaunchrecord tests/tst_steamlaunchrecord.cpp
+    src/SteamLaunchRecord.h src/SteamLaunchRecord.cpp
+    src/SteamJournalNote.h src/SteamJournalNote.cpp src/SteamQuestion.h src/SteamQuestion.cpp
+    src/SteamRefusal.h src/SteamRefusal.cpp)
+target_include_directories(tst_steamlaunchrecord PRIVATE src)
+target_link_libraries(tst_steamlaunchrecord PRIVATE Qt6::Core Qt6::Test)
+target_compile_definitions(tst_steamlaunchrecord PRIVATE
+    FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+add_test(NAME steamlaunchrecord COMMAND tst_steamlaunchrecord)
 
 qt_add_executable(tst_steamreapers tests/tst_steamreapers.cpp src/SteamReapers.h src/SteamReapers.cpp)
 target_include_directories(tst_steamreapers PRIVATE src)

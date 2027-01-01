@@ -1,0 +1,18 @@
+opened 294530
+closed 294530
+not-started 294530 sign-in
+not-started 294530 no-internet
+not-started 294530 cloud-not-checked
+not-started 294530 cloud-conflict
+not-started 294530 cloud-pending
+not-started 294530 licence
+not-started 294530 launch-option
+not-started 294530 notice
+not-started 294530 other-session
+not-started 294530 install-script
+not-started 294530 question
+not-started 294530 refused
+not-started 294530 refused 33
+not-started 294530 stalled
+not-started 294530 still-working
+not-started 294530 no-reason

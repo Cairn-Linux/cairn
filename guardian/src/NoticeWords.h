@@ -34,7 +34,6 @@ public:
     QString notShown(int count) const;
 
 private:
-    static QString nameOf(const Account& account);
     QString passwordOf(const std::optional<Account>& account) const;
     QString accountOf(const Account& account) const;
     QString place(const TryEpisode& episode) const;

@@ -4,8 +4,9 @@ import QtQuick
 import Cairn.Brand
 import Cairn.Family
 
-// The Notices page (ADR-0054): wrong passwords typed on this computer in
-// the last 30 days, for every account, as the journal still has them. Each
+// The Notices page: Steam games that did not start for a child (ADR-0065,
+// SteamNoticesView), then wrong passwords typed on this computer in the last
+// 30 days, for every account, as the journal still has them (ADR-0054). Each
 // notice is plain text: the names in it are accounts' own names, and
 // nothing in it is ever read as markup.
 //
@@ -17,6 +18,7 @@ Column {
     id: view
 
     required property NoticesPage page
+    required property SteamNoticesPage steamPage
     // The page's scroller, for Page Up and Page Down.
     required property Flickable flickable
 
@@ -24,7 +26,7 @@ Column {
 
     // The notices, then the words under them, as the keyboard visits them.
     function stops() {
-        const list = [];
+        const list = steam.stops();
         for (let i = 0; i < rows.count; ++i)
             list.push(rows.itemAt(i));
         if (footer.visible)
@@ -136,49 +138,34 @@ Column {
         return "";
     }
 
-    Text {
+    SteamNoticesView {
+        id: steam
+
+        objectName: "steamNoticesView"
+        width: view.width
+        page: view.steamPage
+        passwordsBelow: view.page.state === NoticesPage.Ready && view.page.notices.length > 0
+        onKeyPressed: (event, item) => view.keyPressed(event, item)
+    }
+
+    NoticeHeading {
         objectName: "noticesHeading"
         width: view.width
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
+        topPadding: Tokens.headingSize
         text: qsTr("Wrong passwords in the last %1 days").arg(view.page.days)
-        font.family: Tokens.fontFamily
-        font.pixelSize: Tokens.headingSize
-        font.weight: Tokens.weightBold
-        lineHeight: Tokens.headingLineHeight
-        color: Tokens.text
-        Accessible.role: Accessible.Heading
-        Accessible.name: text
     }
 
-    Text {
+    NoticeWords {
         objectName: "noticesStatus"
         width: view.width
-        visible: text !== ""
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
         text: view.status()
-        font.family: Tokens.fontFamily
-        font.pixelSize: Tokens.bodySize
-        lineHeight: Tokens.bodyLineHeight
         color: Tokens.text
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
     }
 
-    Text {
+    NoticeWords {
         objectName: "recordStart"
         width: view.width
-        visible: text !== ""
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
         text: view.page.state === NoticesPage.Ready ? view.page.recordStart : ""
-        font.family: Tokens.fontFamily
-        font.pixelSize: Tokens.bodySize
-        lineHeight: Tokens.bodyLineHeight
-        color: Tokens.paperLabel
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
     }
 
     Repeater {
@@ -187,97 +174,29 @@ Column {
         objectName: "noticeRows"
         model: view.page.state === NoticesPage.Ready ? view.page.notices : []
 
-        Rectangle {
+        NoticeCard {
             id: card
-
-            required property string modelData
 
             objectName: "noticeCard"
             width: view.width
-            height: words.implicitHeight + Tokens.bodySize * 2
-            radius: Tokens.radiusSm
-            color: Tokens.card
-            border.color: Tokens.line
-            border.width: Tokens.strokeHairline
-            activeFocusOnTab: true
-            Accessible.role: Accessible.StaticText
-            Accessible.name: card.modelData
-            Accessible.focusable: true
-            Keys.onPressed: event => view.keyPressed(event, card)
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -Tokens.focusOffset - Tokens.focusWidth
-                radius: card.radius + Tokens.focusOffset + Tokens.focusWidth
-                color: Qt.alpha(Tokens.focus, 0)
-                border.width: Tokens.focusWidth
-                border.color: Tokens.focus
-                visible: card.activeFocus
-                Accessible.ignored: true
-            }
-
-            Text {
-                id: words
-
-                objectName: "noticeText"
-                x: Tokens.bodySize
-                y: Tokens.bodySize
-                width: parent.width - Tokens.bodySize * 2
-                wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
-                text: card.modelData
-                font.family: Tokens.fontFamily
-                font.pixelSize: Tokens.bodySize
-                lineHeight: Tokens.bodyLineHeight
-                color: Tokens.text
-                Accessible.ignored: true
-            }
+            onKeyPressed: event => view.keyPressed(event, card)
         }
     }
 
-    Text {
+    NoticeWords {
         objectName: "notShown"
         width: view.width
-        visible: text !== ""
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
         text: view.page.state === NoticesPage.Ready ? view.page.notShown : ""
-        font.family: Tokens.fontFamily
-        font.pixelSize: Tokens.bodySize
-        lineHeight: Tokens.bodyLineHeight
-        color: Tokens.paperLabel
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
     }
 
-    Text {
+    NoticeWords {
         id: footer
 
         objectName: "noticesFooter"
         width: view.width
         visible: view.page.state !== NoticesPage.Reading
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
         text: view.page.footer
-        font.family: Tokens.fontFamily
-        font.pixelSize: Tokens.bodySize
-        lineHeight: Tokens.bodyLineHeight
-        color: Tokens.paperLabel
-        activeFocusOnTab: true
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
-        Accessible.focusable: true
-        Keys.onPressed: event => view.keyPressed(event, footer)
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -Tokens.focusOffset - Tokens.focusWidth
-            radius: Tokens.radiusSm + Tokens.focusOffset + Tokens.focusWidth
-            color: Qt.alpha(Tokens.focus, 0)
-            border.width: Tokens.focusWidth
-            border.color: Tokens.focus
-            visible: footer.activeFocus
-            Accessible.ignored: true
-        }
+        stop: true
+        onKeyPressed: event => view.keyPressed(event, footer)
     }
 }

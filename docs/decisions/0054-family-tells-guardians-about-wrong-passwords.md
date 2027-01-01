@@ -5,6 +5,9 @@
 **Closes:** (none). Issue #285, first slice. Builds on ADR-0040 (Family),
 ADR-0051 (the lock screen's fingerprint) and ADR-0052 (the login screen
 says when an account is locked).
+**Amended by:** ADR-0065 (the page's first part is now the Steam games
+that did not start for a child, from records the child's login writes;
+this ADR's part, its reader and its rules stay as they are, under it)
 
 ## Context
 

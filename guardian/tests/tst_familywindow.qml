@@ -40,6 +40,7 @@ TestCase {
             "gamesPage": standIns.gamesPage(given.withChildren !== false, given.withGames !== false, given.steamStarts !== false, given.gamesScenario === undefined ? "" : given.gamesScenario, given.loggedIn === undefined ? [] : given.loggedIn, given.withOwnSteamGames === true),
             "accountPage": standIns.accountPage(given.wallet === true),
             "noticesPage": standIns.noticesPage(given.journal === undefined ? "none" : given.journal),
+            "steamNoticesPage": standIns.steamNoticesPage(given.steamJournal === undefined ? "none" : given.steamJournal),
             "aboutPage": standIns.aboutPage(given.about === undefined ? "image" : given.about),
             "height": 1700
         };
@@ -1986,6 +1987,7 @@ TestCase {
         mouseClick(findChild(window, "noticesTab"));
         compare(window.showing, "notices");
         tryCompare(window.noticesPage, "state", NoticesPage.Ready);
+        tryVerify(() => window.steamNoticesPage.state !== SteamNoticesPage.Reading);
         waitForPolish(window);
     }
 
@@ -1995,6 +1997,125 @@ TestCase {
         for (let i = 0; i < repeater.count; ++i)
             texts.push(findChild(repeater.itemAt(i), "noticeText").text);
         return texts;
+    }
+
+    function steamTexts(window) {
+        const texts = [];
+        const repeater = findChild(window, "steamNoticeRows");
+        for (let i = 0; i < repeater.count; ++i)
+            texts.push(findChild(repeater.itemAt(i), "noticeText").text);
+        return texts;
+    }
+
+    // Steam games that did not start come first (ADR-0065), newest first
+    // whoever's they are, in plain text, and say where they come from. The
+    // wrong passwords under them are the system's own record, so the page
+    // says they are there.
+    function test_steamGamesThatDidNotStart() {
+        const window = makeWindow("done", {
+            "journal": "tries",
+            "steamJournal": "asked"
+        });
+        showNotices(window);
+        compare(findChild(window, "steamNoticesHeading").text, "Steam games that did not start");
+        verify(!findChild(window, "steamNoticesStatus").visible);
+        const texts = steamTexts(window);
+        compare(texts.length, 2);
+        verify(texts[0].startsWith("<b>Game</b> 2 did not start for Ada (ada) on "), texts[0]);
+        verify(texts[0].endsWith("Steam could not reach the internet. Check the Wi-Fi, then try the game again."), texts[0]);
+        verify(texts[1].startsWith("<b>Game</b> 1 did not start for Ben (ben) on "), texts[1]);
+        const first = findChild(window, "steamNoticeRows").itemAt(0);
+        compare(first.Accessible.name, texts[0]);
+        compare(findChild(first, "noticeText").textFormat, Text.PlainText);
+        compare(findChild(window, "steamNoticesPasswordsBelow").text, "There are notices about wrong passwords too, further down.");
+        const source = findChild(window, "steamNoticesSource");
+        verify(source.text.startsWith("These come from each child's own login"));
+        compare(noticeTexts(window).length, 2);
+        const above = first.mapToItem(null, 0, 0).y;
+        // Read before the first notice, not after it.
+        verify(source.mapToItem(null, 0, 0).y < above);
+        verify(above < findChild(window, "noticesHeading").mapToItem(null, 0, 0).y);
+        if (standIns.screenshotPath() !== "") {
+            wait(200);
+            grabImage(window.contentItem).save(standIns.screenshotPath().replace(".png", "-steam-notices.png"));
+        }
+    }
+
+    // The keyboard reads where the Steam notices come from, then each of
+    // them, and goes on to the wrong passwords.
+    function test_steamNoticesByKeyboard() {
+        const window = makeWindow("done", {
+            "journal": "tries",
+            "steamJournal": "asked"
+        });
+        showNotices(window);
+        const steam = findChild(window, "steamNoticeRows");
+        findChild(window, "aboutTab").forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => findChild(window, "steamNoticesSource").activeFocus);
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => steam.itemAt(0).activeFocus);
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => steam.itemAt(1).activeFocus);
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => findChild(window, "noticeRows").itemAt(0).activeFocus);
+        keyClick(Qt.Key_Up);
+        tryVerify(() => steam.itemAt(1).activeFocus);
+        keyClick(Qt.Key_Down);
+        tryVerify(() => findChild(window, "noticeRows").itemAt(0).activeFocus);
+    }
+
+    // A child's games never fill the page: three show, and a line says how
+    // many more there are.
+    function test_onlyThreeOfAChildsGamesShow() {
+        const window = makeWindow("done", {
+            "steamJournal": "many"
+        });
+        showNotices(window);
+        compare(steamTexts(window).length, 3);
+        compare(findChild(window, "steamNoticeRemarks").itemAt(0).text, "2 more games did not start for Ben (ben).");
+        compare(findChild(window, "steamNoticesPasswordsBelow").text, "");
+    }
+
+    // With nothing to show, the page says what that is worth: no record at
+    // all, a record with no trouble in it, or a record it could not read.
+    function test_noSteamNotices_data() {
+        return [
+            {
+                "tag": "no record",
+                "steamJournal": "none",
+                "status": "In the last 30 days this computer has no record of a child starting a Steam game."
+            },
+            {
+                "tag": "started",
+                "steamJournal": "started",
+                "status": "No Steam game is waiting for a grown-up, as far as this computer's record of the last 30 days shows."
+            },
+            {
+                "tag": "unreadable",
+                "steamJournal": "unreadable",
+                "status": "Family cannot read this computer's record of the children's Steam games from your account. An account in the wheel group can."
+            },
+            {
+                "tag": "unread",
+                "steamJournal": "unread",
+                "status": ""
+            }
+        ];
+    }
+
+    function test_noSteamNotices(data) {
+        const window = makeWindow("done", {
+            "steamJournal": data.steamJournal
+        });
+        showNotices(window);
+        compare(steamTexts(window), []);
+        compare(findChild(window, "steamNoticesStatus").text, data.status);
+        compare(findChild(window, "steamNoticesSource").text, "");
+        const remarks = findChild(window, "steamNoticeRemarks");
+        compare(remarks.count, data.tag === "unread" ? 2 : 0);
+        if (data.tag === "unread")
+            compare(remarks.itemAt(1).text, "Family could not read the record of Ben (ben)'s games.");
     }
 
     // The fourth page (ADR-0054): each time wrong passwords were typed,
@@ -2063,7 +2184,13 @@ TestCase {
         compare(repeater.count, 30);
         verify(scroller.contentHeight > scroller.height * 2);
         // About is the last page button, so the page comes after it.
+        // The Steam part has no notice, so the keyboard stops at its words.
         findChild(window, "aboutTab").forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        const steamStatus = findChild(window, "steamNoticesStatus");
+        tryVerify(() => steamStatus.activeFocus);
+        compare(steamStatus.Accessible.focusable, true);
+        verify(inSightOnThePage(window, steamStatus));
         keyClick(Qt.Key_Tab);
         tryVerify(() => repeater.itemAt(0).activeFocus);
         compare(repeater.itemAt(0).Accessible.name, findChild(repeater.itemAt(0), "noticeText").text);
@@ -2147,11 +2274,14 @@ TestCase {
             keyClick(Qt.Key_PageUp);
             verify(scroller.contentY < before, "Page Up " + i + " did not move the page");
             const item = window.activeFocusItem;
-            verify(item.objectName === "noticeCard" || item.objectName === "noticesFooter", item.objectName);
+            verify(["steamNoticesStatus", "noticeCard", "noticesFooter"].includes(item.objectName), item.objectName);
             verify(inSightOnThePage(window, item), "Page Up " + i + " left the keyboard out of sight");
         }
         compare(scroller.contentY, 0);
-        verify(repeater.itemAt(0).activeFocus);
+        // The page's first words, over the first notice.
+        verify(findChild(window, "steamNoticesStatus").activeFocus);
+        keyClick(Qt.Key_Down);
+        tryVerify(() => repeater.itemAt(0).activeFocus);
         // Down and Up still go to the next notice and the one before.
         keyClick(Qt.Key_Down);
         tryVerify(() => repeater.itemAt(1).activeFocus);
@@ -2219,8 +2349,9 @@ TestCase {
         waitForPolish(window);
         scroller.contentY = 0;
         repeater.itemAt(0).forceActiveFocus();
+        const from = scroller.contentY;
         keyClick(Qt.Key_PageDown);
-        const page = scroller.contentY;
+        const page = scroller.contentY - from;
         verify(page > 0);
         repeater.itemAt(0).height = short;
         repeater.itemAt(1).height = Math.round(scroller.height * 1.4);

@@ -470,37 +470,37 @@
 <context>
     <name>FamilyWindow</name>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="34"/>
+        <location filename="../qml/FamilyWindow.qml" line="35"/>
         <source>Family</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="164"/>
+        <location filename="../qml/FamilyWindow.qml" line="167"/>
         <source>Pages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="174"/>
+        <location filename="../qml/FamilyWindow.qml" line="177"/>
         <source>Children</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="187"/>
+        <location filename="../qml/FamilyWindow.qml" line="190"/>
         <source>Games</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="201"/>
+        <location filename="../qml/FamilyWindow.qml" line="204"/>
         <source>Your account</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="215"/>
+        <location filename="../qml/FamilyWindow.qml" line="218"/>
         <source>Notices</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="229"/>
+        <location filename="../qml/FamilyWindow.qml" line="232"/>
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
@@ -893,178 +893,172 @@
 <context>
     <name>NoticeWords</name>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="61"/>
+        <location filename="../src/NoticeWords.cpp" line="41"/>
         <source>The password of a login name that is not an account on this computer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="64"/>
+        <location filename="../src/NoticeWords.cpp" line="44"/>
         <source>Your password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="69"/>
+        <location filename="../src/NoticeWords.cpp" line="49"/>
         <source>The password of the account %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="74"/>
+        <location filename="../src/NoticeWords.cpp" line="54"/>
         <source>Your account</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="50"/>
-        <source>%1 (%2)</source>
-        <comment>an account&apos;s full name, then its login name</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/NoticeWords.cpp" line="67"/>
+        <location filename="../src/NoticeWords.cpp" line="47"/>
         <source>The password of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="77"/>
+        <location filename="../src/NoticeWords.cpp" line="57"/>
         <source>The account of %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="79"/>
+        <location filename="../src/NoticeWords.cpp" line="59"/>
         <source>The account %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="86"/>
+        <location filename="../src/NoticeWords.cpp" line="66"/>
         <source>at the login screen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="90"/>
+        <location filename="../src/NoticeWords.cpp" line="70"/>
         <source>in your own login, at the lock screen or in another program</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="91"/>
+        <location filename="../src/NoticeWords.cpp" line="71"/>
         <source>in their own login, at the lock screen or in another program</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="94"/>
+        <location filename="../src/NoticeWords.cpp" line="74"/>
         <source>with sudo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="97"/>
+        <location filename="../src/NoticeWords.cpp" line="77"/>
         <source>with su</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="100"/>
+        <location filename="../src/NoticeWords.cpp" line="80"/>
         <source>in a password box</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="103"/>
+        <location filename="../src/NoticeWords.cpp" line="83"/>
         <source>at a text console</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="106"/>
+        <location filename="../src/NoticeWords.cpp" line="86"/>
         <source>by another program</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="107"/>
+        <location filename="../src/NoticeWords.cpp" line="87"/>
         <source>by another program (%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="114"/>
+        <location filename="../src/NoticeWords.cpp" line="94"/>
         <source>%1, from another login</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="117"/>
+        <location filename="../src/NoticeWords.cpp" line="97"/>
         <source>%1, from your login</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="119"/>
+        <location filename="../src/NoticeWords.cpp" line="99"/>
         <source>%1, from the login of %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="151"/>
+        <location filename="../src/NoticeWords.cpp" line="131"/>
         <source>Someone tried to use the account of %1 %2 %3, %4.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="128"/>
+        <location filename="../src/NoticeWords.cpp" line="108"/>
         <source>That locked the account for a while, at every password prompt.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="131"/>
+        <location filename="../src/NoticeWords.cpp" line="111"/>
         <source>That locked the account at every password prompt, until someone with an administrator&apos;s account reset its count of wrong tries.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="135"/>
+        <location filename="../src/NoticeWords.cpp" line="115"/>
         <source>That locked the account for %1, at every password prompt. The right password did not work until about %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="173"/>
+        <location filename="../src/NoticeWords.cpp" line="153"/>
         <source>Wrong tries at other prompts, and wrong fingers at the lock screen, count toward a lock too.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="155"/>
+        <location filename="../src/NoticeWords.cpp" line="135"/>
         <source>%1 was typed wrong %2 %3, %4.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="160"/>
+        <location filename="../src/NoticeWords.cpp" line="140"/>
         <source>%1 was tried %2 %3 while it was locked, %4.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="164"/>
+        <location filename="../src/NoticeWords.cpp" line="144"/>
         <source>%1 was locked %2, %3.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="180"/>
+        <location filename="../src/NoticeWords.cpp" line="160"/>
         <source>It was tried %1 while it was locked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="182"/>
+        <location filename="../src/NoticeWords.cpp" line="162"/>
         <source>In that time it was also tried %1 while the account was locked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="191"/>
+        <location filename="../src/NoticeWords.cpp" line="171"/>
         <source>A few wrong tries in a row, by password or by finger, lock an account. If this was you, there is nothing to do. If it was not, someone may be guessing: a password nobody has watched you type is the best protection. Children do not see this page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="196"/>
+        <location filename="../src/NoticeWords.cpp" line="176"/>
         <source>%1 wrong tries within %2, by password or by finger, lock an account for %3. If this was you, there is nothing to do. If it was not, someone may be guessing: a password nobody has watched you type is the best protection. Children do not see this page.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="208"/>
+        <location filename="../src/NoticeWords.cpp" line="188"/>
         <source>This computer&apos;s record goes back only to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="216"/>
+        <location filename="../src/NoticeWords.cpp" line="196"/>
         <source>One older notice is not shown.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/NoticeWords.cpp" line="218"/>
+        <location filename="../src/NoticeWords.cpp" line="198"/>
         <source>%1 older notices are not shown.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1072,27 +1066,27 @@
 <context>
     <name>NoticesView</name>
     <message>
-        <location filename="../qml/NoticesView.qml" line="128"/>
+        <location filename="../qml/NoticesView.qml" line="130"/>
         <source>Reading this computer&apos;s record of password tries.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/NoticesView.qml" line="130"/>
+        <location filename="../qml/NoticesView.qml" line="132"/>
         <source>Family cannot read this computer&apos;s record of password tries from your account. An account in the wheel group can.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/NoticesView.qml" line="132"/>
+        <location filename="../qml/NoticesView.qml" line="134"/>
         <source>Family could not read this computer&apos;s record of password tries. The reason is in the system log. In a terminal: journalctl -t cairn-guardian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/NoticesView.qml" line="135"/>
+        <location filename="../qml/NoticesView.qml" line="137"/>
         <source>No wrong passwords in the last %1 days.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/NoticesView.qml" line="144"/>
+        <location filename="../qml/NoticesView.qml" line="155"/>
         <source>Wrong passwords in the last %1 days</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1674,6 +1668,15 @@
     </message>
 </context>
 <context>
+    <name>ShownName</name>
+    <message>
+        <location filename="../src/ShownName.cpp" line="25"/>
+        <source>%1 (%2)</source>
+        <comment>an account&apos;s full name, then its login name</comment>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SteamEntry</name>
     <message>
         <location filename="../src/SteamEntry.cpp" line="18"/>
@@ -1840,6 +1843,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../qml/SteamForWords.qml" line="78"/>
+        <source>That window never needs your computer password. If it asks for one, press Done here. Sign in there only with %1&apos;s Steam account: programs in %1&apos;s login can read what is typed there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../qml/SteamForWords.qml" line="80"/>
         <source>Steam saves first, which can take half a minute.</source>
         <translation type="unfinished"></translation>
@@ -1872,6 +1880,184 @@
     <message>
         <location filename="../qml/SteamForWords.qml" line="101"/>
         <source>Try again</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SteamNoticeWords</name>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="18"/>
+        <source>A game</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="19"/>
+        <source>%1 did not start for %2 %3, and has not started since. %4</source>
+        <comment>a game, a child, when, then one or more whole sentences</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="30"/>
+        <source>Steam no longer accepts %1&apos;s saved sign-in. On the Games page, choose %1 and press Open Steam for %1. Cairn asks for your computer password before it opens; Steam&apos;s own window never needs it. Sign in there with %1&apos;s Steam account, then press Done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="36"/>
+        <source>Steam could not reach the internet. Check the Wi-Fi, then try the game again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="40"/>
+        <source>Steam stopped part-way while it was getting the game ready. Log %1 out and in again, then try the game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="44"/>
+        <source>Steam was still getting the game ready after about ten minutes, when Cairn stopped waiting for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="47"/>
+        <source>Nothing of the game came on the screen, and Steam did not say why.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="58"/>
+        <source>Steam could not check the game&apos;s saves in Steam Cloud, most often because there was no internet. When the internet is back, log %1 out and in again, then try the game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="64"/>
+        <source>Steam asks which way to start the game, such as the game itself or its editor. On the Games page, choose %1 and press Open Steam for %1. Start the game there, choose, and tick &quot;Always use this option&quot;. Then quit the game and press Done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="70"/>
+        <source>Steam says %1&apos;s Steam account is playing on another computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="72"/>
+        <source>Steam found two different saves for the game, one on this computer and one in Steam Cloud, and asks which to keep.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="76"/>
+        <source>Steam says the save from the last time the game was played is not in Steam Cloud yet, and asks what to do.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="80"/>
+        <source>Steam asks a grown-up to read and accept the game&apos;s licence.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="83"/>
+        <source>Steam has something to say about the game first, often about a game controller.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="87"/>
+        <source>A step that sets the game up failed, and Steam asks whether to go on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="90"/>
+        <source>Steam asks something about the game, in a window a child&apos;s screen does not show.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="94"/>
+        <source>%1 To see it, go to the Games page, choose %2 and press Open Steam for %2, then start the game there. We have not tested answering this one, so the game may still not start for %2.</source>
+        <comment>a whole sentence about what Steam asks, then a child&apos;s name</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="103"/>
+        <source>Steam would not start it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="107"/>
+        <source>There is not enough free space on this computer&apos;s disk for it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="109"/>
+        <source>Steam says the game is not installed for %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="111"/>
+        <source>Someone else in the family was playing it. Steam lets one person at a time play a game your family owns once. Try it again when they have stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="114"/>
+        <source>The parental controls on %1&apos;s Steam account do not allow it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="116"/>
+        <source>Steam would not start it, and gave error number %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="125"/>
+        <source>One more game did not start for %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="127"/>
+        <source>%1 more games did not start for %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/SteamNoticeWords.cpp" line="132"/>
+        <source>Family could not read the record of %1&apos;s games.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SteamNoticesView</name>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="43"/>
+        <source>Reading this computer&apos;s record of the children&apos;s Steam games.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="45"/>
+        <source>Family cannot read this computer&apos;s record of the children&apos;s Steam games from your account. An account in the wheel group can.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="47"/>
+        <source>Family could not read this computer&apos;s record of the children&apos;s Steam games. The reason is in the system log. In a terminal: journalctl -t cairn-guardian</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="52"/>
+        <source>In the last %1 days this computer has no record of a child starting a Steam game.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="53"/>
+        <source>No Steam game is waiting for a grown-up, as far as this computer&apos;s record of the last %1 days shows.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="59"/>
+        <source>Steam games that did not start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="86"/>
+        <source>There are notices about wrong passwords too, further down.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/SteamNoticesView.qml" line="78"/>
+        <source>These come from each child&apos;s own login, so a program there could write a false one. If one looks odd, ask your child before you do what it says.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

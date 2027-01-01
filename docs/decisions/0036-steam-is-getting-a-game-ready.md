@@ -16,7 +16,9 @@ journal's sentence for a refused sign-in says to log the child out and
 open Steam for them from your own login, and comes before any other
 reason; the grown-up screen adds a line for it); the section "A question
 asked offline" below (2026-11-03, #274); the section "What Steam asks, and
-a wait that is no question" below (2026-12-24)
+a wait that is no question" below (2026-12-24); ADR-0065 (beside the
+sentence, the launcher writes one short record of each Steam launch, with
+the same reason, for Family to read)
 
 ## Context
 

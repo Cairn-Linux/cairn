@@ -149,6 +149,19 @@ void forgetSteamsLogs() {
     }
 }
 
+// A stand-in for logger in `dir` that adds each line it is given, the last of
+// its arguments, to the file `written`. Returns its path.
+QString standInLogger(const QTemporaryDir& dir, const QString& written) {
+    QFile logger(dir.filePath(QStringLiteral("logger")));
+    if (logger.open(QIODevice::WriteOnly)) {
+        logger.write("#!/bin/sh\nfor line; do :; done\nprintf '%s\\n' \"$line\" >> '" +
+                     written.toUtf8() + "'\n");
+        logger.close();
+    }
+    logger.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    return logger.fileName();
+}
+
 // Stand-ins in `dir` for steam, systemctl and systemd-run, so starting Steam
 // again (#206) runs against them. steam writes down how it was run, and
 // -shutdown ends the service; systemctl prints the service's state from the
@@ -1153,6 +1166,86 @@ private slots:
         QTRY_COMPARE(launcher.state(), AppLauncher::State::Failed);
         QVERIFY(!launcher.gettingReady());
         QCOMPARE(launcher.title(), QStringLiteral("Putt-Putt Joins the Circus"));
+        qputenv("PATH", path);
+    }
+
+    // Each Steam launch leaves one record for Family (ADR-0065): what Steam
+    // asked when nothing came, that the game opened, though late, and that a
+    // window came and went. A stand-in for logger writes them down.
+    void aSteamLaunchLeavesARecord() {
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray path = putSteamStandInOnPath(dir);
+        const QString written = dir.filePath(QStringLiteral("written"));
+        const QString logger = standInLogger(dir, written);
+        const auto records = [&written] {
+            QFile file(written);
+            return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+        };
+
+        AppLauncher launcher(this);
+        launcher.setProperty("recordProgram", logger);
+        launcher.setSteadyMilliseconds(100);
+        launcher.setLaunchGraceMilliseconds(200);
+        QTest::ignoreMessage(QtWarningMsg,
+                             "Steam is waiting for an answer about Freddi Fish 2 on a window the "
+                             "kiosk hides. It asks which of the game's launch options to use.");
+        QTest::ignoreMessage(QtWarningMsg, "Nothing of Freddi Fish 2 came on the screen in time.");
+        launcher.launch(QStringLiteral("Freddi Fish 2"), freddiFish2());
+        steamSays("294530", "waiting for user response to ShowLaunchOption \"\"");
+        QTRY_COMPARE(launcher.state(), AppLauncher::State::Failed);
+        QTRY_COMPARE(records(), QStringLiteral("not-started 294530 launch-option\n"));
+
+        launcher.windowOpened(QStringLiteral("f1"), QStringLiteral("steam_app_294530"),
+                              QStringLiteral("Freddi Fish 2"));
+        QTRY_COMPARE(launcher.state(), AppLauncher::State::Running);
+        QTRY_COMPARE(records(), QStringLiteral("not-started 294530 launch-option\n"
+                                               "opened 294530\n"));
+        launcher.windowClosed(QStringLiteral("f1"));
+        QCOMPARE(launcher.state(), AppLauncher::State::Idle);
+
+        // Its window goes before it has stayed up, and nothing more comes.
+        launcher.setSteadyMilliseconds(60000);
+        launcher.launch(QStringLiteral("Freddi Fish 2"), freddiFish2());
+        launcher.windowOpened(QStringLiteral("f2"), QStringLiteral("steam_app_294530"),
+                              QStringLiteral("Freddi Fish 2"));
+        launcher.windowClosed(QStringLiteral("f2"));
+        QTRY_COMPARE(launcher.state(), AppLauncher::State::Idle);
+        QTRY_COMPARE(records(), QStringLiteral("not-started 294530 launch-option\n"
+                                               "opened 294530\nclosed 294530\n"));
+        QVERIFY(QFile::remove(dataHome().filePath(QStringLiteral("Steam/logs/console_log.txt"))));
+        qputenv("PATH", path);
+    }
+
+    // Family's page is about Steam games only, and a launcher that was given
+    // no program writes nothing at all.
+    void nothingElseLeavesARecord() {
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray path = putSteamStandInOnPath(dir);
+        const QString written = dir.filePath(QStringLiteral("written"));
+
+        AppLauncher launcher(this);
+        launcher.setProperty("recordProgram", standInLogger(dir, written));
+        launcher.setSteadyMilliseconds(0);
+        launcher.setLaunchGraceMilliseconds(200);
+        launcher.launch(QStringLiteral("Draw"), {shell(), QStringLiteral("-c"), "sleep 5"});
+        launcher.windowOpened(QStringLiteral("d1"), QStringLiteral("tuxpaint"),
+                              QStringLiteral("Draw"));
+        QCOMPARE(launcher.state(), AppLauncher::State::Running);
+        launcher.windowClosed(QStringLiteral("d1"));
+        QTest::ignoreMessage(QtWarningMsg, "Nothing of Draw came on the screen in time.");
+        launcher.launch(QStringLiteral("Draw"), {shell(), QStringLiteral("-c"), "sleep 5"});
+        QTRY_COMPARE(launcher.state(), AppLauncher::State::Failed);
+
+        AppLauncher withoutProgram(this);
+        withoutProgram.setSteadyMilliseconds(0);
+        withoutProgram.launch(QStringLiteral("Freddi Fish 2"), freddiFish2());
+        withoutProgram.windowOpened(QStringLiteral("f1"), QStringLiteral("steam_app_294530"),
+                                    QStringLiteral("Freddi Fish 2"));
+        QCOMPARE(withoutProgram.state(), AppLauncher::State::Running);
+        QTest::qWait(300);
+        QVERIFY(!QFile::exists(written));
         qputenv("PATH", path);
     }
 

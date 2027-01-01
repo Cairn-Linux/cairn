@@ -4,7 +4,6 @@
 #include "Account.h"
 #include "PasswordTry.h"
 
-#include <QByteArray>
 #include <QJsonObject>
 #include <QString>
 
@@ -43,10 +42,6 @@ public:
 
     JournalTries() = default;
     explicit JournalTries(Lookups lookups);
-
-    // One line of journalctl's output as an object; nothing when it is not
-    // one.
-    static std::optional<QJsonObject> parse(const QByteArray& line);
 
     std::optional<PasswordTry> tryFrom(const QJsonObject& entry) const;
     std::optional<LockEvent> lockFrom(const QJsonObject& entry) const;

@@ -211,10 +211,14 @@ themselves.
   login screen, and probably behind a child's tiles too. To avoid it, log
   out when you are done, rather than Switch User. Locking the screen is not
   enough: the lock screen has a Switch User button too.
+- If a child's Steam game says "did not start", log in as the grown-up,
+  open **Family**, then **Notices**. It says which game, when, what Steam
+  said, and what to do where we have seen something work (ADR-0065). The
+  points below say more, for when that is not enough.
 - From the grown-up's account, this shows what went wrong:
 
   ```sh
-  journalctl -t cairn-launcher -t cairn-kiosk -t cairn-volume-bar -t cairn-steam-for -t cairn-steam-visit --since today
+  journalctl -t cairn-launcher -t cairn-steam-launch -t cairn-kiosk -t cairn-volume-bar -t cairn-steam-for -t cairn-steam-visit --since today
   ```
 
 - If a Steam game says "did not start" and it is new, the child may not

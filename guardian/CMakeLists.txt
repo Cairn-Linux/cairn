@@ -105,7 +105,13 @@ install(TARGETS cairn-family RUNTIME DESTINATION "${CAIRN_LIBEXECDIR}")
 # The Notices page's pieces (ADR-0054): the journal's audit records of
 # wrong passwords and faillock's locks, read as the Guardian through
 # journalctl, grouped and put into words.
+set(journal_field_sources src/JournalFields.h src/JournalFields.cpp)
+set(journal_run_sources
+    src/JournalFolder.h src/JournalFolder.cpp
+    src/JournalRun.h src/JournalRun.cpp
+)
 set(notices_rule_sources
+    ${journal_field_sources}
     src/PasswordTry.h
     src/JournalTries.h src/JournalTries.cpp
     src/FaillockTally.h src/FaillockTally.cpp
@@ -117,10 +123,24 @@ set(notices_rule_sources
 set(notices_sources
     ${notices_rule_sources}
     src/NoticeTime.h src/NoticeTime.cpp
+    src/ShownName.h src/ShownName.cpp
     src/NoticeWords.h src/NoticeWords.cpp
-    src/JournalRun.h src/JournalRun.cpp
+    ${journal_run_sources}
     src/TryReader.h src/TryReader.cpp
     src/NoticesPage.h src/NoticesPage.cpp
+)
+# The same page's Steam games that did not start (ADR-0065): the records the
+# children's launchers write, read apart from the password tries.
+set(steam_record_sources src/SteamRecord.h src/SteamRecordRules.h src/SteamRecordRules.cpp)
+set(steam_notice_reader_sources
+    ${steam_record_sources}
+    src/SteamNoticeList.h src/SteamNoticeList.cpp
+    src/SteamNoticeReader.h src/SteamNoticeReader.cpp
+)
+set(steam_notices_sources
+    ${steam_notice_reader_sources}
+    src/SteamNoticeWords.h src/SteamNoticeWords.cpp
+    src/SteamNoticesPage.h src/SteamNoticesPage.cpp
 )
 
 # The Guardian tool: its own program and QML module, so the Steam window
@@ -169,6 +189,7 @@ set(family_window_sources
     src/WalletPassword.h src/WalletPassword.cpp
     src/AccountPage.h src/AccountPage.cpp
     ${notices_sources}
+    ${steam_notices_sources}
     src/OsRelease.h src/OsRelease.cpp
     src/AboutPage.h src/AboutPage.cpp
 )
@@ -203,6 +224,10 @@ set(family_window_qml_files
     qml/OutcomeBox.qml
     qml/WalletOffer.qml
     qml/NoticesView.qml
+    qml/SteamNoticesView.qml
+    qml/NoticeCard.qml
+    qml/NoticeHeading.qml
+    qml/NoticeWords.qml
     qml/AboutView.qml
     qml/AboutHeading.qml
     qml/AboutWords.qml
@@ -591,16 +616,60 @@ target_link_libraries(tst_trynotices PRIVATE Qt6::Core Qt6::Test cairn-accounts)
 add_test(NAME trynotices COMMAND tst_trynotices)
 
 qt_add_executable(tst_noticewords tests/tst_noticewords.cpp ${notices_rule_sources}
-    src/NoticeTime.h src/NoticeTime.cpp src/NoticeWords.h src/NoticeWords.cpp)
+    src/NoticeTime.h src/NoticeTime.cpp src/ShownName.h src/ShownName.cpp
+    src/NoticeWords.h src/NoticeWords.cpp)
 target_include_directories(tst_noticewords PRIVATE src)
 target_link_libraries(tst_noticewords PRIVATE Qt6::Core Qt6::Test cairn-accounts)
 add_test(NAME noticewords COMMAND tst_noticewords)
 
 qt_add_executable(tst_tryreader tests/tst_tryreader.cpp ${notices_rule_sources}
-    src/JournalRun.h src/JournalRun.cpp src/TryReader.h src/TryReader.cpp)
+    ${journal_run_sources} src/TryReader.h src/TryReader.cpp)
 target_include_directories(tst_tryreader PRIVATE src)
 target_link_libraries(tst_tryreader PRIVATE Qt6::Core Qt6::Test cairn-accounts)
 add_test(NAME tryreader COMMAND tst_tryreader)
+
+# The fields every journal reader goes through, and names as notices show them.
+qt_add_executable(tst_journalfields tests/tst_journalfields.cpp ${journal_field_sources})
+target_include_directories(tst_journalfields PRIVATE src)
+target_link_libraries(tst_journalfields PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME journalfields COMMAND tst_journalfields)
+
+qt_add_executable(tst_shownname tests/tst_shownname.cpp src/ShownName.h src/ShownName.cpp)
+target_include_directories(tst_shownname PRIVATE src)
+target_link_libraries(tst_shownname PRIVATE Qt6::Core Qt6::Test cairn-accounts)
+add_test(NAME shownname COMMAND tst_shownname)
+
+# Steam games that did not start (ADR-0065): the launcher's records, from
+# the fixture its own test is checked against, what a child could forge, the last word on
+# each game, the words, and the reader over a stand-in journalctl.
+qt_add_executable(tst_steamrecordrules tests/tst_steamrecordrules.cpp
+    ${steam_record_sources} ${journal_field_sources})
+target_include_directories(tst_steamrecordrules PRIVATE src)
+target_link_libraries(tst_steamrecordrules PRIVATE Qt6::Core Qt6::Test)
+target_compile_definitions(tst_steamrecordrules PRIVATE
+    LAUNCHER_FIXTURES="${PROJECT_SOURCE_DIR}/launcher/tests/fixtures")
+add_test(NAME steamrecordrules COMMAND tst_steamrecordrules)
+
+qt_add_executable(tst_steamnoticelist tests/tst_steamnoticelist.cpp
+    src/SteamRecord.h src/SteamNoticeList.h src/SteamNoticeList.cpp)
+target_include_directories(tst_steamnoticelist PRIVATE src)
+target_link_libraries(tst_steamnoticelist PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME steamnoticelist COMMAND tst_steamnoticelist)
+
+qt_add_executable(tst_steamnoticewords tests/tst_steamnoticewords.cpp
+    src/SteamRecord.h src/SteamNoticeList.h src/ShownName.h src/ShownName.cpp
+    src/NoticeTime.h src/NoticeTime.cpp src/SteamNoticeWords.h src/SteamNoticeWords.cpp)
+target_include_directories(tst_steamnoticewords PRIVATE src)
+target_link_libraries(tst_steamnoticewords PRIVATE Qt6::Core Qt6::Test cairn-accounts)
+add_test(NAME steamnoticewords COMMAND tst_steamnoticewords)
+
+qt_add_executable(tst_steamnoticereader tests/tst_steamnoticereader.cpp
+    ${steam_notice_reader_sources} ${journal_field_sources} ${journal_run_sources}
+    src/GameShelf.h src/GameShelf.cpp src/GameCatalogue.h src/GameCatalogue.cpp
+    src/GamePicture.h src/GamePicture.cpp)
+target_include_directories(tst_steamnoticereader PRIVATE src)
+target_link_libraries(tst_steamnoticereader PRIVATE Qt6::Core Qt6::Test cairn-accounts)
+add_test(NAME steamnoticereader COMMAND tst_steamnoticereader)
 
 # The About page (ADR-0040): os-release as the image build writes it, read
 # from a fixture, and what the page shows and opens, with a stand-in for

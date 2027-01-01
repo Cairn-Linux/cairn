@@ -76,6 +76,7 @@ int main(int argc, char* argv[]) {
         {QStringLiteral("picturesFolder"), parser.value(picturesOption)},
         {QStringLiteral("logOutProgram"), parser.value(logOutOption)},
         {QStringLiteral("scopeApps"), parser.isSet(scopeAppsOption)},
+        {QStringLiteral("recordProgram"), QStringLiteral("/usr/bin/logger")},
         {QStringLiteral("giveUpFile"), GiveUpWatch::sessionPath()},
         {QStringLiteral("steamStartedAtLogin"), startSteam},
         {QStringLiteral("batteryService"), UPowerDevice::systemService()},

@@ -4,6 +4,7 @@
 #include "AppScope.h"
 #include "BootClock.h"
 #include "GrownUpLine.h"
+#include "SteamLaunchRecord.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -393,9 +394,19 @@ bool AppLauncher::readingSteamLog() const {
 void AppLauncher::appIsOpen() {
     m_windows.appIsOpen();
     m_launchGraceTimer.stop();
+    record(SteamLaunchRecord::opened(m_steamGame.appId()));
+}
+
+void AppLauncher::record(const QString& line) const {
+    if (!m_recordProgram.isEmpty() && m_steamGame.steamGame()) {
+        SteamLaunchRecord::write(m_recordProgram, line);
+    }
 }
 
 void AppLauncher::endLaunch() {
+    if (m_windows.opening() && m_windows.appWasOnScreen()) {
+        record(SteamLaunchRecord::closed(m_steamGame.appId()));
+    }
     m_windows.endLaunch();
     m_quitWhileOpening = false;
     m_waitingLate = false;
@@ -417,6 +428,7 @@ void AppLauncher::nothingCame() {
     // Its program, if still running, runs on by itself; its exit says nothing.
     m_process = nullptr;
     m_waitingLate = true;
+    record(SteamLaunchRecord::notStarted(m_steamGame.appId(), m_steamGame.said(m_launchTitle)));
     setTitle(m_launchTitle);
     setState(State::Failed);
 }
@@ -424,6 +436,7 @@ void AppLauncher::nothingCame() {
 void AppLauncher::fail(const QString& reason) {
     qWarning().noquote() << reason;
     endLaunch();
+    record(SteamLaunchRecord::notStarted(m_steamGame.appId(), m_steamGame.said(m_launchTitle)));
     setTitle(m_launchTitle);
     setState(State::Failed);
 }

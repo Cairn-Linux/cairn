@@ -9,8 +9,9 @@ The Guardian's side of Cairn (ROADMAP P1-5). So far it has three pieces:
   (ADR-0058). Its Games page chooses the games on each
   child's own list (ADR-0041). Its Your account page changes the
   Guardian's own password and picture (ADR-0043). Its Notices page says
-  when wrong passwords were typed, and whether an account locked
-  (ADR-0054). Its About page says what Cairn Linux is, with a button
+  which Steam games did not start for a child, and what Steam said
+  (ADR-0065), and when wrong passwords were typed, and whether an account
+  locked (ADR-0054). Its About page says what Cairn Linux is, with a button
   for Cairn's website, what it is built on, with Fedora's notice, and
   where the licences are (ADR-0040).
 - **`cairn-family`**, the root command under it that makes a child's
@@ -278,7 +279,24 @@ out, and the page says why; their Put back waits too, so logging them
 out is the way on. A child who logs in after the page looked is still held
 `logged-in` by `cairn-family`, and the Save's result says so.
 
-The Notices page (ADR-0054):
+The Notices page starts with "Steam games that did not start" (ADR-0065):
+
+1. One card for each game that did not start for a child and has not
+   started since, newest first, at most three for each child, with a line
+   for how many more there are. It says which game, which child, when,
+   what Steam said, and what to do where that was seen to work.
+2. The child's launcher writes the records, so anything in the child's
+   login could write one. Each is believed only about the account that
+   wrote it (`_UID`), only about a game on that child's list, whose title
+   Family takes from there, and only as a reason from a fixed list. The
+   page says over the cards that a false one is possible.
+3. When there are notices about wrong passwords too, a line at the top
+   says they are further down.
+4. With no card it says which it is: no record of a Steam game at all,
+   none waiting for a grown-up, a journal this account may not read, or a
+   child whose record or list could not be read.
+
+Under it are the wrong passwords (ADR-0054):
 
 1. "Wrong passwords in the last 30 days": one card for each time wrong
    passwords were typed for an account on this computer, newest first,
@@ -329,12 +347,13 @@ The Notices page (ADR-0054):
    what to do. When the journal is shorter than 30 days, it says how far
    back it goes; when this account cannot read it (not in `wheel`), or
    journalctl fails, it says so rather than show an empty list.
-7. The keyboard reads it: Tab goes from the Notices button to each card in
-   turn and then to the words under them, scrolling each into sight; Down
-   and Up go to the next card and the one before; Page Down and Page Up
-   scroll the page; when the card with the keyboard leaves the window,
-   even in part, the keyboard goes on to the card ahead that shows most,
-   and the page scrolls to show it whole.
+7. The keyboard reads the page: Tab goes from the Notices button to the
+   words over the Steam games, or in their place when there are none, then
+   to each card in turn and last to the words under them, scrolling each
+   into sight; Down and Up go to the next card and the one before; Page
+   Down and Page Up scroll the page; when the card with the keyboard
+   leaves the window, even in part, the keyboard goes on to the card ahead
+   that shows most, and the page scrolls to show it whole.
 
 It reads the journal each time the page is shown, as the Guardian:
 systemd lets `wheel` read every journal file. It takes only the audit
@@ -428,7 +447,9 @@ program the account cannot run. The window:
    Guardian's password.
 3. While the child's Steam is open in its own window, says to press
    **Done** when finished, rather than the close button on Steam's window,
-   and before logging out, restarting or shutting down.
+   and before logging out, restarting or shutting down. It also says that
+   Steam's window never needs the computer password, and to sign in there
+   only with the child's Steam account (ADR-0065).
 4. On Done, on the screen lock, or when its own close button is pressed,
    closes the child's Steam and waits until it has. Then it starts the
    Guardian's own Steam again (`bazzite-steam -silent`, as Bazzite's
@@ -665,10 +686,18 @@ QML draws, C++ decides (ADR-0002):
 | `src/NoticeList` | The page's list: the notices made from tries, each lock no try took beside its tries or as a notice of its own, newest first, and the newest 200. |
 | `src/NoticeWords` | The page's sentences: whose password, where, from whose login, the lock, and the words under the list, with faillock's numbers. |
 | `src/NoticeTime` | How many times and when, in the page's words, with the locale's own dates, times and numbers. |
+| `src/JournalFields` | One entry of `journalctl -o json`: a field as text or as a number, so that a field given twice, or as bytes, counts as none. |
+| `src/JournalFolder` | Whether this account can read the system's journal, and which accounts' own files it cannot. |
+| `src/ShownName` | A name as a notice shows it: without control and direction characters, and with the login name beside it. |
 | `src/JournalRun` | One run of journalctl, read line by line while it runs, with a clean environment and a two-minute limit; a line too long to be an entry is skipped. |
 | `src/TryReader` | Checks that this account can read the system journal, then runs journalctl three times: the oldest entry, the lock screen's locks from every file (each user's own too, which `wheel` reads through systemd's default ACL), the audit records of password checks and locks. |
 | `src/NoticesPage` | What the Notices page shows: its state, the sentences, how far back the record goes, and the words under the list. Its journalctl, folders, accounts, time zone and clock are in its `Setup`, so a test can replace them. |
-| `qml/NoticesView.qml` | The Notices page. |
+| `src/SteamRecordRules` | The trust boundary for Steam's notices: one journal entry into a `SteamRecord`, only for the account that wrote it and only for a line the launcher can write. |
+| `src/SteamNoticeList` | One child's records down to the games that have not started since, for the games on the child's list, the newest three. |
+| `src/SteamNoticeReader` | Runs journalctl once for each child, one after another, for the newest 200 of that child's records. |
+| `src/SteamNoticeWords` | The sentences about each game: why it did not start and what to do. |
+| `src/SteamNoticesPage` | What the page's first part shows. |
+| `qml/NoticesView.qml`, `qml/SteamNoticesView.qml`, `qml/NoticeCard.qml`, `qml/NoticeHeading.qml`, `qml/NoticeWords.qml` | The Notices page, its first part, and the pieces both parts are drawn with. |
 | `src/OsRelease` | The `KEY=value` lines of an os-release file as plain values: bare, single-quoted and double-quoted values, nothing expanded, and the last line for a key wins. Nothing for a file that is missing, not a plain file or over 64 KiB, and no value with a control character, a quote that never closes or more than 200 characters, because values go on screen. It knows nothing about Cairn. |
 | `src/AboutPage` | What the About page shows: Cairn's version from `IMAGE_VERSION` and Fedora's release from `VERSION_ID`, each only when `ID` is `cairn` and the value is plain; the licence folder when it holds all four files; Cairn's and Fedora's fixed web addresses; what each button asks the desktop to open, and which press the opener answered opened nothing; and the version it gives the clipboard when its button asks, with the clipboard's answer. Its os-release, folder, opener and clipboard are in its `Setup`, so a test can replace them, and with no opener nothing opens and with no clipboard nothing is copied. |
 | `qml/AboutView.qml`, `qml/AboutHeading.qml`, `qml/AboutWords.qml` | The About page; one of its headings, which is marked as a heading for a screen reader; and one of its blocks of words, plain text that Tab stops on. |
@@ -724,7 +753,9 @@ CTest runs fifty here, among them `steamvisit`, `ownsteam`,
 the switch), and for a grown-up's own password and picture
 `newpassword`, `ownpasswordcommand`, `picturefile`, `accountpage`,
 `walletpassword`, `hideuserspage` and `kdepictures`, and for the
-Notices page `journaltries` (forged lines from a child's account, names
+Notices page `journalfields`, `shownname`, `steamrecordrules` (every record
+the launcher can write, and forged ones), `steamnoticelist`,
+`steamnoticewords`, `steamnoticereader`, `journaltries` (forged lines from a child's account, names
 with markup, line breaks and bidi controls, fields as bytes), `faillocktally` (faillock's rule, its silent lock and its early
 announcement), `trynotices`
 (grouping, locks, tries during a lock, locks faillock did not write

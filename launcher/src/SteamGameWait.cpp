@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "SteamGameWait.h"
 
-#include "SteamJournalNote.h"
-
 #include <QDateTime>
 
 #include <algorithm>
@@ -176,14 +174,22 @@ bool SteamGameWait::signInRefused() const {
 }
 
 QString SteamGameWait::journalNote(const QString& title) const {
-    return SteamJournalNote::of(title, {.signInRefused = m_signInRefused,
-                                        .offline = m_offline,
-                                        .signIn = m_signInNow,
-                                        .lastStep = m_lastStep,
-                                        .question = m_questions.question(),
-                                        .refusal = m_log.refusal(),
-                                        .logOutFreesHeldGame = m_logOutFreesHeldGame,
-                                        .stallNote = m_stall.journalNote(title)});
+    return SteamJournalNote::of(title, said(title));
+}
+
+SteamJournalNote::Said SteamGameWait::said(const QString& title) const {
+    return {.signInRefused = m_signInRefused,
+            .offline = m_offline,
+            .signIn = m_signInNow,
+            .lastStep = m_lastStep,
+            .question = m_questions.question(),
+            .refusal = m_log.refusal(),
+            .logOutFreesHeldGame = m_logOutFreesHeldGame,
+            .stallNote = m_stall.journalNote(title)};
+}
+
+QString SteamGameWait::appId() const {
+    return m_appId;
 }
 
 bool SteamGameWait::steamGaveAReason() const {

@@ -4,7 +4,7 @@ import Cairn.Brand
 import Cairn.Family
 
 // The Guardian tool, "Family" in the menu (ADR-0040). Five pages,
-// Children, Games, Your account (ADR-0043), Notices (ADR-0054) and About,
+// Children, Games, Your account (ADR-0043), Notices (ADR-0054, ADR-0065) and About,
 // with a switch between them above the page, which stays in place while
 // the page scrolls.
 Window {
@@ -14,6 +14,7 @@ Window {
     required property GamesPage gamesPage
     required property AccountPage accountPage
     required property NoticesPage noticesPage
+    required property SteamNoticesPage steamNoticesPage
     required property AboutPage aboutPage
 
     // The page that shows: "children", "games", "account", "notices" or
@@ -52,8 +53,10 @@ Window {
             window.gamesPage.reload();
         if (name === "account")
             window.accountPage.reload();
-        if (name === "notices")
+        if (name === "notices") {
+            window.steamNoticesPage.reload();
             window.noticesPage.reload();
+        }
         window.showing = name;
         // A card turned just before is on the page left behind.
         window.heldCard = null;
@@ -323,6 +326,7 @@ Window {
             width: window.width - window.margin * 2
             visible: window.showing === "notices"
             page: window.noticesPage
+            steamPage: window.steamNoticesPage
             flickable: flickable
 
             onShowRequested: item => window.showItem(item)
