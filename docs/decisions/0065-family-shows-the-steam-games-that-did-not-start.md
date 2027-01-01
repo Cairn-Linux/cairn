@@ -1,10 +1,13 @@
 # ADR-0065: Family shows the Steam games that did not start
 
-**Status:** proposed. The maintainer agreed to this step on 2026-12-27,
-with three changes to the plan: the password warning in the Steam window
-now, a limit on how many notices show, and a way to fix a game only where
-it was seen to work. The checks under "Checks in the VM" have run. It
-becomes accepted once the maintainer has read the page's words.
+**Status:** accepted 2026-12-31. The maintainer agreed to this step on
+2026-12-27, with three changes to the plan: the password warning in the
+Steam window now, a limit on how many notices show, and a way to fix a
+game only where it was seen to work. The checks under "Checks in the VM"
+have run, and the maintainer has read the notices' words and agreed to
+them, with one sentence made clearer: "We have not tested answering this
+one". What is under "Not run" there stays listed without holding the
+label.
 **Date:** 2026-12-27
 **Closes:** (none). Part of #274, #133 and #134. Builds on ADR-0036 (what
 Steam says when a game does not start), ADR-0049 (a grown-up fixes Steam
@@ -70,8 +73,8 @@ Steam could not check, or a game it stopped part-way, mended by logging
 the child out and in (ADR-0036, ADR-0045).
 For no internet it says to check the Wi-Fi, and for a game someone else in
 the family is playing, to try again when they have stopped.
-For Steam's other questions it says how to see the question, and that
-answering it has not been tried.
+For Steam's other questions it says how to see the question, and that we
+have not tested answering it.
 For the rest it says what is known and stops there.
 
 **At most three games for each child**, the newest, with a line that says

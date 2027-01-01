@@ -92,8 +92,8 @@ QString SteamNoticeWords::question(const QString& child, Reason asked) {
         break;
     }
     return tr("%1 To see it, go to the Games page, choose %2 and press Open Steam for %2, then "
-              "start the game there. Answering this one has not been tried yet, so the game may "
-              "still not start for %2.",
+              "start the game there. We have not tested answering this one, so the game may still "
+              "not start for %2.",
               "a whole sentence about what Steam asks, then a child's name")
         .arg(asks, child);
 }

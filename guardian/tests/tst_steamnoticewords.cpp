@@ -50,7 +50,8 @@ private slots:
             const auto reason = static_cast<Reason>(i);
             const QString said = sentence(reason);
             QVERIFY2(!all.contains(said), qPrintable(said));
-            QCOMPARE(said.contains("has not been tried yet"), untried.contains(reason));
+            QCOMPARE(said.contains("We have not tested answering this one"),
+                     untried.contains(reason));
             QVERIFY2(!said.contains('%'), qPrintable(said));
             all << said;
         }

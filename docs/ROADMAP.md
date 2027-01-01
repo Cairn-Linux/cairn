@@ -539,8 +539,8 @@ done, and what could sink it. Decisions that change the design get an ADR in
   store".
   DESIGN §6.1, §9.3, §3.2 and §14 Q3 and the network inventory (row
   5.24) now describe it. Nothing of it is built yet.
-- **Family shows the Steam games that did not start (2026-12-27, ADR-0065,
-  proposed; part of #274, #133 and #134).** The reason was only in the
+- **Family shows the Steam games that did not start (2026-12-27, ADR-0065;
+  part of #274, #133 and #134).** The reason was only in the
   journal, which takes a terminal to read. The launcher now writes one
   short record of each Steam launch, under `cairn-steam-launch`, and the
   Notices page starts with the games that have not started since: which
@@ -560,10 +560,11 @@ done, and what could sink it. Decisions that change the design get an ADR in
   them. The launcher also no longer takes Steam preparing a game's shaders
   for a question: it waits, with "Getting it ready", instead of giving up
   at its next look, and a wait that ends with Steam still at work says so.
-  Tested in C++; not yet run in the VM or on the laptop, and the names for
-  the licence and the launch option, read in Steam's client, are not yet
-  seen in a log. The child's screens say nothing new. Family tells the
-  Guardian the same (ADR-0065, above).
+  Tested in C++, and run in the VM on 2026-12-27 with ADR-0065's launcher,
+  though not as a check of a question or of shaders; not yet on the laptop.
+  The names for the licence and the launch option, read in Steam's client,
+  are not yet seen in a log. The child's screens say nothing new. Family
+  tells the Guardian the same (ADR-0065, above).
 - **Volume up turns the sound back on (2026-12-11, #171, ADR-0064,
   proposed).** On the kids' laptop the speaker was found saved muted in
   two children's logins, with nothing on the screen to say so, and

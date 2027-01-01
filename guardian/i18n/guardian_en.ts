@@ -475,32 +475,32 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="166"/>
+        <location filename="../qml/FamilyWindow.qml" line="167"/>
         <source>Pages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="176"/>
+        <location filename="../qml/FamilyWindow.qml" line="177"/>
         <source>Children</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="189"/>
+        <location filename="../qml/FamilyWindow.qml" line="190"/>
         <source>Games</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="203"/>
+        <location filename="../qml/FamilyWindow.qml" line="204"/>
         <source>Your account</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="217"/>
+        <location filename="../qml/FamilyWindow.qml" line="218"/>
         <source>Notices</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/FamilyWindow.qml" line="231"/>
+        <location filename="../qml/FamilyWindow.qml" line="232"/>
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1968,7 +1968,7 @@
     </message>
     <message>
         <location filename="../src/SteamNoticeWords.cpp" line="94"/>
-        <source>%1 To see it, go to the Games page, choose %2 and press Open Steam for %2, then start the game there. Answering this one has not been tried yet, so the game may still not start for %2.</source>
+        <source>%1 To see it, go to the Games page, choose %2 and press Open Steam for %2, then start the game there. We have not tested answering this one, so the game may still not start for %2.</source>
         <comment>a whole sentence about what Steam asks, then a child&apos;s name</comment>
         <translation type="unfinished"></translation>
     </message>
